@@ -554,13 +554,56 @@ TEMPLATE;
     }
 
     /**
-     * {{boom}} processor: throws, like a directive whose template variable is missing.
+     * After-filter callbacks that a failed render registered must not run on the next value that the filter
+     * processes. Here {{callback}} registers one, then the root fails to resolve the directive deferred to it.
+     */
+    public function testThrowingDirectiveDoesNotLeaveAfterFilterCallbacks(): void
+    {
+        $depthMeter = new FilteringDepthMeter();
+        $neutralizer = new DirectiveOutputNeutralizer($this->signatureProvider);
+
+        $child = $this->createFilter([$this->createDeferProcessor(null)], $depthMeter, $neutralizer);
+        $root = $this->createFilter(
+            [
+                $this->createCallbackProcessor(),
+                $this->createIncludeProcessor($child, '{{defer}}'),
+                $this->createThrowingProcessor('/{{defer}}/'),
+            ],
+            $depthMeter,
+            $neutralizer
+        );
+
+        $this->assertSame('[] (after-filter callback)', $root->filter('[{{callback}}]'));
+
+        try {
+            $root->filter('[{{callback}}{{include}}]');
+            $this->fail('The exception thrown by the directive must be rethrown.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('boom', $e->getMessage());
+        }
+
+        $this->assertSame('[next]', $root->filter('[next]'));
+    }
+
+    /**
+     * Throwing processor, like a directive whose template variable is missing. Matches {{boom}} by default.
      *
+     * @param string $pattern
      * @return DirectiveProcessorInterface
      */
-    private function createThrowingProcessor(): DirectiveProcessorInterface
+    private function createThrowingProcessor(string $pattern = '/{{boom}}/'): DirectiveProcessorInterface
     {
-        return new class implements DirectiveProcessorInterface {
+        return new class ($pattern) implements DirectiveProcessorInterface {
+            /**
+             * @var string
+             */
+            private $pattern;
+
+            public function __construct(string $pattern)
+            {
+                $this->pattern = $pattern;
+            }
+
             public function process(array $construction, Template $filter, array $templateVariables): string
             {
                 throw new \RuntimeException('boom');
@@ -568,7 +611,33 @@ TEMPLATE;
 
             public function getRegularExpression(): string
             {
-                return '/{{boom}}/';
+                return $this->pattern;
+            }
+        };
+    }
+
+    /**
+     * {{callback}} processor: registers an after-filter callback that marks the filtered value, like {{inlinecss}}.
+     *
+     * @return DirectiveProcessorInterface
+     */
+    private function createCallbackProcessor(): DirectiveProcessorInterface
+    {
+        return new class implements DirectiveProcessorInterface {
+            public function process(array $construction, Template $filter, array $templateVariables): string
+            {
+                $filter->addAfterFilterCallback(
+                    static function (string $value): string {
+                        return $value . ' (after-filter callback)';
+                    }
+                );
+
+                return '';
+            }
+
+            public function getRegularExpression(): string
+            {
+                return '/{{callback}}/';
             }
         };
     }

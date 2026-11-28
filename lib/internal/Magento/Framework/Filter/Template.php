@@ -246,6 +246,9 @@ class Template implements FilterInterface
                 $this->deferredDirectiveRegistry->clear();
             }
             $this->filteringDepthMeter->ascend();
+            // afterFilter() resets the callbacks only on success. The callbacks of a failed render must not
+            // run on the next value that this instance filters.
+            $this->resetAfterFilterCallbacks();
         }
 
         return $value;
