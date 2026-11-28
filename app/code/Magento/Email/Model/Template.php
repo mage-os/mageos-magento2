@@ -363,24 +363,28 @@ class Template extends AbstractTemplate implements \Magento\Framework\Mail\Templ
         // Support theme fallback for email templates
         $isDesignApplied = $this->applyDesignConfig();
 
-        $templateId = $this->getId();
-        if (is_numeric($templateId)) {
-            $this->load($templateId);
-        } else {
-            $this->loadDefault($templateId);
-        }
+        try {
+            $templateId = $this->getId();
+            if (is_numeric($templateId)) {
+                $this->load($templateId);
+            } else {
+                $this->loadDefault($templateId);
+            }
 
-        if (!$this->getId()) {
-            throw new \Magento\Framework\Exception\MailException(
-                __('Invalid transactional email code: %1', $templateId)
-            );
-        }
+            if (!$this->getId()) {
+                throw new \Magento\Framework\Exception\MailException(
+                    __('Invalid transactional email code: %1', $templateId)
+                );
+            }
 
-        $this->setUseAbsoluteLinks(true);
-        $text = $this->getProcessedTemplate($this->_getVars());
-
-        if ($isDesignApplied) {
-            $this->cancelDesignConfig();
+            $this->setUseAbsoluteLinks(true);
+            $text = $this->getProcessedTemplate($this->_getVars());
+        } finally {
+            // Also stop the store emulation when the template can't be loaded or rendered. Otherwise the rest of
+            // the process, for example the next emails of a cron or consumer run, stays in the emulated store.
+            if ($isDesignApplied) {
+                $this->cancelDesignConfig();
+            }
         }
         return $text;
     }
