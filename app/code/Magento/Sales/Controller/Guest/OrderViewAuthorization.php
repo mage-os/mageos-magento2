@@ -20,16 +20,16 @@ class OrderViewAuthorization implements OrderViewAuthorizationInterface
     private CurrentOrder $currentOrder;
 
     /**
-     * @var \Magento\Framework\Registry|null
+     * @var \Magento\Framework\Registry
      */
     protected $registry;
 
     /**
-     * @param \Magento\Framework\Registry|null $registry
+     * @param \Magento\Framework\Registry $registry
      * @param CurrentOrder|null $currentOrder
      */
     public function __construct(
-        ?\Magento\Framework\Registry $registry = null,
+        \Magento\Framework\Registry $registry,
         ?CurrentOrder $currentOrder = null
     ) {
         $this->currentOrder = $currentOrder ?? ObjectManager::getInstance()->get(CurrentOrder::class);

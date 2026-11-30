@@ -9,6 +9,7 @@ namespace Magento\Sales\Controller\Adminhtml;
 
 use Magento\Backend\App\Action;
 use Magento\Backend\Model\View\Result\Page;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\Response\Http\FileFactory;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Controller\Result\RawFactory;
@@ -135,7 +136,7 @@ abstract class Order extends Action
         LoggerInterface $logger,
         ?CurrentOrder $currentOrder = null
     ) {
-        $this->currentOrder = $currentOrder ?? new CurrentOrder($coreRegistry);
+        $this->currentOrder = $currentOrder ?? ObjectManager::getInstance()->get(CurrentOrder::class);
         $this->_coreRegistry = $coreRegistry;
         $this->_fileFactory = $fileFactory;
         $this->_translateInline = $translateInline;

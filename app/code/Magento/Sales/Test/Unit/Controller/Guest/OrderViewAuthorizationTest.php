@@ -23,9 +23,10 @@ class OrderViewAuthorizationTest extends TestCase
      */
     public function testCanViewMatchingOrder(): void
     {
-        $currentOrder = new CurrentOrder(new Registry());
+        $registry = new Registry();
+        $currentOrder = new CurrentOrder($registry);
         $currentOrder->set($this->createOrder(12));
-        $authorization = new OrderViewAuthorization(null, $currentOrder);
+        $authorization = new OrderViewAuthorization($registry, $currentOrder);
 
         $this->assertTrue($authorization->canView($this->createOrder(12)));
     }
@@ -35,9 +36,10 @@ class OrderViewAuthorizationTest extends TestCase
      */
     public function testCannotViewDifferentOrder(): void
     {
-        $currentOrder = new CurrentOrder(new Registry());
+        $registry = new Registry();
+        $currentOrder = new CurrentOrder($registry);
         $currentOrder->set($this->createOrder(12));
-        $authorization = new OrderViewAuthorization(null, $currentOrder);
+        $authorization = new OrderViewAuthorization($registry, $currentOrder);
 
         $this->assertFalse($authorization->canView($this->createOrder(13)));
     }
@@ -47,8 +49,9 @@ class OrderViewAuthorizationTest extends TestCase
      */
     public function testCannotViewWithoutCurrentOrder(): void
     {
-        $currentOrder = new CurrentOrder(new Registry());
-        $authorization = new OrderViewAuthorization(null, $currentOrder);
+        $registry = new Registry();
+        $currentOrder = new CurrentOrder($registry);
+        $authorization = new OrderViewAuthorization($registry, $currentOrder);
 
         $this->assertFalse($authorization->canView($this->createOrder(12)));
     }

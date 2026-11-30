@@ -5,6 +5,7 @@
  */
 namespace Magento\Shipping\Controller\Adminhtml\Order;
 
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Message\ManagerInterface;
@@ -96,7 +97,7 @@ class ShipmentLoader extends DataObject
         array $data = [],
         ?CurrentShipment $currentShipment = null
     ) {
-        $this->currentShipment = $currentShipment ?? new CurrentShipment($registry);
+        $this->currentShipment = $currentShipment ?? ObjectManager::getInstance()->get(CurrentShipment::class);
         $this->messageManager = $messageManager;
         $this->registry = $registry;
         $this->shipmentRepository = $shipmentRepository;

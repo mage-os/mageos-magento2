@@ -7,6 +7,7 @@ namespace Magento\Sales\Controller\AbstractController;
 
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Registry;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Controller\Result\ForwardFactory;
 use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Sales\Model\CurrentOrder;
@@ -69,7 +70,7 @@ class OrderLoader implements OrderLoaderInterface
         RedirectFactory $redirectFactory,
         ?CurrentOrder $currentOrder = null
     ) {
-        $this->currentOrder = $currentOrder ?? new CurrentOrder($registry);
+        $this->currentOrder = $currentOrder ?? ObjectManager::getInstance()->get(CurrentOrder::class);
         $this->orderFactory = $orderFactory;
         $this->orderAuthorization = $orderAuthorization;
         $this->registry = $registry;

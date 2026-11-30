@@ -126,7 +126,7 @@ class Guest extends \Magento\Framework\App\Helper\AbstractHelper
         ?\Magento\Framework\Api\SearchCriteriaBuilder $searchCriteria = null,
         ?CurrentOrder $currentOrder = null
     ) {
-        $this->currentOrder = $currentOrder ?? new CurrentOrder($coreRegistry);
+        $this->currentOrder = $currentOrder ?? ObjectManager::getInstance()->get(CurrentOrder::class);
         $this->coreRegistry = $coreRegistry;
         $this->storeManager = $storeManager;
         $this->customerSession = $customerSession;

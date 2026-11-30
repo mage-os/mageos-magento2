@@ -5,6 +5,7 @@
  */
 namespace Magento\Sales\Controller\Adminhtml\Order;
 
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\DataObject;
 use Magento\Sales\Api\CreditmemoRepositoryInterface;
 use Magento\Sales\Model\CurrentCreditmemo;
@@ -104,7 +105,7 @@ class CreditmemoLoader extends DataObject
         array $data = [],
         ?CurrentCreditmemo $currentCreditmemo = null
     ) {
-        $this->currentCreditmemo = $currentCreditmemo ?? new CurrentCreditmemo($registry);
+        $this->currentCreditmemo = $currentCreditmemo ?? ObjectManager::getInstance()->get(CurrentCreditmemo::class);
         $this->creditmemoRepository = $creditmemoRepository;
         $this->creditmemoFactory = $creditmemoFactory;
         $this->orderFactory = $orderFactory;
