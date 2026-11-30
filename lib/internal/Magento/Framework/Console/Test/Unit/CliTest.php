@@ -8,9 +8,13 @@ declare(strict_types=1);
 namespace Magento\Framework\Console\Test\Unit;
 
 use Magento\Framework\Console\Cli;
+use Magento\Framework\Console\CommandListInterface;
+use Magento\Framework\ObjectManager\ConfigInterface as ObjectManagerConfig;
+use Magento\Framework\ObjectManagerInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -63,13 +67,75 @@ class CliTest extends TestCase
     }
 
     /**
+     * A command that can't be created must not make the other commands unavailable.
+     *
+     * @param array $arguments The configured commands argument, in the runtime or the compiled format
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('commandArgumentFormats')]
+    public function testCommandsThatCannotBeCreatedAreLeftOut(array $arguments): void
+    {
+        $healthy = new Command('healthy');
+        $broken = new \RuntimeException("The store that was requested wasn't found.");
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        $config = $this->createMock(ObjectManagerConfig::class);
+        $config->method('getPreference')->with(CommandListInterface::class)->willReturn('CommandList');
+        $config->method('getArguments')->with('CommandList')->willReturn(['commands' => $arguments]);
+        $objectManager->method('get')->willReturnCallback(
+            fn (string $class) => match ($class) {
+                ObjectManagerConfig::class => $config,
+                'Healthy' => $healthy,
+                'Broken' => throw $broken,
+            }
+        );
+        $objectManager->method('create')->willReturnCallback(
+            fn (string $class) => match ($class) {
+                CommandListInterface::class => throw $broken,
+                'Healthy' => $healthy,
+                'Broken' => throw $broken,
+            }
+        );
+        $loggerMock = $this->createMock(LoggerInterface::class);
+        $loggerMock->expects($this->once())->method('error')->with($this->stringContains('Broken'));
+        $this->injectMock($objectManager, 'objectManager');
+        $this->injectMock($loggerMock, 'logger');
+
+        $method = new \ReflectionMethod(Cli::class, 'getCoreCommands');
+        $commands = $method->invoke($this->cli);
+
+        $this->assertSame(['working' => $healthy], $commands);
+    }
+
+    /**
+     * @return array
+     */
+    public static function commandArgumentFormats(): array
+    {
+        return [
+            'runtime configuration' => [
+                [
+                    'broken' => ['instance' => 'Broken'],
+                    'working' => ['instance' => 'Healthy'],
+                ],
+            ],
+            'compiled configuration' => [
+                [
+                    '_vac_' => [
+                        'broken' => ['_i_' => 'Broken', '_s_' => true],
+                        'working' => ['_i_' => 'Healthy', '_s_' => false],
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    /**
      * Inject mock to Cli property.
      *
-     * @param MockObject $mockObject
+     * @param object $mockObject
      * @param string $propertyName
      * @throws \ReflectionException
      */
-    private function injectMock(MockObject $mockObject, string $propertyName): void
+    private function injectMock(object $mockObject, string $propertyName): void
     {
         $reflection = new \ReflectionClass(Cli::class);
         $reflectionProperty = $reflection->getProperty($propertyName);
