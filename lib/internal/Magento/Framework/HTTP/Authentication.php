@@ -46,34 +46,37 @@ class Authentication
     public function getCredentials()
     {
         $server = $this->request->getServerValue();
-        $user = '';
-        $pass = '';
 
-        if (empty($server['HTTP_AUTHORIZATION'])) {
-            foreach ($server as $k => $v) {
-                if (substr($k, -18) === 'HTTP_AUTHORIZATION' && !empty($v)) {
-                    $server['HTTP_AUTHORIZATION'] = $v;
+        if (isset($server['PHP_AUTH_USER'], $server['PHP_AUTH_PW'])) {
+            return [$server['PHP_AUTH_USER'], $server['PHP_AUTH_PW']];
+        }
+
+        $auth = $server['HTTP_AUTHORIZATION'] ?? '';
+        if (empty($auth)) {
+            foreach ($server as $key => $value) {
+                if (substr($key, -18) === 'HTTP_AUTHORIZATION' && !empty($value)) {
+                    $auth = $value;
                     break;
                 }
             }
         }
 
-        if (isset($server['PHP_AUTH_USER']) && isset($server['PHP_AUTH_PW'])) {
-            $user = $server['PHP_AUTH_USER'];
-            $pass = $server['PHP_AUTH_PW'];
-        } elseif (!empty($server['HTTP_AUTHORIZATION'])) {
-            /**
-             * IIS Note: for HTTP authentication to work with IIS,
-             * the PHP directive cgi.rfc2616_headers must be set to 0 (the default value).
-             */
-            $auth = $server['HTTP_AUTHORIZATION'];
-            list($user, $pass) = explode(':', base64_decode(substr($auth, strpos($auth, " ") + 1)));
-        } elseif (!empty($server['Authorization'])) {
-            $auth = $server['Authorization'];
-            list($user, $pass) = explode(':', base64_decode(substr($auth, strpos($auth, " ") + 1)));
+        /**
+         * IIS Note: for HTTP authentication to work with IIS,
+         * the PHP directive cgi.rfc2616_headers must be set to 0 (the default value).
+         */
+        $auth = $auth ?: ($server['Authorization'] ?? '');
+
+        if (stripos($auth, 'Basic ') !== 0) {
+            return ['', ''];
         }
 
-        return [$user, $pass];
+        $decoded = base64_decode(trim(substr($auth, 6)), true);
+        if ($decoded === false) {
+            return ['', ''];
+        }
+
+        return explode(':', $decoded, 2) + ['', ''];
     }
 
     /**
