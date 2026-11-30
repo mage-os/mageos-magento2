@@ -706,7 +706,7 @@ class TemplateTest extends TestCase
     public function testProcessTemplateThrowsExceptionNonExistentTemplate()
     {
         $this->expectException('Magento\Framework\Exception\MailException');
-        $model = $this->getModelMock(['loadDefault', 'applyDesignConfig']);
+        $model = $this->getModelMock(['loadDefault', 'applyDesignConfig', 'cancelDesignConfig']);
         $model->expects($this->once())
             ->method('loadDefault')
             ->willReturn(true);
@@ -714,7 +714,31 @@ class TemplateTest extends TestCase
         $model->expects($this->once())
             ->method('applyDesignConfig')
             ->willReturn(true);
+        $model->expects($this->once())
+            ->method('cancelDesignConfig');
 
+        $model->processTemplate();
+    }
+
+    /**
+     * The store emulation that processTemplate() starts must also stop when the template can't be loaded.
+     * Otherwise the rest of the process, for example the next emails of a cron run, stays in the emulated store.
+     */
+    public function testProcessTemplateCancelsDesignConfigWhenLoadingFails()
+    {
+        $model = $this->getModelMock(['loadDefault', 'applyDesignConfig', 'cancelDesignConfig']);
+        $model->setId('unknown_template');
+        $model->expects($this->once())
+            ->method('applyDesignConfig')
+            ->willReturn(true);
+        $model->expects($this->once())
+            ->method('loadDefault')
+            ->with('unknown_template')
+            ->willThrowException(new \UnexpectedValueException('Email template is not defined.'));
+        $model->expects($this->once())
+            ->method('cancelDesignConfig');
+
+        $this->expectException(\UnexpectedValueException::class);
         $model->processTemplate();
     }
 
