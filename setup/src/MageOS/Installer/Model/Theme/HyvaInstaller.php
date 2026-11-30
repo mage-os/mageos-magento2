@@ -44,7 +44,7 @@ class HyvaInstaller
         try {
             // Step 1: Add Hyva credentials to auth.json
             $output->writeln('<comment>  → Adding Hyva credentials to auth.json...</comment>');
-            $this->authManager->addHyvaAuth($baseDir, $projectKey, $apiToken);
+            $this->authManager->addHyvaAuth($baseDir, $apiToken);
             $output->writeln('<info>  ✓ Credentials added</info>');
 
             // Step 2: Add Hyva repository to composer.json
