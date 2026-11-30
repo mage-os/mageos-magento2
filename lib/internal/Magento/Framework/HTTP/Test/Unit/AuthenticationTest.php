@@ -89,7 +89,15 @@ class AuthenticationTest extends TestCase
                 $colonPassword
             ],
             'no colon, HTTP_AUTHORIZATION' => [['HTTP_AUTHORIZATION' => 'Basic bG9naW4='], $login, ''],
-            'no colon, Authorization' => [['Authorization' => 'Basic bG9naW4='], $login, '']
+            'no colon, Authorization' => [['Authorization' => 'Basic bG9naW4='], $login, ''],
+            'non-Basic scheme' => [['Authorization' => 'Bearer abc123'], '', ''],
+            'empty HTTP_AUTHORIZATION falls through to Authorization' => [
+                ['HTTP_AUTHORIZATION' => '', 'Authorization' => $header],
+                $login,
+                $password
+            ],
+            'lowercase scheme' => [['HTTP_AUTHORIZATION' => 'basic bG9naW46cGFzc3dvcmQ='], $login, $password],
+            'invalid base64' => [['HTTP_AUTHORIZATION' => 'Basic !!!'], '', '']
         ];
     }
 
