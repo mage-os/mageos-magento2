@@ -1,0 +1,36 @@
+# Sections of the release notes that GitHub generates, by pull request label. The same labels set the
+# type of each change on https://mage-os.org/product/changelog.
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+  categories:
+    - title: Breaking changes
+      labels:
+        - breaking
+    - title: Security
+      labels:
+        - security
+    - title: Upgrade actions
+      labels:
+        - upgrade-action
+    - title: Features
+      labels:
+        - enhancement
+    - title: Performance
+      labels:
+        - performance
+    - title: Fixes
+      labels:
+        - bug
+    - title: Dependencies
+      labels:
+        - dependencies
+    - title: Tests, CI and documentation
+      labels:
+        - tests
+        - ci
+        - documentation
+    - title: Other changes
+      labels:
+        - '*'
