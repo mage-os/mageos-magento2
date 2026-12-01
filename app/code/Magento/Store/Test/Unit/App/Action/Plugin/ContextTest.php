@@ -14,14 +14,13 @@ use Magento\Framework\Exception\NotFoundException;
 use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\Session\SessionManager;
 use Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait;
-use Magento\Store\Api\Data\GroupInterface;
-use Magento\Store\Api\Data\WebsiteInterface;
 use Magento\Store\Api\StoreCookieManagerInterface;
 use Magento\Store\App\Action\Plugin\Context;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManager;
 use Magento\Store\Model\StoreManagerInterface;
+use Magento\Store\Model\StoresData;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -32,10 +31,7 @@ class ContextTest extends TestCase
 {
     use MockCreationTrait;
 
-    private const WEBSITES = [
-        'base' => ['id' => 1, 'default_group_id' => 1, 'is_default' => true],
-        'second' => ['id' => 2, 'default_group_id' => 2, 'is_default' => false],
-    ];
+    private const WEBSITE_DEFAULT_GROUP_IDS = ['base' => 1, 'second' => 2];
 
     private const GROUP_DEFAULT_STORE_IDS = [1 => 1, 2 => 3, 3 => 5];
 
@@ -164,6 +160,12 @@ class ContextTest extends TestCase
             'store run type, other store view' => [
                 $store, 'second_en', 'second_fr', false, null, ['store' => 'second_fr'],
             ],
+            'run code without run type is a store code, store view of run code' => [
+                null, 'second_en', 'second_en', false, null, [],
+            ],
+            'run code without run type is a store code, other store view' => [
+                null, 'second_en', 'second_fr', false, null, ['store' => 'second_fr'],
+            ],
             'no run type, default store view' => [
                 null, null, 'default', false, null, [],
             ],
@@ -227,7 +229,8 @@ class ContextTest extends TestCase
             $this->createMock(SessionManager::class),
             $this->httpContext,
             $storeManager,
-            $this->createMock(StoreCookieManagerInterface::class)
+            $this->createMock(StoreCookieManagerInterface::class),
+            $this->createMock(StoresData::class)
         );
         $plugin->beforeDispatch(
             $this->createMock(AbstractAction::class),
@@ -248,12 +251,15 @@ class ContextTest extends TestCase
         $session->method('getCurrencyCode')->willReturn($sessionCurrency);
         $storeCookieManager = $this->createMock(StoreCookieManagerInterface::class);
         $storeCookieManager->method('getStoreCodeFromCookie')->willReturn(null);
+        $storesData = $this->createMock(StoresData::class);
+        $storesData->method('getStoresData')->willReturnCallback($this->getStoresData(...));
 
         return new Context(
             $session,
             $this->httpContext,
             $this->createStoreManager($useStoreInUrl),
-            $storeCookieManager
+            $storeCookieManager,
+            $storesData
         );
     }
 
@@ -300,37 +306,27 @@ class ContextTest extends TestCase
         }
         $storeMap[] = [null, $stores['second_en']];
 
-        $websiteMap = [];
-        foreach (self::WEBSITES as $websiteCode => $websiteData) {
-            $website = $this->createConfiguredMock(
-                WebsiteInterface::class,
-                [
-                    'getId' => $websiteData['id'],
-                    'getCode' => $websiteCode,
-                    'getDefaultGroupId' => $websiteData['default_group_id'],
-                ]
-            );
-            $websiteMap[] = [$websiteData['id'], $website];
-            $websiteMap[] = [$websiteCode, $website];
-            if ($websiteData['is_default']) {
-                $websiteMap[] = [true, $website];
-            }
-        }
-
-        $groupMap = [];
-        foreach (self::GROUP_DEFAULT_STORE_IDS as $groupId => $storeId) {
-            $groupMap[] = [
-                $groupId,
-                $this->createConfiguredMock(GroupInterface::class, ['getDefaultStoreId' => $storeId]),
-            ];
-        }
-
         $storeManager = $this->createMock(StoreManagerInterface::class);
         $storeManager->method('getStore')->willReturnMap($storeMap);
-        $storeManager->method('getWebsite')->willReturnMap($websiteMap);
-        $storeManager->method('getGroup')->willReturnMap($groupMap);
-        $storeManager->method('getDefaultStoreView')->willReturn($stores['default']);
 
         return $storeManager;
+    }
+
+    /**
+     * @param string $runMode
+     * @param string|null $scopeCode
+     * @return array
+     */
+    private function getStoresData(string $runMode, ?string $scopeCode): array
+    {
+        $defaultStoreId = match ($runMode) {
+            ScopeInterface::SCOPE_STORE => self::STORES[$scopeCode]['id'],
+            ScopeInterface::SCOPE_GROUP => self::GROUP_DEFAULT_STORE_IDS[(int)$scopeCode],
+            ScopeInterface::SCOPE_WEBSITE => self::GROUP_DEFAULT_STORE_IDS[
+                self::WEBSITE_DEFAULT_GROUP_IDS[$scopeCode ?? 'base']
+            ],
+        };
+
+        return [array_column(self::STORES, 'id'), $defaultStoreId];
     }
 }

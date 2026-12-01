@@ -8,6 +8,7 @@ namespace Magento\Store\App\Action\Plugin;
 
 use Magento\Framework\App\Action\AbstractAction;
 use Magento\Framework\App\Http\Context as HttpContext;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Exception\NotFoundException;
@@ -17,6 +18,7 @@ use Magento\Store\Api\StoreCookieManagerInterface;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManager;
 use Magento\Store\Model\StoreManagerInterface;
+use Magento\Store\Model\StoresData;
 
 /**
  * Class ContextPlugin
@@ -44,21 +46,29 @@ class Context
     protected $storeCookieManager;
 
     /**
+     * @var StoresData
+     */
+    private StoresData $storesData;
+
+    /**
      * @param SessionManagerInterface $session
      * @param HttpContext $httpContext
      * @param StoreManagerInterface $storeManager
      * @param StoreCookieManagerInterface $storeCookieManager
+     * @param StoresData|null $storesData
      */
     public function __construct(
         SessionManagerInterface $session,
         HttpContext $httpContext,
         StoreManagerInterface $storeManager,
-        StoreCookieManagerInterface $storeCookieManager
+        StoreCookieManagerInterface $storeCookieManager,
+        ?StoresData $storesData = null
     ) {
         $this->session      = $session;
         $this->httpContext  = $httpContext;
         $this->storeManager = $storeManager;
         $this->storeCookieManager = $storeCookieManager;
+        $this->storesData = $storesData ?? ObjectManager::getInstance()->get(StoresData::class);
     }
 
     /**
@@ -150,57 +160,21 @@ class Context
     }
 
     /**
-     * Get the store this vhost serves to a visitor who expressed no store preference.
-     *
-     * The reference store is derived from the run scope of the vhost, never from the requested store:
-     * the latter comes from the visitor (___store or the store cookie), so using it would let two
-     * different storefronts produce the same (empty) vary data and share one full page cache entry.
-     * The normalisation below mirrors \Magento\Store\Model\StoreResolver, which ignores the run type
-     * and falls back to the default website whenever no run code is configured.
+     * Get the default store of the run scope, resolved in the same way as StoreResolver does.
      *
      * @param RequestInterface $request
      * @return StoreInterface
-     * @throws \Magento\Framework\Exception\LocalizedException
+     * @throws NoSuchEntityException
      */
     private function getRunScopeDefaultStore(RequestInterface $request): StoreInterface
     {
-        $runCode = $request->getServerValue(StoreManager::PARAM_RUN_CODE);
+        $runCode = $request->getServerValue(StoreManager::PARAM_RUN_CODE) ?: null;
         $runType = $runCode
-            ? $request->getServerValue(StoreManager::PARAM_RUN_TYPE)
+            ? ($request->getServerValue(StoreManager::PARAM_RUN_TYPE) ?: ScopeInterface::SCOPE_STORE)
             : ScopeInterface::SCOPE_WEBSITE;
+        [, $defaultStoreId] = $this->storesData->getStoresData($runType, $runCode);
 
-        try {
-            return $this->resolveRunScopeStore($runType, $runCode);
-        } catch (NoSuchEntityException $e) {
-            // A run scope pointing at a website, group or store that no longer exists must not turn a
-            // valid storefront request into "Invalid store requested." or an unhandled exception.
-            return $this->storeManager->getStore($this->storeManager->getDefaultStoreView()->getCode());
-        }
-    }
-
-    /**
-     * Get the default store of the given run scope.
-     *
-     * @param string|null $runType
-     * @param string|null $runCode
-     * @return StoreInterface
-     * @throws \Magento\Framework\Exception\NoSuchEntityException
-     */
-    private function resolveRunScopeStore(?string $runType, ?string $runCode): StoreInterface
-    {
-        switch ($runType) {
-            case ScopeInterface::SCOPE_STORE:
-                return $this->storeManager->getStore($runCode);
-            case ScopeInterface::SCOPE_GROUP:
-                $group = $this->storeManager->getGroup((int)$runCode);
-                return $this->storeManager->getStore($group->getDefaultStoreId());
-            case ScopeInterface::SCOPE_WEBSITE:
-                $website = $this->storeManager->getWebsite($runCode ?: true);
-                $group = $this->storeManager->getGroup($website->getDefaultGroupId());
-                return $this->storeManager->getStore($group->getDefaultStoreId());
-            default:
-                return $this->storeManager->getStore($this->storeManager->getDefaultStoreView()->getCode());
-        }
+        return $this->storeManager->getStore($defaultStoreId);
     }
 
     /**
