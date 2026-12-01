@@ -70,27 +70,36 @@ class CliTest extends TestCase
      * A command that can't be created must not make the other commands unavailable.
      *
      * @param array $arguments The configured commands argument, in the runtime or the compiled format
+     * @param string $expectedMethod The ObjectManager method the healthy command must be fetched with
+     * @param bool $typeShared What the ObjectManager config reports for the healthy command's type
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('commandArgumentFormats')]
-    public function testCommandsThatCannotBeCreatedAreLeftOut(array $arguments): void
-    {
+    public function testCommandsThatCannotBeCreatedAreLeftOut(
+        array $arguments,
+        string $expectedMethod,
+        bool $typeShared = true
+    ): void {
         $healthy = new Command('healthy');
         $broken = new \RuntimeException("The store that was requested wasn't found.");
         $objectManager = $this->createMock(ObjectManagerInterface::class);
         $config = $this->createMock(ObjectManagerConfig::class);
         $config->method('getPreference')->with(CommandListInterface::class)->willReturn('CommandList');
         $config->method('getArguments')->with('CommandList')->willReturn(['commands' => $arguments]);
+        $config->method('isShared')->willReturn($typeShared);
+        $healthyVia = fn (string $method) => $method === $expectedMethod
+            ? $healthy
+            : throw new \LogicException("Healthy must not be fetched via $method");
         $objectManager->method('get')->willReturnCallback(
             fn (string $class) => match ($class) {
                 ObjectManagerConfig::class => $config,
-                'Healthy' => $healthy,
+                'Healthy' => $healthyVia('get'),
                 'Broken' => throw $broken,
             }
         );
         $objectManager->method('create')->willReturnCallback(
             fn (string $class) => match ($class) {
                 CommandListInterface::class => throw $broken,
-                'Healthy' => $healthy,
+                'Healthy' => $healthyVia('create'),
                 'Broken' => throw $broken,
             }
         );
@@ -111,19 +120,26 @@ class CliTest extends TestCase
     public static function commandArgumentFormats(): array
     {
         return [
-            'runtime configuration' => [
-                [
-                    'broken' => ['instance' => 'Broken'],
-                    'working' => ['instance' => 'Healthy'],
-                ],
+            'runtime, shared by default' => [
+                ['broken' => ['instance' => 'Broken'], 'working' => ['instance' => 'Healthy']],
+                'get',
             ],
-            'compiled configuration' => [
-                [
-                    '_vac_' => [
-                        'broken' => ['_i_' => 'Broken', '_s_' => true],
-                        'working' => ['_i_' => 'Healthy', '_s_' => false],
-                    ],
-                ],
+            'runtime, type configured non-shared' => [
+                ['broken' => ['instance' => 'Broken'], 'working' => ['instance' => 'Healthy']],
+                'create',
+                false,
+            ],
+            'runtime, item shared="false"' => [
+                ['broken' => ['instance' => 'Broken'], 'working' => ['instance' => 'Healthy', 'shared' => false]],
+                'create',
+            ],
+            'compiled, shared' => [
+                ['_vac_' => ['broken' => ['_i_' => 'Broken'], 'working' => ['_i_' => 'Healthy']]],
+                'get',
+            ],
+            'compiled, non-shared' => [
+                ['_vac_' => ['broken' => ['_i_' => 'Broken'], 'working' => ['_ins_' => 'Healthy']]],
+                'create',
             ],
         ];
     }

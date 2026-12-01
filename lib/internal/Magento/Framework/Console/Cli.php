@@ -288,12 +288,23 @@ class Cli extends Console\Application
         $commands = [];
         $this->unavailableCommands = [];
         foreach ($arguments as $key => $argument) {
-            // Runtime configuration uses 'instance', the compiled one '_i_'
-            $class = is_array($argument) ? ($argument['instance'] ?? $argument['_i_'] ?? null) : null;
-            if ($class === null) {
+            if (!is_array($argument)) {
                 continue;
             }
-            $shared = $argument['shared'] ?? $argument['_s_'] ?? true;
+            // Same lookup as the ObjectManager factories: compiled '_i_' (shared) and '_ins_' (not shared),
+            // runtime 'instance' with the 'shared' flag falling back to the type's configuration
+            if (isset($argument['_i_'])) {
+                $class = $argument['_i_'];
+                $shared = true;
+            } elseif (isset($argument['_ins_'])) {
+                $class = $argument['_ins_'];
+                $shared = false;
+            } elseif (isset($argument['instance'])) {
+                $class = $argument['instance'];
+                $shared = $argument['shared'] ?? $config->isShared($class);
+            } else {
+                continue;
+            }
             try {
                 $commands[$key] = $shared ? $this->objectManager->get($class) : $this->objectManager->create($class);
             } catch (\Throwable $e) {
