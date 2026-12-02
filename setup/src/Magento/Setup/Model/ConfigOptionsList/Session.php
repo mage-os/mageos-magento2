@@ -581,7 +581,6 @@ class Session implements ConfigOptionsListInterface
      */
     public function createConfig(array $options, DeploymentConfig $deploymentConfig)
     {
-        $inputToConfigMap = [];
         $configData = new ConfigData(ConfigFilePool::APP_ENV);
 
         //Set session-save option
@@ -602,14 +601,8 @@ class Session implements ConfigOptionsListInterface
             }
         }
 
-        if (ConfigOptionsListConstants::SESSION_SAVE_REDIS) {
-            //Set all Redis options that are specified
-            $inputToConfigMap = $this->redisInputKeyToConfigPathMap;
-        } elseif (ConfigOptionsListConstants::SESSION_SAVE_VALKEY) {
-            //Set all Valkey options that are specified
-            $inputToConfigMap = $this->valkeyInputKeyToConfigPathMap;
-        }
-
+        //Set all Redis and Valkey options that are specified, whichever save handler is chosen
+        $inputToConfigMap = $this->redisInputKeyToConfigPathMap + $this->valkeyInputKeyToConfigPathMap;
         foreach ($inputToConfigMap as $inputKey => $configPath) {
             if (isset($options[$inputKey])) {
                 $configData->set($configPath, $options[$inputKey]);
@@ -636,7 +629,8 @@ class Session implements ConfigOptionsListInterface
         ) {
             $errors[] = "Invalid Redis compression library "
                 . "'{$options[self::INPUT_KEY_SESSION_REDIS_COMPRESSION_LIBRARY]}'";
-        } elseif (isset($options[self::INPUT_KEY_SESSION_VALKEY_COMPRESSION_LIBRARY])
+        }
+        if (isset($options[self::INPUT_KEY_SESSION_VALKEY_COMPRESSION_LIBRARY])
             && !in_array($options[self::INPUT_KEY_SESSION_VALKEY_COMPRESSION_LIBRARY], $this->validCompressionLibraries)
         ) {
             $errors[] = "Invalid Valkey compression library "
@@ -662,7 +656,8 @@ class Session implements ConfigOptionsListInterface
             if (($level < 0) || ($level > 7)) {
                 $errors[] = "Invalid Redis log level '{$level}'. Valid range is 0-7, inclusive.";
             }
-        } elseif (isset($options[self::INPUT_KEY_SESSION_VALKEY_LOG_LEVEL])) {
+        }
+        if (isset($options[self::INPUT_KEY_SESSION_VALKEY_LOG_LEVEL])) {
             $level = $options[self::INPUT_KEY_SESSION_VALKEY_LOG_LEVEL];
             if (($level < 0) || ($level > 7)) {
                 $errors[] = "Invalid Valkey log level '{$level}'. Valid range is 0-7, inclusive.";
