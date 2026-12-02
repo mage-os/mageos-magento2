@@ -97,6 +97,12 @@ class LockProcessor implements ConfigSetProcessorInterface
                 $backendModel->beforeSave();
 
                 $value = $backendModel->getValue();
+                if (is_array($value)) {
+                    // Store a list the way the database does (see Config\Data::_beforeSave()), as the code that
+                    // reads the value expects
+                    $value = implode(',', $value);
+                    $backendModel->setValue($value);
+                }
 
                 $backendModel->afterSave();
 
