@@ -121,8 +121,9 @@ class InputParamsResolverTest extends TestCase
     /**
      * Route and query parameters must not be treated as bulk items
      *
-     * The router sets the route parameter of a bulk route such as /async/bulk/V1/products/bySku
-     * (here "sku" = "bySku"), so it must not make the request body look like a non-list.
+     * A query string, or a plugin that matches the regular REST router on the request before the bulk
+     * input is read (here "sku" = "bySku" for /async/bulk/V1/products/bySku), adds request parameters.
+     * They must not make the request body look like a non-list.
      */
     #[DataProvider('bulkHttpMethodDataProvider')]
     public function testResolveAsyncBulkIgnoresRouteParameters(string $httpMethod): void
