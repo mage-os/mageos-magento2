@@ -88,7 +88,7 @@ class InputParamsResolverTest extends TestCase
         $this->paramsOverriderMock->method('override')
             ->willReturnArgument(0);
         $this->requestMock->expects($this->once())
-            ->method('getRequestData')
+            ->method('getBodyParams')
             ->willReturn($requestData);
         $this->expectException(\Magento\Framework\Webapi\Exception::class);
         $this->expectExceptionMessage($expectedExceptionMessage);
@@ -110,12 +110,65 @@ class InputParamsResolverTest extends TestCase
         $this->webapiInputParamsResolverMock->method('getRoute')
             ->willReturn($routeMock);
         $this->requestMock->expects($this->once())
-            ->method('getRequestData')
+            ->method('getBodyParams')
             ->willReturn($requestData);
         $this->serviceInputProcessorMock->expects($this->exactly(2))
             ->method('process')
             ->willReturnArgument(2);
         $this->assertEquals($requestData, $this->getModel(true)->resolve());
+    }
+
+    /**
+     * Route and query parameters must not be treated as bulk items
+     *
+     * A query string, or a plugin that matches the regular REST router on the request before the bulk
+     * input is read (here "sku" = "bySku" for /async/bulk/V1/products/bySku), adds request parameters.
+     * They must not make the request body look like a non-list.
+     */
+    #[DataProvider('bulkHttpMethodDataProvider')]
+    public function testResolveAsyncBulkIgnoresRouteParameters(string $httpMethod): void
+    {
+        $requestBody = [['product' => ['sku' => 'product_1']], ['product' => ['sku' => 'product_2']]];
+        $routeParams = ['sku' => 'bySku'];
+        $routeMock = $this->createMock(Route::class);
+        $routeMock->method('getServiceClass')
+            ->willReturn('serviceClass');
+        $routeMock->method('getServiceMethod')
+            ->willReturn('serviceMethod');
+        $routeMock->method('getParameters')
+            ->willReturn([]);
+        $this->paramsOverriderMock->method('override')
+            ->willReturnArgument(0);
+        $this->webapiInputParamsResolverMock->method('getRoute')
+            ->willReturn($routeMock);
+        $this->requestMock->method('getHttpMethod')
+            ->willReturn($httpMethod);
+        $this->requestMock->method('getParams')
+            ->willReturn($routeParams);
+        $this->requestMock->method('getBodyParams')
+            ->willReturn($requestBody);
+        $this->requestMock->method('getRequestData')
+            ->willReturn(
+                $httpMethod === Request::HTTP_METHOD_DELETE
+                    ? $routeParams
+                    : array_merge($requestBody, $routeParams)
+            );
+        $this->serviceInputProcessorMock->expects($this->exactly(2))
+            ->method('process')
+            ->willReturnArgument(2);
+
+        $model = $this->getModel(true);
+        $this->assertSame($requestBody, $model->resolve());
+        $this->assertSame($requestBody, $model->getInputData());
+    }
+
+    public static function bulkHttpMethodDataProvider(): array
+    {
+        return [
+            'POST' => [Request::HTTP_METHOD_POST],
+            'PUT' => [Request::HTTP_METHOD_PUT],
+            'DELETE' => [Request::HTTP_METHOD_DELETE],
+        ];
     }
 
     /**
