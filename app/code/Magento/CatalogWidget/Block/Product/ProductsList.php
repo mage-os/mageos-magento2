@@ -243,35 +243,26 @@ class ProductsList extends AbstractProduct implements BlockInterface, IdentityIn
             $this->getProductsPerPage(),
             $this->getProductsCount(),
             $conditions,
-            $this->json->serialize($this->scrubInvalidUtf8($this->getRequest()->getParams())),
+            $this->serializeRequestParams($this->getRequest()->getParams()),
             $this->getTemplate(),
             $this->getTitle()
         ];
     }
 
     /**
-     * Replace invalid UTF-8 byte sequences in request params before serialization.
+     * Serialize request params for the cache key, substituting malformed UTF-8 in client-supplied keys and values.
      *
-     * Request params come from raw $_GET / $_POST and may contain malformed UTF-8
-     * (truncated fbclid/gclid/utm_*, bot scanners, overlong encodings). Passing such
-     * data to json_encode without JSON_INVALID_UTF8_* flags raises JSON_ERROR_UTF8 and
-     * breaks block rendering. Substituting invalid bytes is safe here because the
-     * result is used only as part of a cache key.
-     *
-     * @param string|array $value
-     * @return string|array
+     * @param mixed $params
+     * @return string
+     * @throws \InvalidArgumentException
      */
-    private function scrubInvalidUtf8(string|array $value): string|array
+    private function serializeRequestParams(mixed $params): string
     {
-        if (is_string($value)) {
-            return mb_scrub($value, 'UTF-8');
+        $result = json_encode($params, JSON_INVALID_UTF8_SUBSTITUTE);
+        if (false === $result) {
+            throw new \InvalidArgumentException('Unable to serialize value. Error: ' . json_last_error_msg());
         }
-        if (is_array($value)) {
-            foreach ($value as $key => $item) {
-                $value[$key] = $this->scrubInvalidUtf8($item);
-            }
-        }
-        return $value;
+        return $result;
     }
 
     /**
