@@ -182,7 +182,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getLogLevel()
     {
-        return $this->deploymentConfig->get(self::PARAM_LOG_LEVEL);
+        return $this->deploymentConfig->get(static::PARAM_LOG_LEVEL);
     }
 
     /**
@@ -190,7 +190,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getHost()
     {
-        return $this->deploymentConfig->get(self::PARAM_HOST);
+        return $this->deploymentConfig->get(static::PARAM_HOST);
     }
 
     /**
@@ -198,7 +198,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getPort()
     {
-        return $this->deploymentConfig->get(self::PARAM_PORT);
+        return $this->deploymentConfig->get(static::PARAM_PORT);
     }
 
     /**
@@ -206,7 +206,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getDatabase()
     {
-        return $this->deploymentConfig->get(self::PARAM_DATABASE);
+        return $this->deploymentConfig->get(static::PARAM_DATABASE);
     }
 
     /**
@@ -214,7 +214,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getPassword()
     {
-        return $this->deploymentConfig->get(self::PARAM_PASSWORD);
+        return $this->deploymentConfig->get(static::PARAM_PASSWORD);
     }
 
     /**
@@ -222,7 +222,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getTimeout()
     {
-        return $this->deploymentConfig->get(self::PARAM_TIMEOUT);
+        return $this->deploymentConfig->get(static::PARAM_TIMEOUT);
     }
 
     /**
@@ -230,7 +230,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getRetries()
     {
-        return $this->deploymentConfig->get(self::PARAM_RETRIES);
+        return $this->deploymentConfig->get(static::PARAM_RETRIES);
     }
 
     /**
@@ -238,7 +238,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getPersistentIdentifier()
     {
-        return $this->deploymentConfig->get(self::PARAM_PERSISTENT_IDENTIFIER);
+        return $this->deploymentConfig->get(static::PARAM_PERSISTENT_IDENTIFIER);
     }
 
     /**
@@ -246,7 +246,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getCompressionThreshold()
     {
-        return $this->deploymentConfig->get(self::PARAM_COMPRESSION_THRESHOLD);
+        return $this->deploymentConfig->get(static::PARAM_COMPRESSION_THRESHOLD);
     }
 
     /**
@@ -254,7 +254,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getCompressionLibrary()
     {
-        return $this->deploymentConfig->get(self::PARAM_COMPRESSION_LIBRARY);
+        return $this->deploymentConfig->get(static::PARAM_COMPRESSION_LIBRARY);
     }
 
     /**
@@ -262,7 +262,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getMaxConcurrency()
     {
-        return $this->deploymentConfig->get(self::PARAM_MAX_CONCURRENCY);
+        return $this->deploymentConfig->get(static::PARAM_MAX_CONCURRENCY);
     }
 
     /**
@@ -278,7 +278,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getMinLifetime()
     {
-        return $this->deploymentConfig->get(self::PARAM_MIN_LIFETIME);
+        return $this->deploymentConfig->get(static::PARAM_MIN_LIFETIME);
     }
 
     /**
@@ -286,7 +286,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getDisableLocking()
     {
-        return $this->deploymentConfig->get(self::PARAM_DISABLE_LOCKING);
+        return $this->deploymentConfig->get(static::PARAM_DISABLE_LOCKING);
     }
 
     /**
@@ -294,7 +294,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getBotLifetime()
     {
-        return $this->deploymentConfig->get(self::PARAM_BOT_LIFETIME);
+        return $this->deploymentConfig->get(static::PARAM_BOT_LIFETIME);
     }
 
     /**
@@ -302,7 +302,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getBotFirstLifetime()
     {
-        return $this->deploymentConfig->get(self::PARAM_BOT_FIRST_LIFETIME);
+        return $this->deploymentConfig->get(static::PARAM_BOT_FIRST_LIFETIME);
     }
 
     /**
@@ -310,7 +310,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getFirstLifetime()
     {
-        return $this->deploymentConfig->get(self::PARAM_FIRST_LIFETIME);
+        return $this->deploymentConfig->get(static::PARAM_FIRST_LIFETIME);
     }
 
     /**
@@ -318,7 +318,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getBreakAfter()
     {
-        return $this->deploymentConfig->get(self::PARAM_BREAK_AFTER . '_' . $this->appState->getAreaCode());
+        return $this->deploymentConfig->get(static::PARAM_BREAK_AFTER . '_' . $this->appState->getAreaCode());
     }
 
     /**
@@ -337,7 +337,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getSentinelServers()
     {
-        return $this->deploymentConfig->get(self::PARAM_SENTINEL_SERVERS);
+        return $this->deploymentConfig->get(static::PARAM_SENTINEL_SERVERS);
     }
 
     /**
@@ -345,7 +345,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getSentinelMaster()
     {
-        return $this->deploymentConfig->get(self::PARAM_SENTINEL_MASTER);
+        return $this->deploymentConfig->get(static::PARAM_SENTINEL_MASTER);
     }
 
     /**
@@ -353,7 +353,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getSentinelVerifyMaster()
     {
-        return $this->deploymentConfig->get(self::PARAM_SENTINEL_VERIFY_MASTER);
+        return $this->deploymentConfig->get(static::PARAM_SENTINEL_VERIFY_MASTER);
     }
 
     /**
@@ -361,7 +361,7 @@ class Config implements \Cm\RedisSession\Handler\ConfigInterface
      */
     public function getSentinelConnectRetries()
     {
-        return $this->deploymentConfig->get(self::PARAM_SENTINEL_CONNECT_RETRIES);
+        return $this->deploymentConfig->get(static::PARAM_SENTINEL_CONNECT_RETRIES);
     }
 
     /**
