@@ -99,12 +99,11 @@ class SearchEngineDetector
         // If no distribution field or it's 'elasticsearch', it's Elasticsearch
         if (!isset($data['version']['distribution']) || $distribution === 'elasticsearch') {
             $version = $data['version']['number'] ?? '';
-            if (is_string($version) && str_starts_with($version, '8.')) {
-                return 'elasticsearch8';
-            } elseif (is_string($version) && str_starts_with($version, '7.')) {
-                return 'elasticsearch7';
+            // Only Elasticsearch 8 is supported. setup:install rejects 'elasticsearch7' and older.
+            if (is_string($version) && preg_match('/^(\d+)\./', $version, $matches) && (int) $matches[1] < 8) {
+                return null;
             }
-            return 'elasticsearch8'; // Default to 8
+            return 'elasticsearch8';
         }
 
         return null;
