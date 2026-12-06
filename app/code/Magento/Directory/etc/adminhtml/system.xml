@@ -71,6 +71,19 @@
                     <validate>validate-zero-or-greater validate-number</validate>
                 </field>
             </group>
+            <group id="allratestoday" translate="label" sortOrder="46" showInDefault="1">
+                <label>AllRatesToday</label>
+                <field id="api_key" translate="label comment" type="obscure" sortOrder="5" showInDefault="1">
+                    <label>API Key</label>
+                    <config_path>currency/allratestoday/api_key</config_path>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <comment>Get an API key at https://allratestoday.com/register.</comment>
+                </field>
+                <field id="timeout" translate="label" type="text" sortOrder="10" showInDefault="1">
+                    <label>Connection Timeout in Seconds</label>
+                    <validate>validate-zero-or-greater validate-number</validate>
+                </field>
+            </group>
             <group id="import" translate="label" type="text" sortOrder="50" showInDefault="1">
                 <label>Scheduled Import Settings</label>
                 <field id="enabled" translate="label" type="select" sortOrder="1" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">

@@ -22,6 +22,10 @@
                     <item name="label" xsi:type="string" translatable="true">Currency Converter API</item>
                     <item name="class" xsi:type="string">Magento\Directory\Model\Currency\Import\CurrencyConverterApi</item>
                 </item>
+                <item name="allratestoday" xsi:type="array">
+                    <item name="label" xsi:type="string" translatable="true">AllRatesToday</item>
+                    <item name="class" xsi:type="string">Magento\Directory\Model\Currency\Import\AllRatesToday</item>
+                </item>
             </argument>
         </arguments>
     </type>
