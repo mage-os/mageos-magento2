@@ -328,6 +328,16 @@ For more information about a layout, see the [Layout documentation](https://deve
 
 For information about a public API, see [Public interfaces & APIs](https://developer.adobe.com/commerce/php/development/components/api-concepts/).
 
+### Storefront registration benefits
+
+Under **Stores → Configuration → Customers → Customer Configuration → Create New Account Options**, set
+**Registration Benefits** for the relevant store view. The login and registration pages display this content.
+The sign-in popup also displays it on the cart, catalog product, category, search, home and CMS pages.
+Checkout is excluded. An empty setting uses the existing theme output.
+
+Use paragraphs, line breaks, lists and emphasis (`p`, `br`, `ul`, `ol`, `li`, `strong`, `em`).
+The storefront filters the markup and removes HTML attributes.
+
 ### UI components
 
 You can extend customer and customer address updates using the configuration files located in the `view/adminhtml/ui_component` and `view/base/ui_component` directories:
