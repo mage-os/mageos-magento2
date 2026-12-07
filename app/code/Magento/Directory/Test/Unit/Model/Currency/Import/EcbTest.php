@@ -68,7 +68,10 @@ XML;
 
     public function testAQuotedBgnIsKept(): void
     {
-        $this->answer(200, '<Envelope><Cube><Cube time="2025-12-30"><Cube currency="BGN" rate="1.9558"/></Cube></Cube></Envelope>');
+        $this->answer(
+            200,
+            '<Envelope><Cube><Cube time="2025-12-30"><Cube currency="BGN" rate="1.9558"/></Cube></Cube></Envelope>'
+        );
 
         $rates = $this->service(['EUR'], ['EUR', 'BGN'])->fetchRates();
 
