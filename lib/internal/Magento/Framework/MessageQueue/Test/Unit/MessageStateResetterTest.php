@@ -10,8 +10,10 @@ namespace Magento\Framework\MessageQueue\Test\Unit;
 use Magento\Framework\MessageQueue\ConsumerConfigurationInterface;
 use Magento\Framework\MessageQueue\MessageStateResetter;
 use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
+use PHPUnit\Framework\Attributes\RequiresPhp;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use ReflectionClass;
 
 class MessageStateResetterTest extends TestCase
 {
@@ -70,6 +72,39 @@ class MessageStateResetterTest extends TestCase
             ->with($this->stringContains('Could not reset state'), ['exception' => $exception]);
 
         (new MessageStateResetter([$failing, $next], $logger))->resetState($this->createConfiguration([]));
+    }
+
+    #[RequiresPhp('>= 8.4')]
+    public function testResetStateSkipsLazyObjectsUntilTheyAreInitialized(): void
+    {
+        $service = new class implements ResetAfterRequestInterface {
+            /**
+             * @var int
+             */
+            public int $resets = 0;
+
+            public function _resetState(): void
+            {
+                $this->resets++;
+            }
+        };
+        $reflection = new ReflectionClass($service);
+        $initialized = false;
+        $ghost = $reflection->newLazyGhost(static function () use (&$initialized): void {
+            $initialized = true;
+        });
+        $resetter = $this->createResetter([$ghost]);
+        $configuration = $this->createConfiguration([]);
+
+        $resetter->resetState($configuration);
+
+        $this->assertFalse($initialized);
+        $this->assertTrue($reflection->isUninitializedLazyObject($ghost));
+
+        $reflection->initializeLazyObject($ghost);
+        $resetter->resetState($configuration);
+
+        $this->assertSame(1, $ghost->resets);
     }
 
     private function createResetter(array $services): MessageStateResetter

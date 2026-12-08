@@ -10,6 +10,7 @@ namespace Magento\Framework\MessageQueue;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 use Psr\Log\LoggerInterface;
+use ReflectionObject;
 use Throwable;
 use WeakMap;
 
@@ -65,6 +66,9 @@ class MessageStateResetter
     {
         $this->instancesByConfiguration[$configuration] ??= $this->collectInstances($configuration);
         foreach ($this->instancesByConfiguration[$configuration] as $instance) {
+            if ($this->isUninitializedLazyObject($instance)) {
+                continue;
+            }
             try {
                 $instance->_resetState();
             } catch (Throwable $exception) {
@@ -97,5 +101,19 @@ class MessageStateResetter
             }
         }
         return array_values($instances);
+    }
+
+    /**
+     * Whether the instance is a lazy ghost that was never used, so it holds no state to reset
+     *
+     * Resetting an uninitialized lazy object would run its constructor only to clear an empty cache.
+     *
+     * @param object $instance
+     * @return bool
+     */
+    private function isUninitializedLazyObject(object $instance): bool
+    {
+        return PHP_VERSION_ID >= 80400
+            && (new ReflectionObject($instance))->isUninitializedLazyObject($instance);
     }
 }
