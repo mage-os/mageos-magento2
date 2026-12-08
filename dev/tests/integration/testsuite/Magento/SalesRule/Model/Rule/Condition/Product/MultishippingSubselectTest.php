@@ -25,6 +25,7 @@ use PHPUnit\Framework\TestCase;
  * shipping address, so the assertions depend on genuine quote totals.
  *
  * @magentoAppArea frontend
+ * @magentoAppIsolation enabled
  * @magentoDbIsolation disabled
  */
 class MultishippingSubselectTest extends TestCase
