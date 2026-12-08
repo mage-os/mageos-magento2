@@ -1,6 +1,7 @@
 <?php
 /**
  * Copyright © Mage-OS. All rights reserved.
+ * See COPYING.txt for license details.
  */
 declare(strict_types=1);
 
@@ -14,6 +15,7 @@ use Magento\Framework\HTTP\Client\CurlFactory;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 class EcbTest extends TestCase
 {
@@ -40,6 +42,11 @@ XML;
      */
     private $curl;
 
+    /**
+     * @var LoggerInterface|MockObject|Stub|null
+     */
+    private $logger;
+
     public function testCrossRatesGoThroughEurWithOneDownload(): void
     {
         $this->curl = $this->createMock(Curl::class);
@@ -56,14 +63,16 @@ XML;
         $this->assertSame(round(5.344 / 1.0975, 12), $rates['USD']['RON']);
     }
 
-    public function testBgnUsesTheIrrevocableRateWhenNotQuoted(): void
+    public function testReplacedCurrenciesUseTheIrrevocableRateWhenNotQuoted(): void
     {
         $this->answer(200, self::DOCUMENT);
 
-        $rates = $this->service(['EUR', 'RON'], ['EUR', 'BGN'])->fetchRates();
+        $rates = $this->service(['EUR', 'RON'], ['EUR', 'BGN', 'HRK'])->fetchRates();
 
-        $this->assertSame(Ecb::BGN_PER_EUR, $rates['EUR']['BGN']);
-        $this->assertSame(round(Ecb::BGN_PER_EUR / 5.344, 12), $rates['RON']['BGN']);
+        $this->assertSame(1.95583, $rates['EUR']['BGN']);
+        $this->assertSame(round(1.95583 / 5.344, 12), $rates['RON']['BGN']);
+        $this->assertSame(7.5345, $rates['EUR']['HRK']);
+        $this->assertSame(round(7.5345 / 5.344, 12), $rates['RON']['HRK']);
     }
 
     public function testAQuotedBgnIsKept(): void
@@ -78,15 +87,31 @@ XML;
         $this->assertSame(1.9558, $rates['EUR']['BGN']);
     }
 
-    public function testAnUnquotedCurrencyIsReportedNotGuessed(): void
+    public function testAnUnquotedTargetCurrencyIsSkippedAndLoggedOnce(): void
     {
         $this->answer(200, self::DOCUMENT);
-        $service = $this->service(['EUR'], ['EUR', 'RON', 'XYZ']);
+        $this->logger = $this->createMock(LoggerInterface::class);
+        $this->logger->expects($this->once())->method('warning')->with($this->stringContains('XYZ'));
+        $service = $this->service(['EUR', 'RON'], ['EUR', 'RON', 'XYZ']);
 
         $rates = $service->fetchRates();
 
         $this->assertSame(5.344, $rates['EUR']['RON']);
         $this->assertNull($rates['EUR']['XYZ']);
+        $this->assertNull($rates['RON']['XYZ']);
+        // No message: any message makes the scheduled import discard every rate, the quoted ones included
+        $this->assertSame([], $service->getMessages());
+    }
+
+    public function testAnUnquotedBaseCurrencyIsReported(): void
+    {
+        $this->answer(200, self::DOCUMENT);
+        $service = $this->service(['XYZ'], ['EUR', 'XYZ']);
+
+        $rates = $service->fetchRates();
+
+        $this->assertNull($rates['XYZ']['EUR']);
+        $this->assertSame(1.0, $rates['XYZ']['XYZ']);
         $this->assertCount(1, $service->getMessages());
         $this->assertStringContainsString('XYZ', (string)$service->getMessages()[0]);
     }
@@ -143,7 +168,7 @@ XML;
         $curlFactory = $this->createStub(CurlFactory::class);
         $curlFactory->method('create')->willReturn($this->curl);
 
-        return new Ecb($currencyFactory, $curlFactory);
+        return new Ecb($currencyFactory, $curlFactory, $this->logger ?? $this->createStub(LoggerInterface::class));
     }
 
     private function answer(int $status, string $body): void

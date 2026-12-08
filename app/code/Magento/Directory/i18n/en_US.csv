@@ -55,3 +55,4 @@ Service,Service
 "No API Key was specified.","No API Key was specified."
 "European Central Bank (ECB)","European Central Bank (ECB)"
 "We can't retrieve rates from %1: %2","We can't retrieve rates from %1: %2"
+"European Central Bank (ECB) quotes about 30 currencies once per working day. A currency it does not quote is skipped and keeps its last saved rate, while the other rates are still updated. The base currency must be one it quotes.","European Central Bank (ECB) quotes about 30 currencies once per working day. A currency it does not quote is skipped and keeps its last saved rate, while the other rates are still updated. The base currency must be one it quotes."

@@ -1,6 +1,7 @@
 <?php
 /**
  * Copyright © Mage-OS. All rights reserved.
+ * See COPYING.txt for license details.
  */
 declare(strict_types=1);
 
@@ -8,12 +9,18 @@ namespace Magento\Directory\Model\Currency\Import;
 
 use Magento\Directory\Model\CurrencyFactory;
 use Magento\Framework\HTTP\Client\CurlFactory;
+use Psr\Log\LoggerInterface;
 
 /**
  * Currency rate import from the European Central Bank daily reference rates.
  *
  * Public data, no account and no API key. The ECB quotes about 30 currencies against EUR once per
- * working day (around 16:00 CET); every pair is computed through EUR, so any base currency works.
+ * working day (around 16:00 CET); every pair is computed through EUR, so any quoted base currency works.
+ *
+ * A target currency the ECB does not quote is skipped: its rate is left out of the result, so both the
+ * manual and the scheduled import keep its last saved rate and still update the others. It is logged,
+ * not added to the messages, because any message makes the scheduled import discard every rate.
+ * An unquoted base currency, a failed download or an unreadable answer are still reported.
  *
  * @see https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html
  */
@@ -22,10 +29,13 @@ class Ecb extends AbstractImport
     public const URL = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml';
 
     /**
-     * Irrevocable BGN/EUR conversion rate. The ECB stopped quoting BGN when Bulgaria adopted the euro
-     * on 1 January 2026, while stores may still display prices in BGN.
+     * Irrevocable conversion rates (units per 1 EUR) of currencies replaced by the euro, which the ECB no
+     * longer quotes while stores may still display prices in them.
      */
-    public const BGN_PER_EUR = 1.95583;
+    public const FIXED_EUR_RATES = [
+        'BGN' => 1.95583, // Bulgaria, 1 January 2026
+        'HRK' => 7.53450, // Croatia, 1 January 2023
+    ];
 
     private const TIMEOUT = 20;
 
@@ -37,12 +47,21 @@ class Ecb extends AbstractImport
     private ?array $rates = null;
 
     /**
+     * Target currencies already logged as unquoted in this run
+     *
+     * @var array<string, true>
+     */
+    private array $skipped = [];
+
+    /**
      * @param CurrencyFactory $currencyFactory
      * @param CurlFactory $curlFactory
+     * @param LoggerInterface $logger
      */
     public function __construct(
         CurrencyFactory $currencyFactory,
-        private readonly CurlFactory $curlFactory
+        private readonly CurlFactory $curlFactory,
+        private readonly LoggerInterface $logger
     ) {
         parent::__construct($currencyFactory);
     }
@@ -75,6 +94,9 @@ class Ecb extends AbstractImport
     /**
      * Rate from one currency to another through EUR; null when the ECB does not quote one of them.
      *
+     * An unquoted base currency is reported, since no rate can be imported for it at all. An unquoted
+     * target currency is only logged, so that it is skipped instead of stopping the scheduled import.
+     *
      * @param string $currencyFrom
      * @param string $currencyTo
      * @return float|null
@@ -85,11 +107,18 @@ class Ecb extends AbstractImport
         if (!$rates) {
             return null;
         }
-        foreach ([$currencyFrom, $currencyTo] as $code) {
-            if (!isset($rates[$code])) {
-                $this->_messages[] = __('We can\'t retrieve a rate from %1 for %2.', self::URL, $code);
-                return null;
+        if (!isset($rates[$currencyFrom])) {
+            $this->_messages[] = __('We can\'t retrieve a rate from %1 for %2.', self::URL, $currencyFrom);
+            return null;
+        }
+        if (!isset($rates[$currencyTo])) {
+            if (!isset($this->skipped[$currencyTo])) {
+                $this->skipped[$currencyTo] = true;
+                $this->logger->warning(
+                    sprintf('The ECB does not quote %s; its currency rates are left unchanged.', $currencyTo)
+                );
             }
+            return null;
         }
 
         return round($rates[$currencyTo] / $rates[$currencyFrom], 12);
@@ -153,7 +182,9 @@ class Ecb extends AbstractImport
         if (count($rates) < 2) {
             throw new \UnexpectedValueException('The answer carries no rates.');
         }
-        $rates['BGN'] ??= self::BGN_PER_EUR;
+        foreach (self::FIXED_EUR_RATES as $code => $rate) {
+            $rates[$code] ??= $rate;
+        }
 
         return $rates;
     }
