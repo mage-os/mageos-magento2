@@ -1,7 +1,7 @@
 <?php
 /**
- * Copyright 2026 Mage-OS
- * All Rights Reserved.
+ * Copyright © Mage-OS. All rights reserved.
+ * See COPYING.txt for license details.
  */
 declare(strict_types=1);
 
@@ -14,14 +14,15 @@ use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Setup\Declaration\Schema\Dto\Column;
 use Magento\Framework\Setup\Declaration\Schema\Dto\Table;
 use Magento\Framework\Setup\Declaration\Schema\ElementHistory;
+use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\Helper\Bootstrap;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 /**
  * Renaming a table with onCreate="migrateDataFromAnotherTable(...)" copies each value into the column with its name.
- *
- * @magentoDbIsolation disabled
  */
+#[DbIsolation(false)]
 class MigrateDataFromAnotherTableTest extends TestCase
 {
     private const OLD_TABLE = 'test_migrate_data_item';
@@ -127,13 +128,24 @@ class MigrateDataFromAnotherTableTest extends TestCase
         );
     }
 
-    public function testDoesNothingWhenTheOldTableDoesNotExist(): void
+    public function testOnlyLogsWhenTheOldTableDoesNotExist(): void
     {
-        // For example, when the module is installed after the table was renamed.
+        // For example, when the module is installed after the table was renamed. The log line reveals a misspelled
+        // table name.
         $columns = ['sku'];
         $this->createTable(self::NEW_TABLE, $columns);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())
+            ->method('notice')
+            ->with(
+                sprintf(
+                    'No data was migrated to table "%s" because table "%s" doesn\'t exist in resource "default".',
+                    $this->resourceConnection->getTableName(self::NEW_TABLE),
+                    $this->resourceConnection->getTableName(self::OLD_TABLE)
+                )
+            );
 
-        $this->migrate($columns);
+        $this->migrate($columns, $logger);
 
         $this->assertSame([], $this->fetchNewTable());
     }
@@ -142,9 +154,10 @@ class MigrateDataFromAnotherTableTest extends TestCase
      * Run the trigger of a new table whose columns are declared in the given order
      *
      * @param string[] $columnNames
+     * @param LoggerInterface|null $logger
      * @return void
      */
-    private function migrate(array $columnNames): void
+    private function migrate(array $columnNames, ?LoggerInterface $logger = null): void
     {
         $table = new Table(
             $this->resourceConnection->getTableName(self::NEW_TABLE),
@@ -162,7 +175,10 @@ class MigrateDataFromAnotherTableTest extends TestCase
         }
         $table->addColumns($columns);
 
-        $trigger = Bootstrap::getObjectManager()->create(MigrateDataFromAnotherTable::class);
+        $trigger = Bootstrap::getObjectManager()->create(
+            MigrateDataFromAnotherTable::class,
+            $logger ? ['logger' => $logger] : []
+        );
         $this->assertTrue($trigger->isApplicable($table->getOnCreate()));
         $trigger->getCallback(new ElementHistory($table))();
     }

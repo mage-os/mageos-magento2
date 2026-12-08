@@ -8,19 +8,21 @@ declare(strict_types=1);
 
 namespace Magento\Framework\Setup\Declaration\Schema\Db\MySQL\DDL\Triggers;
 
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Phrase;
 use Magento\Framework\Setup\Declaration\Schema\Db\DDLTriggerInterface;
 use Magento\Framework\Setup\Declaration\Schema\Dto\Table;
 use Magento\Framework\Setup\Declaration\Schema\ElementHistory;
+use Psr\Log\LoggerInterface;
 
 /**
  * Used to migrate all the data from one table to another one
  *
  * Values are copied into the columns with the same name, so the order of the columns doesn't matter. If the copy
  * fails, the new table is dropped again and the old one is left as it is, so the next run can retry. If the old
- * table doesn't exist, there is nothing to migrate.
+ * table doesn't exist, there is nothing to migrate, which is logged.
  */
 class MigrateDataFromAnotherTable implements DDLTriggerInterface
 {
@@ -35,13 +37,20 @@ class MigrateDataFromAnotherTable implements DDLTriggerInterface
     private $resourceConnection;
 
     /**
+     * @var LoggerInterface
+     */
+    private $logger;
+
+    /**
      * Constructor.
      *
      * @param ResourceConnection $resourceConnection
+     * @param LoggerInterface|null $logger
      */
-    public function __construct(ResourceConnection $resourceConnection)
+    public function __construct(ResourceConnection $resourceConnection, ?LoggerInterface $logger = null)
     {
         $this->resourceConnection = $resourceConnection;
+        $this->logger = $logger ?? ObjectManager::getInstance()->get(LoggerInterface::class);
     }
 
     /**
@@ -67,7 +76,16 @@ class MigrateDataFromAnotherTable implements DDLTriggerInterface
             // The schema writer changes tables with plain SQL, so the cached description of a table can be outdated.
             $adapter->resetDdlCache($oldTableName);
             if (!$adapter->isTableExists($oldTableName)) {
-                // Nothing to migrate, for example when the module is installed after the table was renamed.
+                // Nothing to migrate, for example when the module is installed after the table was renamed. Logged,
+                // because a misspelled table name or a table on another connection ends up here, too.
+                $this->logger->notice(
+                    sprintf(
+                        'No data was migrated to table "%s" because table "%s" doesn\'t exist in resource "%s".',
+                        $tableName,
+                        $oldTableName,
+                        $table->getResource()
+                    )
+                );
                 return;
             }
             try {
@@ -78,9 +96,27 @@ class MigrateDataFromAnotherTable implements DDLTriggerInterface
                 );
                 $select = $adapter->select()->from($oldTableName, $columns);
                 $adapter->query($adapter->insertFromSelect($select, $tableName, array_keys($columns)));
-            } catch (\Exception $exception) {
+            } catch (\Throwable $exception) {
                 // Otherwise the next run would find the new table, skip this migration and drop the old table.
-                $adapter->dropTable($tableName);
+                try {
+                    $adapter->dropTable($tableName);
+                } catch (\Throwable $dropException) {
+                    // setup:upgrade shows only the message of this exception, so it names both errors.
+                    throw new \RuntimeException(
+                        sprintf(
+                            'The data of table "%1$s" couldn\'t be migrated to table "%2$s", and table "%2$s" '
+                            . 'couldn\'t be dropped afterwards. Drop table "%2$s" before you run setup:upgrade '
+                            . 'again, or table "%1$s" is dropped with its data.' . PHP_EOL
+                            . 'Migration error: %3$s' . PHP_EOL . 'Drop error: %4$s',
+                            $oldTableName,
+                            $tableName,
+                            $exception->getMessage(),
+                            $dropException->getMessage()
+                        ),
+                        0,
+                        $exception
+                    );
+                }
                 throw $exception;
             }
         };
