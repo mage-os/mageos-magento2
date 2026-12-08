@@ -522,4 +522,50 @@ class FilesystemTagAdapterTest extends TestCase
         $this->assertEquals('id1', trim($lines[0]));
         $this->assertEquals('id2', trim($lines[1]));
     }
+
+    /**
+     * Concurrent writers must not overwrite each other's tag index updates
+     */
+    public function testConcurrentOnSaveKeepsAllIds(): void
+    {
+        $perWorker = 300;
+        $autoload = dirname((new \ReflectionClass(\Composer\Autoload\ClassLoader::class))->getFileName(), 2)
+            . '/autoload.php';
+        $worker = <<<'PHP'
+[$autoload, $dir, $name, $count] = array_slice($argv, 1);
+require $autoload;
+$adapter = new Magento\Framework\Cache\Frontend\Adapter\SymfonyAdapters\FilesystemTagAdapter(
+    new Symfony\Component\Cache\Adapter\ArrayAdapter(),
+    $dir
+);
+touch("$dir/ready-$name");
+while (!file_exists("$dir/go")) {
+    usleep(1000);
+}
+for ($i = 0; $i < (int)$count; $i++) {
+    $adapter->onSave("$name-$i", ['EAV']);
+}
+PHP;
+
+        $processes = [];
+        foreach (['a', 'b'] as $name) {
+            $processes[] = proc_open(
+                [PHP_BINARY, '-r', $worker, '--', $autoload, $this->tempDir, $name, (string)$perWorker],
+                [],
+                $pipes
+            );
+        }
+
+        $deadline = microtime(true) + 30;
+        while (!file_exists($this->tempDir . '/ready-a') || !file_exists($this->tempDir . '/ready-b')) {
+            $this->assertLessThan($deadline, microtime(true), 'Workers did not start');
+            usleep(1000);
+        }
+        touch($this->tempDir . '/go');
+        foreach ($processes as $process) {
+            proc_close($process);
+        }
+
+        $this->assertCount(2 * $perWorker, $this->adapter->getIdsMatchingTags(['EAV']));
+    }
 }
