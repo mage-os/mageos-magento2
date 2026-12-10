@@ -549,6 +549,8 @@ PHP;
 
         $processes = [];
         foreach (['a', 'b'] as $name) {
+            // Real processes are needed to race two writers on the same tag index
+            // phpcs:ignore Magento2.Security.InsecureFunction
             $processes[] = proc_open(
                 [PHP_BINARY, '-r', $worker, '--', $autoload, $this->tempDir, $name, (string)$perWorker],
                 [],
@@ -563,6 +565,7 @@ PHP;
         }
         touch($this->tempDir . '/go');
         foreach ($processes as $process) {
+            // phpcs:ignore Magento2.Security.InsecureFunction
             proc_close($process);
         }
 
