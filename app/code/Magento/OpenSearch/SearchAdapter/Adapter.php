@@ -16,6 +16,7 @@ use Magento\Framework\Search\AdapterInterface;
 use Magento\Framework\Search\Request\EmptyRequestDataException;
 use Magento\Framework\Search\RequestInterface;
 use Magento\Framework\Search\Response\QueryResponse;
+use Magento\OpenSearch\Model\SearchClient;
 use Magento\Search\Model\Search\PageSizeProvider;
 use OpenSearch\Common\Exceptions\BadRequest400Exception;
 use OpenSearch\Common\Exceptions\Missing404Exception;
@@ -102,6 +103,7 @@ class Adapter implements AdapterInterface
     {
         $client = $this->connectionManager->getConnection();
         $query = $this->mapper->buildQuery($request);
+        $rawResponse = null;
         try {
             $maxPageSize = $this->pageSizeProvider->getMaxPageSize();
             if ($request->getFrom() + $request->getSize() > $maxPageSize) {
@@ -117,19 +119,11 @@ class Adapter implements AdapterInterface
                 ];
                 unset($query['index']);
 
-                $query['body']['from'] = 0;
-                $processed = 0;
-                while ($processed < $request->getFrom()) {
-                    $query['body']['size'] = min($request->getFrom() - $processed, $maxPageSize);
-                    $processed += $query['body']['size'];
-                    $rawResponse = $client->query($query);
-                    $lastHit = end($rawResponse['hits']['hits']);
-                    $query['body']['search_after'] = $lastHit['sort'];
-                }
+                [$query, $rawResponse] = $this->skipToOffset($client, $query, $request->getFrom(), $maxPageSize);
                 $query['body']['size'] = $request->getSize();
             }
 
-            $rawResponse = $client->query($query);
+            $rawResponse ??= $client->query($query);
         } catch (Missing404Exception|BadRequest400Exception $e) {
             $this->logger->critical($e);
             throw new EmptyRequestDataException("Could not perform search query.");
@@ -153,5 +147,37 @@ class Adapter implements AdapterInterface
             ]
         );
         return $queryResponse;
+    }
+
+    /**
+     * Advance a point-in-time query to the offset with search_after, chunk by chunk
+     *
+     * A chunk shorter than requested means the result set ends before the offset. The walk then
+     * stops and returns that chunk's response with its hits removed: the requested page is empty,
+     * while the total and the aggregations stay those of the whole result set.
+     *
+     * @param SearchClient $client
+     * @param array $query
+     * @param int $offset
+     * @param int $maxPageSize
+     * @return array{0: array, 1: array|null} advanced query, and the response when the offset is past the end
+     */
+    private function skipToOffset($client, array $query, int $offset, int $maxPageSize): array
+    {
+        $query['body']['from'] = 0;
+        $processed = 0;
+        while ($processed < $offset) {
+            $query['body']['size'] = min($offset - $processed, $maxPageSize);
+            $processed += $query['body']['size'];
+            $chunk = $client->query($query);
+            $hits = $chunk['hits']['hits'] ?? [];
+            if (count($hits) < $query['body']['size']) {
+                $chunk['hits']['hits'] = [];
+                return [$query, $chunk];
+            }
+            $query['body']['search_after'] = end($hits)['sort'];
+        }
+
+        return [$query, null];
     }
 }
