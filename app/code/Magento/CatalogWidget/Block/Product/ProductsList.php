@@ -243,10 +243,26 @@ class ProductsList extends AbstractProduct implements BlockInterface, IdentityIn
             $this->getProductsPerPage(),
             $this->getProductsCount(),
             $conditions,
-            $this->json->serialize($this->getRequest()->getParams()),
+            $this->serializeRequestParams($this->getRequest()->getParams()),
             $this->getTemplate(),
             $this->getTitle()
         ];
+    }
+
+    /**
+     * Serialize request params for the cache key, substituting malformed UTF-8 in client-supplied keys and values.
+     *
+     * @param mixed $params
+     * @return string
+     * @throws \InvalidArgumentException
+     */
+    private function serializeRequestParams(mixed $params): string
+    {
+        $result = json_encode($params, JSON_INVALID_UTF8_SUBSTITUTE);
+        if (false === $result) {
+            throw new \InvalidArgumentException('Unable to serialize value. Error: ' . json_last_error_msg());
+        }
+        return $result;
     }
 
     /**
