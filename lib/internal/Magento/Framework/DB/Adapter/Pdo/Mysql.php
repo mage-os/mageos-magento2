@@ -2308,6 +2308,10 @@ class Mysql extends \Zend_Db_Adapter_Pdo_Mysql implements AdapterInterface, Rese
                 $query = $this->_getInsertSqlQuery($table, $columns, $values, $strategy);
         }
 
+        if ($strategy === self::INSERT_ON_DUPLICATE) {
+            $query .= $this->renderOnDuplicate($table, $columns);
+        }
+
         // execute the statement and return the number of affected rows
         $stmt   = $this->query($query, $bind);
         $result = $stmt->rowCount();
