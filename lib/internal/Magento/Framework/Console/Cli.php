@@ -19,6 +19,7 @@ use Magento\Framework\Config\ConfigOptionsListConstants;
 use Magento\Framework\Console\CommandLoader\Aggregate;
 use Magento\Framework\Console\Exception\GenerationDirectoryAccessException;
 use Magento\Framework\Filesystem\Driver\File;
+use Magento\Framework\ObjectManager\ConfigInterface as ObjectManagerConfig;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Shell\ComplexParameter;
 use Magento\Setup\Application;
@@ -76,6 +77,13 @@ class Cli extends Console\Application
      * @var array
      */
     private $failedCommands = [];
+
+    /**
+     * Commands registered on the CommandList that could not be created, as [class => error message]
+     *
+     * @var string[]
+     */
+    private $unavailableCommands = [];
 
     /**
      * @var ObjectManagerInterface
@@ -141,6 +149,9 @@ class Cli extends Console\Application
     {
         $exitCode = null;
         try {
+            // Load the commands now, so that the ones that are missing can be reported before anything runs
+            $this->has('list');
+            $this->reportUnavailableCommands($output);
             $exitCode = parent::doRun($input, $output);
         } catch (\Exception $e) {
             $errorMessage = $e->getMessage() . PHP_EOL . $e->getTraceAsString();
@@ -217,9 +228,7 @@ class Cli extends Console\Application
         // Load core Magento commands (try-catch to continue if this fails)
         try {
             if ($this->objectManager->get(DeploymentConfig::class)->isAvailable()) {
-                /** @var CommandListInterface */
-                $commandList = $this->objectManager->create(CommandListInterface::class);
-                $commands = array_merge($commands, $commandList->getCommands());
+                $commands = array_merge($commands, $this->getCoreCommands());
             }
         } catch (\Exception $e) {
             $this->handleCommandLoadingException('core Magento commands', $e);
@@ -236,6 +245,103 @@ class Cli extends Console\Application
         }
 
         return $commands;
+    }
+
+    /**
+     * Get the commands registered on the CommandList
+     *
+     * The CommandList is built together with all its commands, so a command whose constructor throws, for example
+     * because it reads store configuration that doesn't exist yet in an empty database, would make every command
+     * unavailable, including setup:install. If that happens, the commands are created one by one instead, and
+     * only the ones that fail are left out.
+     *
+     * @return array
+     * @throws \Exception If the failure is not caused by one of the commands
+     */
+    private function getCoreCommands(): array
+    {
+        try {
+            /** @var CommandListInterface $commandList */
+            $commandList = $this->objectManager->create(CommandListInterface::class);
+            return $commandList->getCommands();
+        } catch (\Exception $e) {
+            $commands = $this->createCommandsIndividually();
+            if ($commands === null) {
+                throw $e;
+            }
+            return $commands;
+        }
+    }
+
+    /**
+     * Create the commands configured for the CommandList one by one
+     *
+     * @return array|null The commands that could be created, or null if none of the failures was a command's own
+     */
+    private function createCommandsIndividually(): ?array
+    {
+        $config = $this->objectManager->get(ObjectManagerConfig::class);
+        $arguments = $config->getArguments($config->getPreference(CommandListInterface::class))['commands'] ?? [];
+        // The compiled configuration wraps arrays in '_vac_'
+        $arguments = $arguments['_vac_'] ?? $arguments;
+
+        $commands = [];
+        $this->unavailableCommands = [];
+        foreach ($arguments as $key => $argument) {
+            if (!is_array($argument)) {
+                continue;
+            }
+            // Same lookup as the ObjectManager factories: compiled '_i_' (shared) and '_ins_' (not shared),
+            // runtime 'instance' with the 'shared' flag falling back to the type's configuration
+            if (isset($argument['_i_'])) {
+                $class = $argument['_i_'];
+                $shared = true;
+            } elseif (isset($argument['_ins_'])) {
+                $class = $argument['_ins_'];
+                $shared = false;
+            } elseif (isset($argument['instance'])) {
+                $class = $argument['instance'];
+                $shared = $argument['shared'] ?? $config->isShared($class);
+            } else {
+                continue;
+            }
+            try {
+                $commands[$key] = $shared ? $this->objectManager->get($class) : $this->objectManager->create($class);
+            } catch (\Throwable $e) {
+                $this->unavailableCommands[$class] = $e->getMessage();
+                try {
+                    $this->logger->error(
+                        sprintf('Failed to load command %s: %s', $class, $e->getMessage()),
+                        ['exception' => $e]
+                    );
+                } catch (\Throwable $logException) {
+                    // The failure is still reported to a developer by reportUnavailableCommands()
+                    continue;
+                }
+            }
+        }
+
+        return $this->unavailableCommands === [] ? null : $commands;
+    }
+
+    /**
+     * Tell a developer which commands are missing and why
+     *
+     * In developer mode only: other modes log the failure, and a message on every run would end up in cron output.
+     *
+     * @param Console\Output\OutputInterface $output
+     * @return void
+     */
+    private function reportUnavailableCommands(Console\Output\OutputInterface $output): void
+    {
+        if ($this->unavailableCommands === [] || !$this->isDeveloperMode()) {
+            return;
+        }
+
+        $errorOutput = $output instanceof Console\Output\ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+        foreach ($this->unavailableCommands as $class => $message) {
+            $errorOutput->writeln(sprintf('<comment>Command %s is not available: %s</comment>', $class, $message));
+        }
     }
 
     /**
