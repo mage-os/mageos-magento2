@@ -151,6 +151,47 @@ class LockEnvProcessorTest extends TestCase
     }
 
     /**
+     * A backend model can turn the value into a list, like the 2FA forced providers; the file gets the same string
+     * that the database would.
+     */
+    public function testProcessWritesAListAsACommaSeparatedString(): void
+    {
+        $path = 'twofactorauth/general/force_providers';
+        $this->preparedValueFactory->expects($this->once())
+            ->method('create')
+            ->willReturn($this->valueMock);
+        $this->configPathResolver->expects($this->once())
+            ->method('resolve')
+            ->willReturn('system/default/' . $path);
+        $this->valueMock->expects($this->once())
+            ->method('getValue')
+            ->willReturn(['google', 'duo_security']);
+        $this->valueMock->expects($this->once())
+            ->method('setValue')
+            ->with('google,duo_security');
+        $this->valueMock->expects($this->once())
+            ->method('afterSave');
+        $this->arrayManagerMock->expects($this->once())
+            ->method('set')
+            ->with('system/default/' . $path, [], 'google,duo_security')
+            ->willReturn(['system' => ['default' => ['twofactorauth' => ['general' => [
+                'force_providers' => 'google,duo_security'
+            ]]]]]);
+        $this->deploymentConfigWriterMock->expects($this->once())
+            ->method('saveConfig')
+            ->with(
+                [
+                    ConfigFilePool::APP_ENV => ['system' => ['default' => ['twofactorauth' => ['general' => [
+                        'force_providers' => 'google,duo_security'
+                    ]]]]]
+                ],
+                false
+            );
+
+        $this->model->process($path, 'google,duo_security', ScopeConfigInterface::SCOPE_TYPE_DEFAULT, null);
+    }
+
+    /**
      * @return array
      */
     public static function processDataProvider()
