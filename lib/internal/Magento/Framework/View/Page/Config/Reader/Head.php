@@ -118,6 +118,10 @@ class Head implements Layout\ReaderInterface
     {
         if (!$node->getAttribute('name') && $node->getAttribute('property')) {
             $metadataName = $node->getAttribute('property');
+            // Open Graph names are rendered with property already and keep their metadata names
+            if (strpos($metadataName, 'og:') !== 0) {
+                $metadataName = PageConfig::META_PROPERTY_PREFIX . $metadataName;
+            }
         } elseif (!$node->getAttribute('name') && $node->getAttribute('http-equiv')) {
             $metadataName = PageConfig::META_HTTP_EQUIV_PREFIX . $node->getAttribute('http-equiv');
         } else {

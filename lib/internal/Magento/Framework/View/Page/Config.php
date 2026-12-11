@@ -54,6 +54,11 @@ class Config
     public const META_HTTP_EQUIV_PREFIX = 'http-equiv:';
 
     /**
+     * Metadata name prefix of meta tags declared with property, followed by the property value
+     */
+    public const META_PROPERTY_PREFIX = 'property:';
+
+    /**
      * Constant body attribute class
      */
     public const BODY_ATTRIBUTE_CLASS = 'class';
