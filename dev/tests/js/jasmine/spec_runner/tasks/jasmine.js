@@ -53,6 +53,7 @@ function init(config) {
         tasks[themeName] = {
             src: configs,
             options: {
+                version: config.jasmineVersion,
                 host: host,
                 template: render(files.template),
                 templateOptions: {

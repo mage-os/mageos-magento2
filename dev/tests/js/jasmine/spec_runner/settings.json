@@ -5,6 +5,12 @@
     "static": "pub/static",
 
     /**
+     * jasmine-core version that "grunt-contrib-jasmine" downloads. Pinned because the SpecRunner template loads
+     * boot0.js and boot1.js, which jasmine-core 7 no longer ships.
+     */
+    "jasmineVersion": "5.13.0",
+
+    /**
      * Path to themes configuration module. Relative to Magento root.
      * This node is replaced by formatted theme configuration by 'dev/tests/jasmine/spec_runner' module
      */
