@@ -53,6 +53,7 @@ function init(config) {
         tasks[themeName] = {
             src: configs,
             options: {
+                version: '5.1.2',
                 host: host,
                 template: render(files.template),
                 templateOptions: {
