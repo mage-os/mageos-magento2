@@ -255,6 +255,36 @@ class MatchQueryTest extends TestCase
     }
 
     /**
+     * An empty value, e.g. a query that had only stopwords, must not become a prefix that matches everything
+     */
+    public function testBuildReplacesEmptyPrefixWithMatchNone(): void
+    {
+        $fields = [
+            ['field' => '*'],
+            ['field' => 'name', 'matchCondition' => 'match_phrase_prefix'],
+            ['field' => 'sku', 'matchCondition' => 'match_phrase_prefix'],
+        ];
+        $this->attributeProvider->method('getByAttributeCode')
+            ->willReturn($this->createStub(AttributeAdapter::class));
+        $this->fieldTypeResolver->method('getFieldType')->willReturn('text');
+
+        $query = $this->matchQueryBuilder->build([], new MatchQuery('match', '', 1, $fields), 'should');
+
+        $this->assertEquals(
+            [
+                'bool' => [
+                    'should' => [
+                        ['match' => ['*' => ['query' => '', 'boost' => 2]]],
+                        ['match_none' => new \stdClass()],
+                        ['match_none' => new \stdClass()],
+                    ],
+                ],
+            ],
+            $query
+        );
+    }
+
+    /**
      * Mock attribute
      *
      * @param string $attributeCode
