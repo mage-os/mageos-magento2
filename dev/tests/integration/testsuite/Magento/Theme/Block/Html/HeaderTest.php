@@ -7,20 +7,27 @@ declare(strict_types=1);
 
 namespace Magento\Theme\Block\Html;
 
+use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 use Magento\Framework\Phrase;
 use Magento\Framework\Phrase\RendererInterface;
+use Magento\Framework\Translate\InlineInterface;
 use Magento\Framework\View\LayoutInterface;
 use Magento\TestFramework\Fixture\AppArea;
+use Magento\TestFramework\Fixture\AppIsolation;
+use Magento\TestFramework\Fixture\Config;
 use Magento\TestFramework\Helper\Bootstrap;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Checks the logged-in greeting binding that html/header.phtml renders.
+ * Checks the logged-in greeting that html/header.phtml renders.
  */
 #[AppArea('frontend')]
 class HeaderTest extends TestCase
 {
+    private const GREETING_BINDING =
+        "text: \$element.getAttribute('data-greeting').split('%1').join(customer().fullname)";
+
     /**
      * @var RendererInterface
      */
@@ -33,6 +40,7 @@ class HeaderTest extends TestCase
     {
         parent::setUp();
         $this->originalRenderer = Phrase::getRenderer();
+        $this->resetInlineTranslation();
     }
 
     /**
@@ -41,33 +49,26 @@ class HeaderTest extends TestCase
     protected function tearDown(): void
     {
         Phrase::setRenderer($this->originalRenderer);
+        $this->resetInlineTranslation();
         parent::tearDown();
     }
 
     /**
-     * The greeting must reach Knockout as a single JS string literal holding the translation verbatim.
+     * The greeting must reach Knockout verbatim through the attribute, not as code in the binding.
      *
      * @param string $translation
      * @return void
      */
     #[DataProvider('greetingTranslationDataProvider')]
-    public function testLoggedInGreetingKeepsTranslationAsOneStringLiteral(string $translation): void
+    public function testLoggedInGreetingKeepsTranslationInAttribute(string $translation): void
     {
         Phrase::setRenderer($this->createTranslationRenderer('Welcome, %1!', $translation));
 
-        $binding = $this->getLoggedInGreetingBinding();
+        $span = $this->getLoggedInGreetingSpan($this->renderWelcomePart());
 
         // The name goes in with split/join: String.prototype.replace() would expand "$&" and "$'" in it.
-        $this->assertMatchesRegularExpression(
-            '/^text: (.+)\.\s*split\(\'%1\'\)\.join\(customer\(\)\.fullname\)$/s',
-            $binding
-        );
-        preg_match('/^text: (.+)\.\s*split\(/s', $binding, $matches);
-        $literal = $matches[1];
-
-        // Valid JSON string syntax is valid JS string syntax, so the literal cannot end early.
-        $this->assertStringStartsWith('"', $literal);
-        $this->assertSame($translation, json_decode($literal, false, 2, JSON_THROW_ON_ERROR));
+        $this->assertSame(self::GREETING_BINDING, trim($span->getAttribute('data-bind')));
+        $this->assertSame($translation, $span->getAttribute('data-greeting'));
     }
 
     /**
@@ -84,24 +85,77 @@ class HeaderTest extends TestCase
     }
 
     /**
-     * Render the welcome part of the header and return the logged-in span's data-bind as a browser decodes it.
+     * With inline translation on, the response parser must turn the greeting into one editable phrase.
+     *
+     * @return void
+     */
+    #[AppIsolation(true)]
+    #[Config('dev/translate_inline/active', 1, 'store', 'default')]
+    public function testLoggedInGreetingIsEditableWithInlineTranslation(): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $inline = $objectManager->get(InlineInterface::class);
+        $this->assertTrue($inline->isAllowed(), 'Inline translation is not active');
+        Phrase::setRenderer($objectManager->get(RendererInterface::class));
+
+        $html = $this->renderWelcomePart();
+        $this->assertStringContainsString('{{{', $html, 'The phrase renderer added no inline translation markers');
+
+        $body = '<html><body>' . $html . '</body></html>';
+        $inline->processResponseBody($body);
+
+        $span = $this->getLoggedInGreetingSpan($body);
+        $this->assertTrue($span->hasAttribute('data-translate'), $body);
+        $this->assertStringNotContainsString('{{{', $body);
+        $this->assertStringNotContainsString('}}}', $body);
+        $translateData = json_decode($span->getAttribute('data-translate'), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertCount(1, $translateData);
+        $this->assertSame('Welcome, %1!', $translateData[0]['original']);
+        $this->assertSame('Welcome, %1!', $span->getAttribute('data-greeting'));
+        $this->assertSame(self::GREETING_BINDING, trim($span->getAttribute('data-bind')));
+    }
+
+    /**
+     * Render the welcome part of the header.
      *
      * @return string
      */
-    private function getLoggedInGreetingBinding(): string
+    private function renderWelcomePart(): string
     {
-        $html = Bootstrap::getObjectManager()->get(LayoutInterface::class)
+        return Bootstrap::getObjectManager()->get(LayoutInterface::class)
             ->createBlock(Header::class)
             ->setTemplate('Magento_Theme::html/header.phtml')
             ->setShowPart('welcome')
             ->toHtml();
+    }
 
+    /**
+     * Return the logged-in greeting span, with attributes as a browser decodes them.
+     *
+     * @param string $html
+     * @return \DOMElement
+     */
+    private function getLoggedInGreetingSpan(string $html): \DOMElement
+    {
         $dom = new \DOMDocument();
         $this->assertTrue($dom->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NOERROR));
         $spans = (new \DOMXPath($dom))->query('//span[@class="logged-in"]');
         $this->assertSame(1, $spans->length, $html);
 
-        return trim($spans->item(0)->getAttribute('data-bind'));
+        return $spans->item(0);
+    }
+
+    /**
+     * Drop the cached inline translation state so the config of the current test applies.
+     *
+     * @return void
+     */
+    private function resetInlineTranslation(): void
+    {
+        $inline = Bootstrap::getObjectManager()->get(InlineInterface::class);
+        if ($inline instanceof ResetAfterRequestInterface) {
+            $inline->_resetState();
+        }
     }
 
     /**
