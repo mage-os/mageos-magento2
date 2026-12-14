@@ -55,4 +55,13 @@ class CustomerTest extends TestCase
 
         $this->assertSame($result, $this->block->customerLoggedIn($isLoggedIn));
     }
+
+    /**
+     * The block's output depends only on the login flag, which X-Magento-Vary already varies the
+     * cached page on, so it must render with the page rather than through page_cache/block/render.
+     */
+    public function testIsNotScopePrivate(): void
+    {
+        $this->assertFalse($this->block->isScopePrivate());
+    }
 }
