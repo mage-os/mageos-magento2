@@ -11,7 +11,7 @@ use Magento\Framework\Profiler;
 use Magento\Framework\View;
 
 /**
- * Class Builder
+ * Builds the layout structure: loads updates, generates XML, then generates blocks.
  */
 class Builder implements BuilderInterface, BuildStateInterface
 {
