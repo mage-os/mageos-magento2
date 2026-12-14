@@ -436,6 +436,21 @@ class MysqlTest extends TestCase
     }
 
     /**
+     * Test that insertArray() with no columns does not update every column on duplicate key
+     */
+    public function testInsertArrayOnDuplicateWithoutColumns(): void
+    {
+        $adapter = $this->getMysqlPdoAdapterMock(['query', 'describeTable']);
+        $adapter->expects($this->never())->method('describeTable');
+        $adapter->expects($this->once())
+            ->method('query')
+            ->with('INSERT  INTO `some_table` () VALUES ()', [])
+            ->willReturn($this->createMock(\Zend_Db_Statement_Pdo::class));
+
+        $adapter->insertArray('some_table', [], [[]], PdoMysqlAdapter::INSERT_ON_DUPLICATE);
+    }
+
+    /**
      * @param array $options
      * @param string $expectedQuery
      *     * @covers \Magento\Framework\DB\Adapter\Pdo\Mysql::addColumn
