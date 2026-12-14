@@ -8,6 +8,7 @@ namespace Magento\Store\App\Action\Plugin;
 
 use Magento\Framework\App\Action\AbstractAction;
 use Magento\Framework\App\Http\Context as HttpContext;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Exception\NotFoundException;
@@ -17,6 +18,7 @@ use Magento\Store\Api\StoreCookieManagerInterface;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManager;
 use Magento\Store\Model\StoreManagerInterface;
+use Magento\Store\Model\StoresData;
 
 /**
  * Class ContextPlugin
@@ -44,21 +46,29 @@ class Context
     protected $storeCookieManager;
 
     /**
+     * @var StoresData
+     */
+    private StoresData $storesData;
+
+    /**
      * @param SessionManagerInterface $session
      * @param HttpContext $httpContext
      * @param StoreManagerInterface $storeManager
      * @param StoreCookieManagerInterface $storeCookieManager
+     * @param StoresData|null $storesData
      */
     public function __construct(
         SessionManagerInterface $session,
         HttpContext $httpContext,
         StoreManagerInterface $storeManager,
-        StoreCookieManagerInterface $storeCookieManager
+        StoreCookieManagerInterface $storeCookieManager,
+        ?StoresData $storesData = null
     ) {
         $this->session      = $session;
         $this->httpContext  = $httpContext;
         $this->storeManager = $storeManager;
         $this->storeCookieManager = $storeCookieManager;
+        $this->storesData = $storesData ?? ObjectManager::getInstance()->get(StoresData::class);
     }
 
     /**
@@ -136,19 +146,7 @@ class Context
      */
     private function updateContext(RequestInterface $request, StoreInterface $store)
     {
-        switch (true) {
-            case $store->isUseStoreInUrl():
-                $defaultStore = $store;
-                break;
-            case ScopeInterface::SCOPE_STORE == $request->getServerValue(StoreManager::PARAM_RUN_TYPE):
-                $defaultStoreCode = $request->getServerValue(StoreManager::PARAM_RUN_CODE);
-                $defaultStore = $this->storeManager->getStore($defaultStoreCode);
-                break;
-            default:
-                $defaultStoreCode = $this->storeManager->getDefaultStoreView()->getCode();
-                $defaultStore = $this->storeManager->getStore($defaultStoreCode);
-                break;
-        }
+        $defaultStore = $store->isUseStoreInUrl() ? $store : $this->getRunScopeDefaultStore($request);
         $this->httpContext->setValue(
             StoreManagerInterface::CONTEXT_STORE,
             $store->getCode(),
@@ -159,6 +157,24 @@ class Context
             $this->session->getCurrencyCode() ?: $store->getDefaultCurrencyCode(),
             $defaultStore->getDefaultCurrencyCode()
         );
+    }
+
+    /**
+     * Get the default store of the run scope, resolved in the same way as StoreResolver does.
+     *
+     * @param RequestInterface $request
+     * @return StoreInterface
+     * @throws NoSuchEntityException
+     */
+    private function getRunScopeDefaultStore(RequestInterface $request): StoreInterface
+    {
+        $runCode = $request->getServerValue(StoreManager::PARAM_RUN_CODE) ?: null;
+        $runType = $runCode
+            ? ($request->getServerValue(StoreManager::PARAM_RUN_TYPE) ?: ScopeInterface::SCOPE_STORE)
+            : ScopeInterface::SCOPE_WEBSITE;
+        [, $defaultStoreId] = $this->storesData->getStoresData($runType, $runCode);
+
+        return $this->storeManager->getStore($defaultStoreId);
     }
 
     /**
