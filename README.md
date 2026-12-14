@@ -57,7 +57,7 @@ For detailed installation instructions, server configuration, and troubleshootin
 
 Mage-OS maintains compatibility with upstream Magento versions while layering on improvements. We only support our latest release branch at any time, so we advise always staying up to date. Review the release notes before upgrading.
 
-- **[View Release Notes](https://mage-os.org/releases/)**
+- **[View Release Notes](https://mage-os.org/product/releases/)**
 - **[Upgrade Guide](https://devdocs.mage-os.org/docs/main)**
 
 ### System Requirements
