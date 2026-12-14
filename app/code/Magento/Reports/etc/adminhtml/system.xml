@@ -41,6 +41,15 @@
                     <comment>Select day of the month.</comment>
                 </field>
             </group>
+            <group id="product_grid" translate="label" type="text" sortOrder="5" showInDefault="1">
+                <label>Product Grid</label>
+                <field id="sales_rank_period" translate="label comment" type="text" sortOrder="1"
+                       showInDefault="1" canRestore="1">
+                    <label>Sales Rank Period (Days)</label>
+                    <comment>The Sales Rank column in the product grid uses sales from this many days.</comment>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                </field>
+            </group>
             <group id="options" translate="label" type="text" sortOrder="1" showInDefault="1">
                 <label>General Options</label>
                 <field id="enabled" translate="label comment" type="select" sortOrder="1" showInDefault="1" canRestore="1">
