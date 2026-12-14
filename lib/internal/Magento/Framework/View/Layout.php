@@ -34,7 +34,9 @@ use Magento\Framework\View\Layout\Reader\Context;
  * @SuppressWarnings(PHPMD.TooManyMethods)
  * @SuppressWarnings(PHPMD.ExcessiveParameterList)
  */
-class Layout extends \Magento\Framework\Simplexml\Config implements \Magento\Framework\View\LayoutInterface
+class Layout extends \Magento\Framework\Simplexml\Config implements
+    \Magento\Framework\View\LayoutInterface,
+    Layout\BuildStateInterface
 {
 
     /**
@@ -277,8 +279,19 @@ class Layout extends \Magento\Framework\Simplexml\Config implements \Magento\Fra
      */
     public function setBuilder(Layout\BuilderInterface $builder)
     {
+        if ($this->isBuilding()) {
+            return $this;
+        }
         $this->builder = $builder;
         return $this;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function isBuilding(): bool
+    {
+        return $this->builder instanceof Layout\BuildStateInterface && $this->builder->isBuilding();
     }
 
     /**
