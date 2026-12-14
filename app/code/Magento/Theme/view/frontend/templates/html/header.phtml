@@ -9,13 +9,19 @@
  * @var \Magento\Framework\Escaper $escaper
  */
 $welcomeMessage = $block->getWelcome();
+// A JSON literal stays one JS string whatever quotes the translation holds, and split/join,
+// unlike String.prototype.replace(), inserts the name verbatim, "$&" and "$'" included.
+$loggedInGreeting = json_encode(
+    (string) __('Welcome, %1!', '%1'),
+    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR
+);
 ?>
 <?php if ($block->getShowPart() == 'welcome'): ?>
     <li class="greet welcome" data-bind="scope: 'customer'">
         <!-- ko if: customer().fullname  -->
         <span class="logged-in"
-              data-bind="text: new String('<?= $escaper->escapeHtml(__('Welcome, %1!', '%1')) ?>').
-              replace('%1', customer().fullname)">
+              data-bind="text: <?= $escaper->escapeHtmlAttr($loggedInGreeting) ?>.
+              split('%1').join(customer().fullname)">
         </span>
         <!-- /ko -->
         <!-- ko ifnot: customer().fullname  -->
