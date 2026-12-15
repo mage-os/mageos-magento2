@@ -6,10 +6,12 @@
 /**
  * Reloads the cart form once when the row totals disagree with the quote's subtotal.
  *
+ * The form is not replaced while a quantity has unsaved edits.
+ *
  * Rows are read in the mode they are displayed in (checkoutConfig.reviewItemPriceDisplayMode,
  * i.e. tax/cart_display/price) and compared with the matching field of the totals model
  * (subtotal_incl_tax or subtotal), not with formatted text. Row prices are parsed exactly with
- * checkoutConfig.priceFormat's decimal symbol and summed as integers at their displayed precision.
+ * checkoutConfig.priceFormat's separators and summed as integers at their displayed precision.
  * The check runs on init and on every change of quote.getTotals(), and the cart-synced flag is
  * checked right before sending, so at most one reload goes out per page.
  */
@@ -20,10 +22,28 @@ define([
     'use strict';
 
     /**
+     * Whether a separator in a rendered price is the given symbol. A whitespace group symbol
+     * matches any space: ICU and the PHP formatter use U+00A0 and U+202F interchangeably.
+     *
+     * @param {String} separator
+     * @param {String} symbol
+     * @returns {Boolean}
+     */
+    function isSymbol(separator, symbol)
+    {
+        const space = /^[\s\u00a0\u202f]+$/;
+
+        return separator === symbol || space.test(separator) && space.test(symbol);
+    }
+
+    /**
      * Parse a formatted price exactly, as an integer in units of its last displayed digit.
      *
-     * The fraction is whatever follows the last decimal symbol, whatever requiredPrecision says:
-     * the PHP formatter can show decimals for a currency whose locale pattern has none.
+     * The fraction is whatever follows the decimal symbol, whatever requiredPrecision says: the PHP
+     * formatter can show decimals for a currency whose locale pattern has none. Text that does not
+     * follow priceFormat's separators is unparsable: the PHP currency formatter uses ICU's monetary
+     * separator, which can differ from priceFormat's decimal symbol (fr_CH renders "600.00 €" while
+     * decimalSymbol is ","), and guessing would read such a price a hundred times too large.
      *
      * @param {String} text
      * @param {Object} format checkoutConfig.priceFormat
@@ -34,23 +54,57 @@ define([
         const source = String(text || ''),
             // From the first to the last digit: drops the currency symbol and surrounding whitespace.
             span = source.match(/[0-9](?:.*[0-9])?/),
-            number = span ? span[0] : '',
             decimal = format.decimalSymbol || '.',
-            // Any minus before the digits: "-1,50 €", "-€ 1,50" (de_AT), U+2212.
-            negative = span !== null && /[-\u2212]/.test(source.slice(0, span.index)),
-            cut = number.lastIndexOf(decimal),
-            whole = (cut > -1 ? number.slice(0, cut) : number).replace(/[^0-9]/g, ''),
-            fraction = cut > -1 ? number.slice(cut + decimal.length).replace(/[^0-9]/g, '') : '',
-            value = parseInt(whole + fraction || '0', 10);
+            group = format.groupSymbol || ',',
+            groupLength = format.groupLength || 3,
+            // Digit runs and the separators between them: "1.234,56" is 1 . 234 , 56.
+            parts = span ? span[0].split(/([^0-9]+)/) : [],
+            runs = [];
+        let fraction = '',
+            i,
+            negative,
+            value;
 
         if (!span) {
             return null;
         }
 
+        for (i = 1; i < parts.length; i += 2) {
+            if (isSymbol(parts[i], decimal) && i === parts.length - 2) {
+                fraction = parts[i + 1];
+            } else if (!isSymbol(parts[i], group) || parts[i + 1].length !== groupLength) {
+                // Unknown separator, a second decimal symbol, or a group of the wrong size.
+                return null;
+            }
+        }
+
+        for (i = 0; i < parts.length - (fraction ? 2 : 0); i += 2) {
+            runs.push(parts[i]);
+        }
+
+        // Any minus before the digits: "-1,50 €", "-€ 1,50" (de_AT), U+2212.
+        negative = /[-\u2212]/.test(source.slice(0, span.index));
+        value = parseInt(runs.join('') + fraction, 10);
+
         return {
             value: negative ? -value : value,
             digits: fraction.length
         };
+    }
+
+    /**
+     * Whether the shopper changed a quantity in the form without updating the cart. Luma keeps the
+     * saved quantity in data-item-qty.
+     *
+     * @returns {Boolean}
+     */
+    function hasPendingEdits()
+    {
+        return $('#form-validate [data-role="cart-item-qty"]').filter(function () {
+            const saved = $(this).attr('data-item-qty');
+
+            return saved !== undefined && Number($(this).val()) !== Number(saved);
+        }).length > 0;
     }
 
     return function initEnsureSubtotalSync()
@@ -115,7 +169,8 @@ define([
                 // Rounded once, to the precision the rows are displayed with.
                 summary = rows && Math.round(Number(totals[totalsKey]) * Math.pow(10, rows.digits));
 
-            if (!rows || isNaN(summary) || rows.value === summary) {
+            // Replacing the form would discard the edit; the shopper's next update reloads the page.
+            if (!rows || isNaN(summary) || rows.value === summary || hasPendingEdits()) {
                 return;
             }
 
@@ -131,6 +186,13 @@ define([
                     ajax: 1
                 },
                 success: function (response) {
+                    // A quantity may have been changed while the request was in flight.
+                    if (hasPendingEdits()) {
+                        $body.data('cart-synced', false);
+
+                        return;
+                    }
+
                     $('#form-validate').replaceWith($(response).find('#form-validate'));
                     // Reinitialize widgets on new content
                     $('#form-validate').trigger('contentUpdated');

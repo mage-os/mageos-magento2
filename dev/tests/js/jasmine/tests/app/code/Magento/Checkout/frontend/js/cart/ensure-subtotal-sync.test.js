@@ -41,6 +41,15 @@ define([
                 precision: 3,
                 integerRequired: false
             },
+            frChFormat = {
+                pattern: '%s €',
+                decimalSymbol: ',',
+                groupSymbol: '\u202f',
+                groupLength: 3,
+                requiredPrecision: 2,
+                precision: 2,
+                integerRequired: false
+            },
             totals = ko.observable(null),
             quote = {
                 getTotals: function () {
@@ -54,10 +63,18 @@ define([
         /**
          * @param {String|null} incl
          * @param {String|null} excl
+         * @param {Number} [qty] saved quantity, renders Luma's qty input
          * @returns {String}
          */
-        function row(incl, excl) {
-            var html = '<tbody class="cart item"><tr><td class="col subtotal">';
+        function row(incl, excl, qty) {
+            var html = '<tbody class="cart item"><tr>';
+
+            if (qty !== undefined) {
+                html += '<td class="col qty"><input class="input-text qty" data-role="cart-item-qty" ' +
+                    'value="' + qty + '" data-item-qty="' + qty + '"/></td>';
+            }
+
+            html += '<td class="col subtotal">';
 
             if (incl !== null) {
                 html += '<span class="price-including-tax"><span class="cart-price">' +
@@ -205,6 +222,19 @@ define([
                 });
             });
 
+            it('parses any space as a space group symbol', function (done) {
+                configure('excluding', frChFormat);
+                totals({
+                    subtotal: 1234.56
+                });
+                render([row(null, '1\u00a0000,00 €'), row(null, '234,56 €')], '1\u202f234,56 €');
+
+                init(function () {
+                    expect($.ajax).not.toHaveBeenCalled();
+                    done();
+                });
+            });
+
             it('parses prices without decimals', function (done) {
                 configure('excluding', $.extend({}, usFormat, {
                     pattern: '¥%s',
@@ -280,6 +310,33 @@ define([
                 });
             });
 
+            it('does not reload when rows use another decimal separator than the format', function (done) {
+                // fr_CH: priceFormat has ICU's decimal separator, PHP renders the monetary one.
+                configure('excluding', frChFormat);
+                totals({
+                    subtotal: 1234.56
+                });
+                render([row(null, '600.00 €'), row(null, '634.56 €')], '1\u202f234,56 €');
+
+                init(function () {
+                    expect($.ajax).not.toHaveBeenCalled();
+                    done();
+                });
+            });
+
+            it('does not read a decimal point as a group symbol', function (done) {
+                configure('excluding', euFormat);
+                totals({
+                    subtotal: 100
+                });
+                render([row(null, '60.00 €'), row(null, '40.00 €')], '100,00 €');
+
+                init(function () {
+                    expect($.ajax).not.toHaveBeenCalled();
+                    done();
+                });
+            });
+
             it('does nothing without checkoutConfig', function (done) {
                 window.checkoutConfig = undefined;
                 totals({
@@ -294,6 +351,56 @@ define([
                     expect($.ajax).not.toHaveBeenCalled();
                     done();
                 }, 50);
+            });
+        });
+
+        describe('when a quantity has unsaved edits', function () {
+            it('keeps the edit when new totals disagree with the rows', function (done) {
+                configure('including', euFormat);
+                totals({
+                    subtotal: 1037.45,
+                    'subtotal_incl_tax': 1469.13
+                });
+                render([row('714,00 €', null, 1), row('755,13 €', null, 1)], '1.469,13 €');
+
+                init(function () {
+                    expect($.ajax).not.toHaveBeenCalled();
+
+                    $('#form-validate [data-role="cart-item-qty"]').first().val('3');
+                    totals({
+                        subtotal: 1037.45,
+                        'subtotal_incl_tax': 1234.56
+                    });
+
+                    expect($.ajax).not.toHaveBeenCalled();
+                    expect($('#form-validate [data-role="cart-item-qty"]').first().val()).toBe('3');
+                    expect($('body').data('cart-synced')).toBeFalsy();
+                    done();
+                });
+            });
+
+            it('keeps an edit made while the reload is in flight', function (done) {
+                configure('excluding');
+                totals({
+                    subtotal: 100
+                });
+                render([row(null, '$90.00', 1)], '$100.00');
+
+                init(function () {
+                    expect($.ajax).toHaveBeenCalledTimes(1);
+
+                    $('#form-validate [data-role="cart-item-qty"]').val('3');
+                    ajaxRequests[0].success(
+                        '<div><form id="form-validate"><table id="shopping-cart-table">' +
+                        row(null, '$100.00', 1) + '</table></form></div>'
+                    );
+                    ajaxRequests[0].complete();
+
+                    expect($('#form-validate [data-role="cart-item-qty"]').val()).toBe('3');
+                    expect($('#form-validate .price').text()).toBe('$90.00');
+                    expect($('body').data('cart-synced')).toBe(false);
+                    done();
+                });
             });
         });
 
