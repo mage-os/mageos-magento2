@@ -3,8 +3,9 @@
  * All Rights Reserved.
  */
 define([
-    'uiClass'
-], function (Element) {
+    'uiClass',
+    'Magento_Customer/js/customer-data/storage-validity'
+], function (Element, storageValidity) {
     'use strict';
 
     return Element.extend({
@@ -22,8 +23,7 @@ define([
         process: function (customerData) {
             var customer = customerData.get('customer');
 
-            if (this.scopeConfig && customer() &&
-                ~~customer().websiteId !== ~~this.scopeConfig.websiteId && ~~customer().websiteId !== 0) {
+            if (this.scopeConfig && storageValidity.isOtherWebsite(customer(), this.scopeConfig.websiteId)) {
                 customerData.reload(['customer']);
             }
         }
