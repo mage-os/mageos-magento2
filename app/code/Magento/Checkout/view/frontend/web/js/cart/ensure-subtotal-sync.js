@@ -13,7 +13,8 @@
  * (subtotal_incl_tax or subtotal), not with formatted text. Row prices are parsed exactly with
  * checkoutConfig.priceFormat's separators and summed as integers at their displayed precision.
  * The check runs on init and on every change of quote.getTotals(), and the cart-synced flag is
- * checked right before sending, so at most one reload goes out per page.
+ * checked right before sending, so at most one reload is applied per page. A reload that would
+ * discard an edit is dropped instead and clears the flag, so a later change can send another.
  */
 define([
     'jquery',
