@@ -71,7 +71,7 @@ define([
 
             if (qty !== undefined) {
                 html += '<td class="col qty"><input class="input-text qty" data-role="cart-item-qty" ' +
-                    'value="' + qty + '" data-item-qty="' + qty + '"/></td>';
+                    'value="' + qty + '" data-item-qty="' + qty + '"></td>';
             }
 
             html += '<td class="col subtotal">';
