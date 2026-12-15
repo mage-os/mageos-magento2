@@ -404,6 +404,83 @@ define([
             });
         });
 
+        describe('when an item\'s gift options form is open', function () {
+            /**
+             * Item gift options as Magento_GiftMessage renders them in the row's actions.
+             *
+             * @param {String} state form|summary|closed
+             * @returns {String}
+             */
+            function giftOptions(state) {
+                return '<tbody class="cart item"><tr class="item-actions"><td>' +
+                    '<div class="gift-content' + (state === 'closed' ? '' : ' _active') + '">' +
+                    (state === 'summary' ? '<div class="gift-summary"></div>' :
+                        '<div class="gift-options"><textarea class="input-text"></textarea></div>') +
+                    '</div></td></tr></tbody>';
+            }
+
+            /**
+             * @param {String} state
+             */
+            function renderWithGiftOptions(state) {
+                render([row(null, '$90.00', 1)], '$100.00');
+                $('#shopping-cart-table tbody.cart.item').first().append(
+                    $(giftOptions(state)).find('tr')
+                );
+            }
+
+            it('does not reload while the form is open', function (done) {
+                configure('excluding');
+                totals({
+                    subtotal: 100
+                });
+                renderWithGiftOptions('form');
+
+                init(function () {
+                    expect($.ajax).not.toHaveBeenCalled();
+                    expect($('body').data('cart-synced')).toBeFalsy();
+                    done();
+                });
+            });
+
+            it('reloads while only the saved summary is shown', function (done) {
+                configure('excluding');
+                totals({
+                    subtotal: 100
+                });
+                renderWithGiftOptions('summary');
+
+                init(function () {
+                    expect($.ajax).toHaveBeenCalledTimes(1);
+                    done();
+                });
+            });
+
+            it('keeps a form opened while the reload is in flight', function (done) {
+                configure('excluding');
+                totals({
+                    subtotal: 100
+                });
+                renderWithGiftOptions('closed');
+
+                init(function () {
+                    expect($.ajax).toHaveBeenCalledTimes(1);
+
+                    $('#form-validate .gift-content').addClass('_active');
+                    $('#form-validate .gift-options textarea').val('Happy birthday');
+                    ajaxRequests[0].success(
+                        '<div><form id="form-validate"><table id="shopping-cart-table">' +
+                        row(null, '$100.00', 1) + '</table></form></div>'
+                    );
+                    ajaxRequests[0].complete();
+
+                    expect($('#form-validate .gift-options textarea').val()).toBe('Happy birthday');
+                    expect($('body').data('cart-synced')).toBe(false);
+                    done();
+                });
+            });
+        });
+
         describe('when the rows disagree with the subtotal', function () {
             it('sends exactly one reload per page', function (done) {
                 configure('excluding');

@@ -6,7 +6,7 @@
 /**
  * Reloads the cart form once when the row totals disagree with the quote's subtotal.
  *
- * The form is not replaced while a quantity has unsaved edits.
+ * The form is not replaced while a quantity has unsaved edits or an item's gift options form is open.
  *
  * Rows are read in the mode they are displayed in (checkoutConfig.reviewItemPriceDisplayMode,
  * i.e. tax/cart_display/price) and compared with the matching field of the totals model
@@ -94,18 +94,23 @@ define([
     }
 
     /**
-     * Whether the shopper changed a quantity in the form without updating the cart. Luma keeps the
-     * saved quantity in data-item-qty.
+     * Whether the form holds input the shopper has not saved: a quantity changed without updating
+     * the cart (Luma keeps the saved quantity in data-item-qty), or an item's gift options form
+     * left open. Magento_GiftMessage renders the form, .gift-options, in the row's actions, and
+     * removes it when the options are saved or cancelled.
      *
      * @returns {Boolean}
      */
     function hasPendingEdits()
     {
-        return $('#form-validate [data-role="cart-item-qty"]').filter(function () {
-            const saved = $(this).attr('data-item-qty');
+        const $form = $('#form-validate');
 
-            return saved !== undefined && Number($(this).val()) !== Number(saved);
-        }).length > 0;
+        return $form.find('.gift-content._active .gift-options').length > 0 ||
+            $form.find('[data-role="cart-item-qty"]').filter(function () {
+                const saved = $(this).attr('data-item-qty');
+
+                return saved !== undefined && Number($(this).val()) !== Number(saved);
+            }).length > 0;
     }
 
     return function initEnsureSubtotalSync()
