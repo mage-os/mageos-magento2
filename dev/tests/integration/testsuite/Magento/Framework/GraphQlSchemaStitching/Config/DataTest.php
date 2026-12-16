@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Magento\Framework\GraphQlSchemaStitching\Config;
 
+use Magento\Framework\Cache\CacheConstants;
 use Magento\Framework\Config\ReaderInterface;
 use Magento\Framework\Serialize\Serializer\Igbinary;
 use Magento\Framework\Serialize\Serializer\Json;
@@ -64,6 +65,27 @@ class DataTest extends TestCase
 
         $this->assertFalse($this->cache->load(self::CACHE_ID . '_igbinary'));
         $this->assertSame($fresh->get(), (new Json())->unserialize($this->cache->load(self::CACHE_ID)));
+    }
+
+    public function testCleaningTheEavCacheTagForgetsTheCompiledSchema(): void
+    {
+        $compiledSchema = $this->createStub(CompiledSchema::class);
+        $compiledSchema->method('isAvailable')->willReturn(true);
+        $igbinary = $this->createStub(Igbinary::class);
+        $igbinary->method('isAvailable')->willReturn(false);
+        Bootstrap::getObjectManager()->create(
+            self::SCHEMA_DATA,
+            ['igbinary' => $igbinary, 'compiledSchema' => $compiledSchema]
+        );
+        $this->assertSame(
+            hash('sha256', $this->cache->load(self::CACHE_ID)),
+            $this->cache->load(self::CACHE_ID . '_hash')
+        );
+
+        $this->cache->clean(CacheConstants::CLEANING_MODE_MATCHING_TAG, ['EAV']);
+
+        $this->assertFalse($this->cache->load(self::CACHE_ID));
+        $this->assertFalse($this->cache->load(self::CACHE_ID . '_hash'));
     }
 
     /**

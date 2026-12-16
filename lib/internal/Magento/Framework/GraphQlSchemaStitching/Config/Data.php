@@ -14,9 +14,10 @@ use Magento\Framework\Serialize\Serializer\Igbinary;
 use Magento\Framework\Serialize\SerializerInterface;
 
 /**
- * Merged GraphQL schema, cached in igbinary format when the extension is loaded
+ * Merged GraphQL schema, served from OPcache where possible and otherwise decoded from the config cache
  *
- * Every GraphQL request that reaches PHP decodes the whole schema, which takes several times longer from JSON.
+ * Every GraphQL request that reaches PHP needs the whole schema. The cache entry uses the igbinary format when the
+ * extension is loaded, because decoding it from JSON takes several times longer.
  */
 class Data extends \Magento\Framework\Config\Data
 {
@@ -26,12 +27,43 @@ class Data extends \Magento\Framework\Config\Data
     private const IGBINARY_CACHE_ID_SUFFIX = '_igbinary';
 
     /**
+     * Marks the entry that names the current schema. It has the same tags as the schema, so both are cleaned together.
+     */
+    private const HASH_CACHE_ID_SUFFIX = '_hash';
+
+    /**
+     * @var ReaderInterface
+     */
+    private $reader;
+
+    /**
+     * @var CacheInterface
+     */
+    private $cache;
+
+    /**
+     * @var string
+     */
+    private $cacheId;
+
+    /**
+     * @var SerializerInterface
+     */
+    private $serializer;
+
+    /**
+     * @var CompiledSchema
+     */
+    private $compiledSchema;
+
+    /**
      * @param ReaderInterface $reader
      * @param CacheInterface $cache
      * @param string $cacheId
      * @param SerializerInterface|null $serializer A serializer configured in di.xml takes precedence over igbinary
      * @param array|null $cacheTags
      * @param Igbinary|null $igbinary
+     * @param CompiledSchema|null $compiledSchema
      */
     public function __construct(
         ReaderInterface $reader,
@@ -39,7 +71,8 @@ class Data extends \Magento\Framework\Config\Data
         $cacheId,
         ?SerializerInterface $serializer = null,
         ?array $cacheTags = null,
-        ?Igbinary $igbinary = null
+        ?Igbinary $igbinary = null,
+        ?CompiledSchema $compiledSchema = null
     ) {
         if ($serializer === null) {
             $igbinary ??= ObjectManager::getInstance()->get(Igbinary::class);
@@ -48,6 +81,63 @@ class Data extends \Magento\Framework\Config\Data
                 $cacheId .= self::IGBINARY_CACHE_ID_SUFFIX;
             }
         }
-        parent::__construct($reader, $cache, $cacheId, $serializer, $cacheTags);
+        $this->reader = $reader;
+        $this->cache = $cache;
+        $this->cacheId = $cacheId;
+        $this->serializer = $serializer ?? ObjectManager::getInstance()->get(SerializerInterface::class);
+        $this->compiledSchema = $compiledSchema ?? ObjectManager::getInstance()->get(CompiledSchema::class);
+        parent::__construct($reader, $cache, $cacheId, $this->serializer, $cacheTags);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    protected function initData()
+    {
+        if (!$this->compiledSchema->isAvailable()) {
+            parent::initData();
+            return;
+        }
+
+        $hash = $this->cache->load($this->cacheId . self::HASH_CACHE_ID_SUFFIX);
+        $schema = is_string($hash) ? $this->compiledSchema->load($hash) : null;
+        if ($schema === null) {
+            $schema = $this->loadFromCache($hash);
+        }
+        $this->merge($schema);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function reset()
+    {
+        $this->cache->remove($this->cacheId . self::HASH_CACHE_ID_SUFFIX);
+        parent::reset();
+    }
+
+    /**
+     * Load the schema like the parent class does and compile it for the next requests
+     *
+     * @param string|bool $knownHash
+     * @return array
+     */
+    private function loadFromCache($knownHash): array
+    {
+        $serializedSchema = $this->cache->load($this->cacheId);
+        if ($serializedSchema === false) {
+            $schema = $this->reader->read();
+            $serializedSchema = $this->serializer->serialize($schema);
+            $this->cache->save($serializedSchema, $this->cacheId, $this->cacheTags);
+        } else {
+            $schema = $this->serializer->unserialize($serializedSchema);
+        }
+
+        $hash = hash('sha256', $serializedSchema);
+        if ($hash !== $knownHash) {
+            $this->cache->save($hash, $this->cacheId . self::HASH_CACHE_ID_SUFFIX, $this->cacheTags);
+        }
+        $this->compiledSchema->save($hash, $schema);
+        return $schema;
     }
 }
