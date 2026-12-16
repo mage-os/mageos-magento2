@@ -193,7 +193,7 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
     public function addRegionCodeFilter($regionCode)
     {
         if (!empty($regionCode)) {
-            $this->addFieldToFilter('main_table.code', $this->getCodeCondition($regionCode));
+            $this->addFieldToFilter('main_table.code', $this->getRegionCondition($regionCode));
         }
         return $this;
     }
@@ -225,10 +225,9 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
     public function addRegionCodeOrNameFilter($region)
     {
         if (!empty($region)) {
-            $condition = is_array($region) ? ['in' => $region] : $region;
             $this->addFieldToFilter(
                 ['main_table.code', 'main_table.default_name'],
-                [$this->getCodeCondition($region), $condition]
+                $this->getRegionCondition($region, true)
             );
         }
         return $this;
@@ -238,20 +237,21 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
      * Expand a single code only after the collection has been scoped to one country.
      *
      * @param string|array $code
+     * @param bool $matchName
      * @return array
      */
-    private function getCodeCondition($code): array
+    private function getRegionCondition($code, bool $matchName = false): array
     {
-        if (is_array($code)) {
-            return ['in' => $code];
-        }
-        if ($this->countryId === null) {
-            return ['eq' => $code];
+        if (is_array($code) || $this->countryId === null) {
+            $condition = is_array($code) ? ['in' => $code] : ['eq' => $code];
+            return $matchName ? [$condition, $condition] : $condition;
         }
 
         /** @var \Magento\Directory\Model\ResourceModel\Region $resource */
         $resource = $this->getResource();
-        return $resource->getCodeCondition($this->countryId, $code);
+        return $matchName
+            ? $resource->getCodeOrNameConditions($this->countryId, $code)
+            : $resource->getCodeCondition($this->countryId, $code);
     }
 
     /**

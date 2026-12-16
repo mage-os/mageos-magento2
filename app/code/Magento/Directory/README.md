@@ -12,8 +12,10 @@ For example, Germany (`DE`) and Bavaria (`BY`) identify the same region as `DE` 
 
 `Region::loadByCode()`, table rate imports and tax rate imports accept all three forms.
 For collection lookups, apply `addCountryFilter('DE')` before filtering by a single code.
-An exact stored code takes precedence. If multiple regions share an ISO suffix, use
-the stored code or region ID to disambiguate them.
+An exact stored code takes precedence. When searching by code or name, an exact
+default name also takes precedence over an alias. If a merchant code such as
+`by` conflicts with the `BY` suffix for `BAY`, the country endpoints omit that
+suffix. Use the original stored codes (`by` and `BAY`) in CSV files.
 
 The Directory country endpoints keep the stored `code` and expose the suffix in
 `available_regions[].extension_attributes.iso_code` where a unique mapping exists.

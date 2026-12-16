@@ -65,6 +65,21 @@ class LocationDirectoryTest extends TestCase
     }
 
     /**
+     * A merchant code that differs from the ISO suffix only by case blocks both aliases.
+     */
+    public function testLowercaseMerchantCodeBlocksAmbiguousAliases(): void
+    {
+        $directory = $this->createDirectory([
+            ['country_id' => 'DE', 'code' => 'BAY', 'region_id' => '81'],
+            ['country_id' => 'DE', 'code' => 'by', 'region_id' => '99'],
+        ]);
+        self::assertSame([81], $directory->getRegionIds('DE', 'BAY'));
+        self::assertSame([99], $directory->getRegionIds('DE', 'by'));
+        self::assertFalse($directory->hasRegionId('DE', 'BY'));
+        self::assertFalse($directory->hasRegionId('DE', 'DE-BY'));
+    }
+
+    /**
      * Create a directory with a fixed set of stored regions.
      *
      * @param array $rows

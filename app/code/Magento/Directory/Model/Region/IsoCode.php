@@ -242,15 +242,37 @@ class IsoCode
     public function getUniqueSuffixes(string $countryId, array $codes): array
     {
         $suffixes = [];
+        $unmapped = [];
         foreach ($codes as $id => $code) {
             $suffix = $this->getSuffix($countryId, (string)$code);
             if ($suffix !== null) {
                 $suffixes[$id] = $suffix;
+            } else {
+                $unmapped[] = (string)$code;
             }
         }
 
         $counts = array_count_values($suffixes);
-        return array_filter($suffixes, static fn (string $suffix): bool => $counts[$suffix] === 1);
+        $unique = array_filter($suffixes, static fn (string $suffix): bool => $counts[$suffix] === 1);
+        if (!$unique || !$unmapped) {
+            return $unique;
+        }
+
+        // The default database collation ignores case, accents and trailing spaces. Reserve these
+        // spellings for merchant codes without turning them into sources of new aliases.
+        $collator = new \Collator('root');
+        $collator->setStrength(\Collator::PRIMARY);
+        $key = static fn (string $code): string => $collator->getSortKey(rtrim($code, ' '));
+        $reserved = array_fill_keys(array_map($key, $unmapped), true);
+        foreach ($unique as $id => $suffix) {
+            foreach ($this->getCandidates($countryId, $suffix) as $candidate) {
+                if (isset($reserved[$key($candidate)])) {
+                    unset($unique[$id]);
+                    break;
+                }
+            }
+        }
+        return $unique;
     }
 
     /**

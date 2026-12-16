@@ -99,4 +99,36 @@ class IsoCodeTest extends TestCase
         self::assertSame(81, $service->getAliases('DE', [81 => 'DE-BY'])['BAY']);
         self::assertArrayNotHasKey('AT-BY', $service->getAliases('DE', [81 => 'BY']));
     }
+
+    /**
+     * Non-standard spellings can block a mapping without creating aliases of their own.
+     *
+     * @param string $country
+     * @param string $stored
+     * @param string $custom
+     */
+    #[DataProvider('merchantCodeProvider')]
+    public function testMerchantCodesReserveTheirSpelling(string $country, string $stored, string $custom): void
+    {
+        $service = new IsoCode();
+        $codes = [1 => $stored, 2 => $custom];
+        self::assertSame([], $service->getUniqueSuffixes($country, $codes));
+        self::assertSame([], $service->getAliases($country, $codes));
+        self::assertSame([], $service->getAliases($country, [2 => $custom]));
+    }
+
+    /**
+     * @return string[][]
+     */
+    public static function merchantCodeProvider(): array
+    {
+        return [
+            'suffix' => ['DE', 'BAY', 'by'],
+            'full code' => ['DE', 'BAY', 'de-By'],
+            'legacy code' => ['DE', 'BY', 'bay'],
+            'mixed-case legacy name' => ['ES', 'GC', 'las palmas'],
+            'trailing space' => ['DE', 'BAY', 'BY '],
+            'accent' => ['DE', 'BAY', 'BÝ'],
+        ];
+    }
 }

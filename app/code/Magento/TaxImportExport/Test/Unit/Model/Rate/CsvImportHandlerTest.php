@@ -87,6 +87,10 @@ class CsvImportHandlerTest extends TestCase
             'all regions' => ['DE', [81 => 'BAY'], '*', 0],
             'merchant code' => ['DE', [81 => 'BAY', 99 => 'BY'], 'BY', 99],
             'conflicting aliases' => ['DE', [81 => 'BAY', 99 => 'BY'], 'DE-BY', null],
+            'legacy alongside lowercase code' => ['DE', [81 => 'BAY', 99 => 'by'], 'BAY', 81],
+            'lowercase merchant code' => ['DE', [81 => 'BAY', 99 => 'by'], 'by', 99],
+            'suffix conflicts with lowercase code' => ['DE', [81 => 'BAY', 99 => 'by'], 'BY', null],
+            'full code conflicts with lowercase code' => ['DE', [81 => 'BAY', 99 => 'by'], 'DE-BY', null],
             'duplicate legacy codes' => ['DE', [81 => 'BAY', 99 => 'BAY'], 'BY', null],
             'wrong country' => ['DE', [81 => 'BAY'], 'AT-BY', null],
         ];

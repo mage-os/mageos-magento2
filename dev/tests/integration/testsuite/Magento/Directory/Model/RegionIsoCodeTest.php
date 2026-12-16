@@ -117,11 +117,15 @@ class RegionIsoCodeTest extends TestCase
         self::assertSame('BY', $legacy->getCode());
     }
 
+    /**
+     * @param string $merchantCode
+     */
+    #[DataProvider('merchantCodes')]
     #[DbIsolation(true)]
-    public function testExactMerchantCodeWinsButAmbiguousAliasDoesNotResolve(): void
+    public function testExactMerchantCodeWinsButAmbiguousAliasDoesNotResolve(string $merchantCode): void
     {
         $custom = $this->regionFactory->create();
-        $custom->setCountryId('DE')->setCode('BY')->setDefaultName('Custom region');
+        $custom->setCountryId('DE')->setCode($merchantCode)->setDefaultName('Custom region');
         Bootstrap::getObjectManager()->get(RegionResource::class)->save($custom);
 
         $exact = $this->regionFactory->create()->loadByCode('BY', 'DE');
@@ -137,10 +141,40 @@ class RegionIsoCodeTest extends TestCase
 
         $service = Bootstrap::getObjectManager()->get(CountryInformationAcquirerInterface::class);
         foreach ($service->getCountryInfo('DE')->getAvailableRegions() as $region) {
-            if (in_array($region->getCode(), ['BY', 'BAY'], true)) {
+            if (in_array($region->getCode(), [$merchantCode, 'BAY'], true)) {
                 self::assertNull($region->getExtensionAttributes()->getIsoCode());
             }
         }
+    }
+
+    /**
+     * @return string[][]
+     */
+    public static function merchantCodes(): array
+    {
+        return [
+            'literal suffix' => ['BY'],
+            'case-insensitive database match' => ['by'],
+        ];
+    }
+
+    #[DbIsolation(true)]
+    public function testPaymentLookupPrefersAnExactRegionNameOverAnAlias(): void
+    {
+        $custom = $this->regionFactory->create();
+        $custom->setCountryId('DE')->setCode('XYZ')->setDefaultName('BY');
+        $resource = Bootstrap::getObjectManager()->get(RegionResource::class);
+        $resource->save($custom);
+        // PayPal takes the first result sorted by localized name. Bayern sorts before BY.
+        $resource->getConnection()->insert(
+            $resource->getTable('directory_country_region_name'),
+            ['locale' => 'en_US', 'region_id' => $custom->getId(), 'name' => 'BY']
+        );
+
+        $country = Bootstrap::getObjectManager()->create(Country::class)->loadByCode('DE');
+        $regions = $country->getRegionCollection()->addRegionCodeOrNameFilter('BY')->setPageSize(1);
+        self::assertSame('XYZ', $regions->getFirstItem()->getCode());
+        self::assertSame(1, $regions->getSize());
     }
 
     public function testLasPalmasAliasPreservesUpsCanaryIslandsDestination(): void
