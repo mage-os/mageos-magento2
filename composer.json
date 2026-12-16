@@ -113,6 +113,7 @@
         "symfony/finder": "^7.4"
     },
     "suggest": {
+        "ext-igbinary": "Faster and smaller cache entries, including the GraphQL schema",
         "ext-pcntl": "Need for run processes in parallel mode"
     },
     "replace": {
