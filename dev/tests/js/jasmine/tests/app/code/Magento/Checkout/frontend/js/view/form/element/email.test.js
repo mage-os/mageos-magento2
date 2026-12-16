@@ -37,7 +37,9 @@ define(['squire', 'ko', 'jquery', 'jquery/validate'], function (Squire, ko, $) {
             Component;
 
         beforeEach(function (done) {
-            window.checkoutConfig = {};
+            window.checkoutConfig = {
+                autocomplete: 'on'
+            };
             injector.mock(mocks);
             injector.require(['Magento_Checkout/js/view/form/element/email'], function (Constr) {
                 Component = new Constr({
@@ -56,6 +58,12 @@ define(['squire', 'ko', 'jquery', 'jquery/validate'], function (Squire, ko, $) {
                 injector.clean();
                 injector.remove();
             } catch (e) {}
+        });
+
+        describe('"autocomplete" property', function () {
+            it('takes the storefront autocomplete setting from the checkout config', function () {
+                expect(Component.autocomplete).toBe('on');
+            });
         });
 
         describe('"resolveInitialPasswordVisibility" method', function () {
