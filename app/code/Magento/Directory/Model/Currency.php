@@ -487,7 +487,7 @@ class Currency extends \Magento\Framework\Model\AbstractModel implements ResetAf
             $this->numberFormatter->setTextAttribute(\NumberFormatter::POSITIVE_PREFIX, '');
             $this->numberFormatter->setTextAttribute(\NumberFormatter::POSITIVE_SUFFIX, '');
         }
-        if (array_key_exists('precision', $options)) {
+        if (isset($options['precision'])) {
             $this->numberFormatter->setAttribute(\NumberFormatter::FRACTION_DIGITS, $options['precision']);
         }
     }
