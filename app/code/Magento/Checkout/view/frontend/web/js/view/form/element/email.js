@@ -53,6 +53,7 @@ define([
         isEmailCheckComplete: null,
         isCustomerLoggedIn: customer.isLoggedIn,
         forgotPasswordUrl: window.checkoutConfig.forgotPasswordUrl,
+        autocomplete: window.checkoutConfig.autocomplete,
         emailCheckTimeout: 0,
         emailInputId: '#customer-email',
 

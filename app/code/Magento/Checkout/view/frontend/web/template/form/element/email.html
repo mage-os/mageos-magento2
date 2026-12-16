@@ -40,11 +40,12 @@
                            data-bind="
                                 attr: {
                                     placeholder: $t('Password'),
+                                    autocomplete: autocomplete === 'off' ? 'off' : 'current-password'
                                 }"
                            type="password"
                            name="password"
                            id="customer-password"
-                           data-validate="{required:true}" autocomplete="off"></input>
+                           data-validate="{required:true}"></input>
                     <span class="note" data-bind="i18n: 'You already have an account with us. Sign in or continue as guest.'"></span>
                 </div>
 
