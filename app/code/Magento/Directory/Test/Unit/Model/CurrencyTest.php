@@ -254,6 +254,27 @@ class CurrencyTest extends TestCase
     }
 
     /**
+     * Check that formatPrecision() with a null precision keeps the currency's own decimals
+     */
+    public function testFormatPrecisionWithNullPrecision(): void
+    {
+        $this->localeResolver->expects(self::once())
+            ->method('getLocale')
+            ->willReturn('de_DE');
+        $this->numberFormatterFactory
+            ->expects(self::once())
+            ->method('create')
+            ->willReturnCallback(
+                function (array $args) {
+                    return new \Magento\Framework\NumberFormatter($args['locale'], $args['style']);
+                }
+            );
+
+        $this->currency->load('EUR');
+        self::assertEquals("1.234,56\u{00A0}€", $this->currency->formatPrecision('1234.56', null, [], false));
+    }
+
+    /**
      * Return data sets for testFormatTxtWithNumberFormatter()
      *
      * @return array
@@ -288,6 +309,9 @@ class CurrencyTest extends TestCase
             ],
             ['en_US', 'USD', ' 9999', ['display' => CurrencyData::NO_SYMBOL], '9,999.00'],
             ['en_US', 'USD', '9999', ['precision' => 1], '$9,999.0'],
+            ['en_US', 'USD', '9999.99', ['precision' => null], '$9,999.99'],
+            ['de_DE', 'EUR', '1234.56', ['precision' => null], "1.234,56\u{00A0}€"],
+            ['en_US', 'USD', '9999.99', ['precision' => 0], '$10,000'],
             ['en_US', 'USD', '9999', ['precision' => 2, 'symbol' => '#'], '# 9,999.00'],
             [
                 'en_US',
