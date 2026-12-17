@@ -61,12 +61,13 @@ class CriticalCss implements ArgumentInterface
     }
 
     /**
-     * Rewrite relative url() and @import references against the stylesheet's own URL.
+     * Rewrite relative url() and @import references to absolute static URLs.
      *
      * The content is inlined into a <style> element, where a relative URL resolves against the
      * page's URL instead of the stylesheet's. Absolute, protocol-relative and root-relative URLs,
-     * data: URIs and fragment references are left alone. Comments, strings and @namespace rules
-     * are matched as a whole and returned unchanged, so a "url(" inside them is never rewritten.
+     * data: URIs and fragment references are left alone. Comments, strings, escaped characters
+     * and @namespace rules are matched as a whole and returned unchanged, so a "url(" or a quote
+     * inside them is never taken for a reference.
      *
      * @param string $css
      * @param string $assetUrl
@@ -77,23 +78,32 @@ class CriticalCss implements ArgumentInterface
         // Possessive quantifiers keep long values such as base64 data: URIs within the PCRE stack.
         $double = '(?:[^"\\\\\r\n]++|\\\\.)*+';
         $single = '(?:[^\'\\\\\r\n]++|\\\\.)*+';
-        $pattern = '~(?|(url\(\s*)(?|(")(' . $double . ')"|(\')(' . $single . ')\'|()([^\s"\'()\\\\]++)(?=\s*\)))'
+        $unquoted = '(?:[^\s"\'()\\\\]++|\\\\(?:[\da-f]{1,6}\s?|.))++';
+        $pattern = '~(?|(url\(\s*)(?|(")(' . $double . ')"|(\')(' . $single . ')\'|()(' . $unquoted . ')(?=\s*\)))'
             . '|(@import\s*)(?|(")(' . $double . ')"|(\')(' . $single . ')\'))'
             . '|/\*(?:[^*]++|\*(?!/))*+(?:\*/)?'
             . '|@namespace\b(?:[^;"\']++|"' . $double . '"?|\'' . $single . '\'?)*+'
-            . '|"' . $double . '"?|\'' . $single . '\'?~is';
+            . '|"' . $double . '"?|\'' . $single . '\'?'
+            . '|\\\\.~is';
 
         $result = preg_replace_callback(
             $pattern,
             function (array $match) use ($assetUrl): string {
-                $url = $match[3] ?? '';
-                if ($url === '' || preg_match('#^(?:[a-z][a-z\d+.-]*:|/|\#)#i', $url)) {
+                // The URL parser ignores leading and trailing spaces and control characters.
+                $url = trim($this->decodeCssEscapes($match[3] ?? ''), "\x00..\x20");
+                if ($url === '' || preg_match('#^(?:[a-z][a-z\d+.-]*:|[/\\\\]|\#)#i', $url)) {
                     return $match[0];
                 }
                 $quote = $match[2];
-                $resolved = $this->resolveUrl($assetUrl, $url);
-                if ($quote === '' && strpbrk($resolved, " \t\r\n\f\"'()\\") !== false) {
+                $resolved = $this->resolveReference($url, $assetUrl);
+                if ($quote === '' && preg_match('/[\x00-\x20"\'()\\\\\x7f]/', $resolved)) {
                     $quote = '"';
+                }
+                if ($quote !== '') {
+                    $resolved = strtr(
+                        $resolved,
+                        ['\\' => '\\\\', $quote => '\\' . $quote, "\n" => '\\a ', "\r" => '\\d ', "\f" => '\\c ']
+                    );
                 }
                 return $match[1] . $quote . $resolved . $quote;
             },
@@ -101,6 +111,104 @@ class CriticalCss implements ArgumentInterface
         );
 
         return $result ?? $css;
+    }
+
+    /**
+     * Replace CSS escape sequences in a url() or string value with the characters they stand for.
+     *
+     * @param string $value
+     * @return string
+     */
+    private function decodeCssEscapes(string $value): string
+    {
+        if (strpos($value, '\\') === false) {
+            return $value;
+        }
+
+        return preg_replace_callback(
+            '/\\\\(?:([\da-f]{1,6})(?:\r\n|[ \t\r\n\f])?|(\r\n|[\r\n\f])|(.))/is',
+            function (array $match): string {
+                if (isset($match[3])) {
+                    return $match[3];
+                }
+                if ($match[1] === '') {
+                    return '';
+                }
+                $codePoint = hexdec($match[1]);
+                if ($codePoint === 0 || $codePoint > 0x10FFFF || ($codePoint >= 0xD800 && $codePoint <= 0xDFFF)) {
+                    $codePoint = 0xFFFD;
+                }
+                return mb_chr($codePoint, 'UTF-8');
+            },
+            $value
+        ) ?? $value;
+    }
+
+    /**
+     * Resolve a relative reference to the static URL of the file it points to.
+     *
+     * The referenced file's URL comes from the asset repository, so a file that a compact
+     * deployment keeps in an ancestor package gets that package's URL. A reference that does not
+     * name a file within the static package is resolved against the stylesheet's URL instead.
+     *
+     * @param string $url
+     * @param string $assetUrl
+     * @return string
+     */
+    private function resolveReference(string $url, string $assetUrl): string
+    {
+        $pathLength = strcspn($url, '?#');
+        $fileId = $pathLength > 0 ? $this->getReferencedFileId(substr($url, 0, $pathLength)) : null;
+        if ($fileId === null) {
+            return $this->resolveUrl($assetUrl, $url);
+        }
+        try {
+            return $this->assetRepo->getUrl($fileId) . substr($url, $pathLength);
+        } catch (LocalizedException $e) {
+            return $this->resolveUrl($assetUrl, $url);
+        }
+    }
+
+    /**
+     * Get the file ID of a path relative to the critical CSS file, or null if it names no file.
+     *
+     * @param string $path
+     * @return string|null
+     */
+    private function getReferencedFileId(string $path): ?string
+    {
+        $separator = Repository::FILE_ID_SEPARATOR;
+        if (strpos($path, $separator) !== false) {
+            return null;
+        }
+        [$module, $stylesheetPath] = Repository::extractModule($this->filePath);
+        $segments = explode('/', $stylesheetPath);
+        array_pop($segments);
+        if ($module !== '') {
+            array_unshift($segments, $module);
+        }
+
+        $pathSegments = explode('/', $path);
+        if (in_array(end($pathSegments), ['', '.', '..'], true)) {
+            return null;
+        }
+        foreach ($pathSegments as $segment) {
+            if ($segment === '..') {
+                if (!$segments) {
+                    return null;
+                }
+                array_pop($segments);
+            } elseif ($segment !== '.') {
+                $segments[] = $segment;
+            }
+        }
+
+        // Module files are deployed to a directory named after the module.
+        if (count($segments) > 1 && preg_match('/^[A-Z][A-Za-z\d]*_[A-Za-z\d]+$/', $segments[0])) {
+            return array_shift($segments) . $separator . implode('/', $segments);
+        }
+
+        return implode('/', $segments);
     }
 
     /**

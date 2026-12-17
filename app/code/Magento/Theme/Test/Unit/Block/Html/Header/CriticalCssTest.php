@@ -17,7 +17,9 @@ use PHPUnit\Framework\TestCase;
 
 class CriticalCssTest extends TestCase
 {
-    private const ASSET_URL = 'https://example.com/static/version1/frontend/Magento/luma/en_US/css/critical.css';
+    private const BASE_URL = 'https://example.com/static/version1/frontend/Magento/luma/en_US/';
+
+    private const ASSET_URL = self::BASE_URL . 'css/critical.css';
 
     /**
      * @var Repository|Stub
@@ -33,7 +35,7 @@ class CriticalCssTest extends TestCase
     {
         $this->assetRepo = $this->createStub(Repository::class);
         $this->assetRepo->method('getUrl')->willReturnCallback(
-            fn (string $fileId): string => $fileId === 'css/critical.css' ? self::ASSET_URL : ''
+            fn (string $fileId): string => self::BASE_URL . str_replace('::', '/', $fileId)
         );
         $this->criticalCss = new CriticalCss($this->assetRepo, 'css/critical.css');
     }
@@ -120,6 +122,20 @@ class CriticalCssTest extends TestCase
                     . 'e:url(data:image/png;base64,AAAA);f:url(#mask);g:url("");h:URL(HTTP://x/a.png)}'
                     . '@import "https://cdn.example.com/a.css";',
             ],
+            'whitespace inside the quotes is ignored' => [
+                '.a{b:url(" /media/a.png ");c:url( " https://cdn.example.com/a.png " );'
+                    . "d:url(' data:image/png;base64,AAAA ');e:url(\"\t../a.png \")}",
+                '.a{b:url(" /media/a.png ");c:url( " https://cdn.example.com/a.png " );'
+                    . "d:url(' data:image/png;base64,AAAA ');e:url(\"" . $base . 'a.png")}',
+            ],
+            'escaped quote outside a string does not start one' => [
+                ".a\\'b{}[style*='url(logo.png)']{display:none}.c\\\"d{}.e{f:url(logo.png)}",
+                ".a\\'b{}[style*='url(logo.png)']{display:none}.c\\\"d{}.e{f:url(" . $base . 'css/logo.png)}',
+            ],
+            'escapes in an unquoted url are decoded' => [
+                '.a{b:url(my\\ image.png);c:url(\\2f media/a.png);d:url(\\2e\\2e/a.png)}',
+                '.a{b:url("' . $base . 'css/my image.png");c:url(\\2f media/a.png);d:url(' . $base . 'a.png)}',
+            ],
             'no url() at all' => ['body{margin:0}', 'body{margin:0}'],
         ];
     }
@@ -151,18 +167,120 @@ class CriticalCssTest extends TestCase
         return ['double quotes' => ['"'], 'single quotes' => ["'"], 'unquoted' => ['']];
     }
 
-    public function testUnquotedUrlIsQuotedWhenTheBaseUrlNeedsIt(): void
+    /**
+     * Characters of the static URL that are special in CSS are escaped or quoted.
+     *
+     * @param string $css
+     * @param string $expected
+     */
+    #[DataProvider('specialBaseUrlDataProvider')]
+    public function testSpecialCharactersInTheBaseUrlAreSerialized(string $css, string $expected): void
     {
         $assetRepo = $this->createStub(Repository::class);
-        $assetRepo->method('getUrl')->willReturn('https://example.com/my static/css/critical.css');
+        $assetRepo->method('getUrl')->willReturnCallback(
+            fn (string $fileId): string => "https://example.com/o'neil static/" . $fileId
+        );
         $asset = $this->createStub(File::class);
-        $asset->method('getContent')->willReturn('.a{b:url(a.png)}');
+        $asset->method('getContent')->willReturn($css);
+        $assetRepo->method('createAsset')->willReturn($asset);
+
+        $this->assertSame($expected, (new CriticalCss($assetRepo, 'css/critical.css'))->getCriticalCssData());
+    }
+
+    /**
+     * @return array
+     */
+    public static function specialBaseUrlDataProvider(): array
+    {
+        $base = "https://example.com/o'neil static/";
+
+        return [
+            'unquoted' => ['.a{b:url(a.png)}', '.a{b:url("' . $base . 'css/a.png")}'],
+            'double quotes' => ['.a{b:url("a.png")}', '.a{b:url("' . $base . 'css/a.png")}'],
+            'single quotes' => [
+                ".a{b:url('a.png')}",
+                ".a{b:url('https://example.com/o\\'neil static/css/a.png')}",
+            ],
+            '@import with single quotes' => [
+                "@import 'a.css';",
+                "@import 'https://example.com/o\\'neil static/css/a.css';",
+            ],
+        ];
+    }
+
+    /**
+     * A compact deployment keeps inherited files in the ancestor package, so the image's URL
+     * must come from the repository rather than from the stylesheet's directory.
+     */
+    public function testReferencedFileGetsItsOwnUrlFromTheRepository(): void
+    {
+        $static = 'https://example.com/static/version1/';
+        $assetRepo = $this->createStub(Repository::class);
+        $assetRepo->method('getUrl')->willReturnMap([
+            ['css/critical.css', $static . 'frontend/Magento/luma/default/css/critical.css'],
+            ['images/loader-2.gif', $static . 'base/Magento/base/default/images/loader-2.gif'],
+        ]);
+        $asset = $this->createStub(File::class);
+        $asset->method('getContent')->willReturn('.load.indicator:before{background:url(../images/loader-2.gif)}');
         $assetRepo->method('createAsset')->willReturn($asset);
 
         $this->assertSame(
-            '.a{b:url("https://example.com/my static/css/a.png")}',
+            '.load.indicator:before{background:url(' . $static . 'base/Magento/base/default/images/loader-2.gif)}',
             (new CriticalCss($assetRepo, 'css/critical.css'))->getCriticalCssData()
         );
+    }
+
+    /**
+     * @param string $filePath
+     * @param string $css
+     * @param string $expected
+     */
+    #[DataProvider('fileIdDataProvider')]
+    public function testReferencesAreLookedUpByFileId(string $filePath, string $css, string $expected): void
+    {
+        $assetRepo = $this->createStub(Repository::class);
+        $assetRepo->method('getUrl')->willReturnCallback(
+            fn (string $fileId): string => 'https://example.com/id/' . $fileId
+        );
+        $asset = $this->createStub(File::class);
+        $asset->method('getContent')->willReturn($css);
+        $assetRepo->method('createAsset')->willReturn($asset);
+
+        $this->assertSame($expected, (new CriticalCss($assetRepo, $filePath))->getCriticalCssData());
+    }
+
+    /**
+     * @return array
+     */
+    public static function fileIdDataProvider(): array
+    {
+        return [
+            'theme file referencing a module file' => [
+                'css/critical.css',
+                '.a{b:url(../Magento_Ui/images/a.png)}',
+                '.a{b:url(https://example.com/id/Magento_Ui::images/a.png)}',
+            ],
+            'module file referencing its own module' => [
+                'Magento_Theme::css/critical.css',
+                '.a{b:url(../images/a.png)}',
+                '.a{b:url(https://example.com/id/Magento_Theme::images/a.png)}',
+            ],
+            'module file referencing a theme file' => [
+                'Magento_Theme::css/critical.css',
+                '.a{b:url(../../images/a.png)}',
+                '.a{b:url(https://example.com/id/images/a.png)}',
+            ],
+            'reference above the package root is resolved against the stylesheet URL' => [
+                'css/critical.css',
+                '.a{b:url(../../a.png)}',
+                '.a{b:url(https://example.com/a.png)}',
+            ],
+            'directory reference is resolved against the stylesheet URL' => [
+                'css/critical.css',
+                '.a{b:url(../images/)}',
+                '.a{b:url(https://example.com/id/images/)}',
+            ],
+        ];
     }
 
     public function testMissingFileReturnsEmptyString(): void
