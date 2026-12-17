@@ -157,6 +157,65 @@ class MimeMessageTest extends TestCase
     }
 
     /**
+     * Test that the headers and encoded content of the body and attachment parts can be read back
+     *
+     * @return void
+     */
+    public function testBodyAndAttachmentPartsCanBeReadBack(): void
+    {
+        $attachment = new MimePart(
+            self::ATTACHMENT_CONTENT,
+            self::ATTACHMENT_TYPE,
+            self::ATTACHMENT_FILE_NAME,
+            MimeInterface::DISPOSITION_ATTACHMENT,
+            MimeInterface::ENCODING_BASE64,
+            'Scheduled report'
+        );
+        $mimeMessage = new MimeMessage([$this->createBodyPart(), $attachment]);
+
+        $this->assertStringContainsString(self::BODY_CONTENT, $mimeMessage->getPartContent(0));
+        $this->assertSame(
+            MimeInterface::TYPE_HTML . '; charset=utf-8',
+            $mimeMessage->getPartHeadersAsArray(0)['Content-Type']
+        );
+
+        $this->assertSame(
+            self::ATTACHMENT_CONTENT,
+            base64_decode($mimeMessage->getPartContent(1), true)
+        );
+        $this->assertSame(
+            str_replace("\r\n", "\n", $mimeMessage->getPartContent(1, "\r\n")),
+            $mimeMessage->getPartContent(1, "\n")
+        );
+
+        $headers = $mimeMessage->getPartHeadersAsArray(1);
+        $this->assertSame('Scheduled report', $headers['Content-Description']);
+        $this->assertSame(MimeInterface::ENCODING_BASE64, $headers['Content-Transfer-Encoding']);
+        $this->assertStringContainsString(self::ATTACHMENT_TYPE, $headers['Content-Type']);
+        $this->assertStringContainsString(MimeInterface::DISPOSITION_ATTACHMENT, $headers['Content-Disposition']);
+        $this->assertStringContainsString(self::ATTACHMENT_FILE_NAME, $headers['Content-Disposition']);
+
+        $headerString = $mimeMessage->getPartHeaders(1);
+        $this->assertStringContainsString('Content-Description: Scheduled report', $headerString);
+        $this->assertStringContainsString('Content-Type: ' . self::ATTACHMENT_TYPE, $headerString);
+        $this->assertStringContainsString(self::ATTACHMENT_FILE_NAME, $headerString);
+    }
+
+    /**
+     * Test that reading a part that does not exist returns empty values
+     *
+     * @return void
+     */
+    public function testMissingPartReadsAreEmpty(): void
+    {
+        $mimeMessage = new MimeMessage([$this->createBodyPart()]);
+
+        $this->assertSame('', $mimeMessage->getPartContent(1));
+        $this->assertSame('', $mimeMessage->getPartHeaders(1));
+        $this->assertSame([], $mimeMessage->getPartHeadersAsArray(1));
+    }
+
+    /**
      * Test that an attachment is preserved even when no text body part is present
      *
      * @covers \Magento\Framework\Mail\MimeMessage::__construct

@@ -109,7 +109,7 @@ class MimeMessage implements MimeMessageInterface
         $parts = $this->getParts();
         if (isset($parts[$partNum])) {
             $headersArray = [];
-            foreach ($parts[$partNum]->getHeaders()->toArray() as $header) {
+            foreach ($parts[$partNum]->getPreparedHeaders()->all() as $header) {
                 $headersArray[$header->getName()] = $header->getBodyAsString();
             }
             return $headersArray;
@@ -124,7 +124,7 @@ class MimeMessage implements MimeMessageInterface
     {
         $parts = $this->getParts();
         if (isset($parts[$partNum])) {
-            $headers = $parts[$partNum]->getHeaders();
+            $headers = $parts[$partNum]->getPreparedHeaders();
             $headersString = $headers->toString();
 
             return str_replace("\r\n", $endOfLine, $headersString);
@@ -139,7 +139,7 @@ class MimeMessage implements MimeMessageInterface
     {
         $parts = $this->getParts();
         if (isset($parts[$partNum])) {
-            $content = $parts[$partNum]->getBodyAsString();
+            $content = $parts[$partNum]->bodyToString();
 
             return str_replace("\r\n", $endOfLine, $content);
         }
