@@ -13,6 +13,19 @@ use Symfony\Component\Console\Output\OutputInterface;
 class TwoFactorAuthConfigurer
 {
     /**
+     * Modules that have to be disabled together to turn 2FA off.
+     *
+     * MageOS_PasskeyAuth declares Magento_TwoFactorAuth in its module sequence, so Magento_TwoFactorAuth can only
+     * be disabled together with it. Magento_AdminAdobeImsTwoFactorAuth only exists in Magento distributions.
+     * module:disable rejects modules that don't exist, so only the ones that are enabled are passed.
+     */
+    private const TWO_FACTOR_MODULES = [
+        'MageOS_PasskeyAuth',
+        'Magento_AdminAdobeImsTwoFactorAuth',
+        'Magento_TwoFactorAuth',
+    ];
+
+    /**
      * Constructor
      *
      * @param ProcessRunner $processRunner
@@ -40,15 +53,22 @@ class TwoFactorAuthConfigurer
             $output->writeln('');
             $output->writeln('<comment>   Development mode detected</comment>');
 
+            $modules = $this->getEnabledTwoFactorModules($baseDir);
+            if ($modules === []) {
+                $output->writeln('<info>✓ No 2FA module is enabled, nothing to disable</info>');
+                return true;
+            }
+
+            $moduleList = implode(' ', $modules);
             $disable = \Laravel\Prompts\confirm(
                 label: 'Disable Two-Factor Authentication for easier development?',
                 default: true,
-                hint: 'You can re-enable later with: bin/magento module:enable Magento_TwoFactorAuth'
+                hint: 'You can re-enable later with: bin/magento module:enable ' . $moduleList
             );
 
             if ($disable) {
                 $result = $this->processRunner->runMagentoCommand(
-                    ['module:disable', 'Magento_AdminAdobeImsTwoFactorAuth', 'Magento_TwoFactorAuth'],
+                    array_merge(['module:disable'], $modules),
                     $baseDir,
                     timeout: 60
                 );
@@ -65,7 +85,7 @@ class TwoFactorAuthConfigurer
 
                 $output->writeln('<comment>⚠️  Could not disable 2FA automatically</comment>');
                 $output->writeln(
-                    '<comment>   Disable manually: bin/magento module:disable Magento_TwoFactorAuth</comment>'
+                    '<comment>   Disable manually: bin/magento module:disable ' . $moduleList . '</comment>'
                 );
                 return false;
             }
@@ -81,5 +101,35 @@ class TwoFactorAuthConfigurer
         $output->writeln('<comment>   Configure your authentication app on first admin login</comment>');
 
         return true;
+    }
+
+    /**
+     * Get the 2FA modules that are currently enabled
+     *
+     * @param string $baseDir
+     * @return string[]
+     */
+    private function getEnabledTwoFactorModules(string $baseDir): array
+    {
+        $result = $this->processRunner->runMagentoCommand(['module:status'], $baseDir, timeout: 60);
+        if (!$result->isSuccess()) {
+            // Without the module list, fall back to the pair Mage-OS ships
+            return ['MageOS_PasskeyAuth', 'Magento_TwoFactorAuth'];
+        }
+
+        $enabled = [];
+        $inEnabledList = false;
+        foreach (preg_split('/\R/', $result->output) ?: [] as $line) {
+            $line = trim($line);
+            if ($line === 'List of enabled modules:') {
+                $inEnabledList = true;
+            } elseif ($line === '' || str_ends_with($line, ':')) {
+                $inEnabledList = false;
+            } elseif ($inEnabledList) {
+                $enabled[] = $line;
+            }
+        }
+
+        return array_values(array_intersect(self::TWO_FACTOR_MODULES, $enabled));
     }
 }
