@@ -74,88 +74,140 @@ define([
         };
     }
 
-    beforeEach(function () {
-        // A removed injector keeps its modules cached, so each spec needs its own.
-        injector = new Squire();
-    });
+    describe('Magento_Checkout/js/model/totals', function () {
+        var checkoutConfig;
 
-    afterEach(function () {
-        injector.clean();
-        injector.remove();
-    });
-
-    describe('Test that customer data is reloaded when quote subtotal and cart subtotal are different', function () {
-        beforeEach(function (done) {
-            injector.mock(mocks);
-            injector.require(['Magento_Checkout/js/model/totals'], function () {
-                done();
-            });
+        beforeEach(function () {
+            // A removed injector keeps its modules cached, so each spec needs its own.
+            injector = new Squire();
+            checkoutConfig = window.checkoutConfig;
         });
-        it('Test that customer data is reloaded when quote subtotal and cart subtotal are different', function () {
-            expect(mocks['Magento_Checkout/js/model/quote'].totals().subtotal).toBe(4);
-            expect(cart().subtotalAmount).toBe(10);
-            expect(mocks['Magento_Customer/js/customer-data'].reload).toHaveBeenCalled();
+
+        afterEach(function () {
+            window.checkoutConfig = checkoutConfig;
+            injector.clean();
+            injector.remove();
         });
-    });
 
-    describe('Test that customer data is not reloaded when cart subtotal is NaN', function () {
-        beforeEach(function (done) {
-            injector.mock(mocksTwo);
-            injector.require(['Magento_Checkout/js/model/totals'], function () {
-                done();
-            });
-        });
-        it('Test that customer data is not reloaded when cart subtotal is NaN', function () {
-            expect(mocksTwo['Magento_Checkout/js/model/quote'].totals().subtotal).toBe(10);
-            expect(cartTwo().subtotalAmount).toBeNaN();
-            expect(mocksTwo['Magento_Customer/js/customer-data'].reload).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('Test the cart section reload when the quote has a subtotal incl. tax', function () {
-        var cases = {
-            'not reloaded when cart subtotal matches the subtotal incl. tax': {
-                totals: {'subtotal': 10, 'subtotal_incl_tax': 10.7},
-                subtotalAmount: 10.7,
-                reloaded: false
-            },
-            'not reloaded when cart subtotal matches the subtotal excl. tax': {
-                totals: {'subtotal': 10, 'subtotal_incl_tax': 10.7},
-                subtotalAmount: 10,
-                reloaded: false
-            },
-            'not reloaded when cart subtotal differs from a collected subtotal only by float noise': {
-                totals: {'subtotal': 10.1 + 20.2, 'subtotal_incl_tax': 32.42},
-                subtotalAmount: 30.3,
-                reloaded: false
-            },
-            'reloaded when cart subtotal matches neither subtotal': {
-                totals: {'subtotal': 10, 'subtotal_incl_tax': 10.7},
-                subtotalAmount: 21.4,
-                reloaded: true
-            },
-            'reloaded when cart subtotal differs from both subtotals by a cent': {
-                totals: {'subtotal': 10, 'subtotal_incl_tax': 10.7},
-                subtotalAmount: 10.71,
-                reloaded: true
-            }
-        };
-
-        Object.keys(cases).forEach(function (name) {
-            describe(name, function () {
-                var data = cases[name],
-                    caseMocks = createMocks(data.totals, data.subtotalAmount);
-
-                beforeEach(function (done) {
-                    injector.mock(caseMocks);
-                    injector.require(['Magento_Checkout/js/model/totals'], function () {
-                        done();
-                    });
+        describe('Test that customer data is reloaded when quote and cart subtotals are different', function () {
+            beforeEach(function (done) {
+                injector.mock(mocks);
+                injector.require(['Magento_Checkout/js/model/totals'], function () {
+                    done();
                 });
+            });
+            it('Test that customer data is reloaded when quote subtotal and cart subtotal are different', function () {
+                expect(mocks['Magento_Checkout/js/model/quote'].totals().subtotal).toBe(4);
+                expect(cart().subtotalAmount).toBe(10);
+                expect(mocks['Magento_Customer/js/customer-data'].reload).toHaveBeenCalled();
+            });
+        });
 
-                it('Test that customer data is ' + name, function () {
-                    expect(caseMocks['Magento_Customer/js/customer-data'].reload.calls.count())
-                        .toBe(data.reloaded ? 1 : 0);
+        describe('Test that customer data is not reloaded when cart subtotal is NaN', function () {
+            beforeEach(function (done) {
+                injector.mock(mocksTwo);
+                injector.require(['Magento_Checkout/js/model/totals'], function () {
+                    done();
+                });
+            });
+            it('Test that customer data is not reloaded when cart subtotal is NaN', function () {
+                expect(mocksTwo['Magento_Checkout/js/model/quote'].totals().subtotal).toBe(10);
+                expect(cartTwo().subtotalAmount).toBeNaN();
+                expect(mocksTwo['Magento_Customer/js/customer-data'].reload).not.toHaveBeenCalled();
+            });
+        });
+
+        describe('Test the cart section reload by the subtotal display mode', function () {
+            var cases = {
+                'not reloaded when cart subtotal matches the subtotal incl. tax in mode including': {
+                    displayMode: 'including',
+                    totals: {'subtotal': 10, 'subtotal_incl_tax': 10.7},
+                    subtotalAmount: 10.7,
+                    reloaded: false
+                },
+                'not reloaded when cart subtotal matches the subtotal incl. tax in mode both': {
+                    displayMode: 'both',
+                    totals: {'subtotal': 10, 'subtotal_incl_tax': 10.7},
+                    subtotalAmount: 10.7,
+                    reloaded: false
+                },
+                'not reloaded when cart subtotal matches the subtotal excl. tax in mode excluding': {
+                    displayMode: 'excluding',
+                    totals: {'subtotal': 10, 'subtotal_incl_tax': 10.7},
+                    subtotalAmount: 10,
+                    reloaded: false
+                },
+                'reloaded when cart subtotal matches the subtotal excl. tax in mode including': {
+                    displayMode: 'including',
+                    totals: {'subtotal': 10, 'subtotal_incl_tax': 10.7},
+                    subtotalAmount: 10,
+                    reloaded: true
+                },
+                // Six items cached at 20 excl. tax, five left at 20 + 20% tax: the stale amount excl. tax
+                // equals the current amount incl. tax.
+                'reloaded when a stale cart subtotal equals the subtotal incl. tax in mode excluding': {
+                    displayMode: 'excluding',
+                    totals: {'subtotal': 100, 'subtotal_incl_tax': 120},
+                    subtotalAmount: 120,
+                    reloaded: true
+                },
+                'not reloaded when cart subtotal equals the subtotal incl. tax of 120 in mode including': {
+                    displayMode: 'including',
+                    totals: {'subtotal': 100, 'subtotal_incl_tax': 120},
+                    subtotalAmount: 120,
+                    reloaded: false
+                },
+                'not reloaded when cart subtotal equals the subtotal incl. tax of 120 in mode both': {
+                    displayMode: 'both',
+                    totals: {'subtotal': 100, 'subtotal_incl_tax': 120},
+                    subtotalAmount: 120,
+                    reloaded: false
+                },
+                'compared with the subtotal excl. tax when the quote has no subtotal incl. tax': {
+                    displayMode: 'including',
+                    totals: {'subtotal': 10},
+                    subtotalAmount: 10,
+                    reloaded: false
+                },
+                'compared with the subtotal excl. tax when no display mode is configured': {
+                    displayMode: undefined,
+                    totals: {'subtotal': 10, 'subtotal_incl_tax': 10.7},
+                    subtotalAmount: 10.7,
+                    reloaded: true
+                },
+                'not reloaded when cart subtotal differs from a collected subtotal only by float noise': {
+                    displayMode: 'excluding',
+                    totals: {'subtotal': 10.1 + 20.2, 'subtotal_incl_tax': 32.42},
+                    subtotalAmount: 30.3,
+                    reloaded: false
+                },
+                'reloaded when cart subtotal differs from the subtotal incl. tax by a cent': {
+                    displayMode: 'including',
+                    totals: {'subtotal': 10, 'subtotal_incl_tax': 10.7},
+                    subtotalAmount: 10.71,
+                    reloaded: true
+                }
+            };
+
+            Object.keys(cases).forEach(function (name) {
+                describe(name, function () {
+                    var data = cases[name],
+                        caseMocks = createMocks(data.totals, data.subtotalAmount);
+
+                    beforeEach(function (done) {
+                        window.checkoutConfig = {
+                            reviewTotalsDisplayMode: data.displayMode
+                        };
+                        injector.mock(caseMocks);
+                        injector.require(['Magento_Checkout/js/model/totals'], function () {
+                            done();
+                        });
+                    });
+
+                    it('Test that customer data is ' + name, function () {
+                        expect(caseMocks['Magento_Customer/js/customer-data'].reload.calls.count())
+                            .toBe(data.reloaded ? 1 : 0);
+                    });
                 });
             });
         });
