@@ -7,9 +7,11 @@ declare(strict_types=1);
 
 namespace Magento\Framework\GraphQlSchemaStitching\Config;
 
+use Magento\Framework\App\DeploymentConfig;
 use Magento\Framework\Config\ReaderInterface;
 use Magento\Framework\Serialize\Serializer\Igbinary;
 use Magento\Framework\Serialize\Serializer\Json;
+use Magento\Framework\Serialize\Serializer\Signed;
 use Magento\TestFramework\Fixture\AppArea;
 use Magento\TestFramework\Fixture\Cache;
 use Magento\TestFramework\Helper\Bootstrap;
@@ -44,16 +46,29 @@ class DataTest extends TestCase
     }
 
     #[RequiresPhpExtension('igbinary')]
-    public function testCachesTheSchemaInIgbinaryFormat(): void
+    public function testCachesTheSchemaInSignedIgbinaryFormat(): void
     {
         $fresh = Bootstrap::getObjectManager()->create(self::SCHEMA_DATA);
         $this->assertInstanceOf(Data::class, $fresh);
         $this->assertArrayHasKey('products', $fresh->get('Query/fields'));
 
         $this->assertFalse($this->cache->load(self::CACHE_ID));
-        $cached = $this->cache->load(self::CACHE_ID . '_igbinary');
-        $this->assertSame($fresh->get(), (new Igbinary())->unserialize($cached));
+        $cached = $this->cache->load(self::CACHE_ID . '_igbinary_signed');
+        $signed = new Signed(new Igbinary(), Bootstrap::getObjectManager()->get(DeploymentConfig::class));
+        $this->assertSame($fresh->get(), $signed->unserialize($cached));
         $this->assertSame($fresh->get(), $this->createWithUnusedReader()->get());
+    }
+
+    #[RequiresPhpExtension('igbinary')]
+    public function testRebuildsAnUnsignedCacheEntry(): void
+    {
+        $planted = igbinary_serialize(['Query' => ['planted' => new \stdClass()]]);
+        $this->cache->save($planted, self::CACHE_ID . '_igbinary_signed');
+
+        $data = Bootstrap::getObjectManager()->create(self::SCHEMA_DATA);
+
+        $this->assertNull($data->get('Query/planted'));
+        $this->assertArrayHasKey('products', $data->get('Query/fields'));
     }
 
     public function testCachesTheSchemaAsJsonWithoutTheExtension(): void
@@ -62,7 +77,7 @@ class DataTest extends TestCase
         $igbinary->method('isAvailable')->willReturn(false);
         $fresh = Bootstrap::getObjectManager()->create(self::SCHEMA_DATA, ['igbinary' => $igbinary]);
 
-        $this->assertFalse($this->cache->load(self::CACHE_ID . '_igbinary'));
+        $this->assertFalse($this->cache->load(self::CACHE_ID . '_igbinary_signed'));
         $this->assertSame($fresh->get(), (new Json())->unserialize($this->cache->load(self::CACHE_ID)));
     }
 
