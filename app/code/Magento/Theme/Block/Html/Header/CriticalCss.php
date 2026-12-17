@@ -98,7 +98,7 @@ class CriticalCss implements ArgumentInterface
             . '(?|(")(' . $double . ')"|(\')(' . $single . ')\'|()(' . $unquoted . ')(?=\s*\)))'
             . '|(@import(?:\s++|' . $comment . '\*/)*+)(?|(")(' . $double . ')"|(\')(' . $single . ')\'))'
             . '|' . $comment . '(?:\*/)?'
-            . '|@namespace\b(?:[^;"\']++|"' . $double . '"?|\'' . $single . '\'?)*+'
+            . '|@namespace\b(?:[^;"\'/]++|' . $comment . '(?:\*/)?|/|"' . $double . '"?|\'' . $single . '\'?)*+'
             . '|"' . $double . '"?|\'' . $single . '\'?'
             . '|' . $escape . $identChar . '*+~is';
 
@@ -220,7 +220,9 @@ class CriticalCss implements ArgumentInterface
             // Like the URL parser, treat %2e%2e as "..". A decoded separator would name another file.
             // phpcs:ignore Magento2.Functions.DiscouragedFunction
             $pathSegments[$index] = rawurldecode($segment);
-            if (strpbrk($pathSegments[$index], "/\\\0") !== false) {
+            if (strpbrk($pathSegments[$index], "/\\\0") !== false
+                || strpos($pathSegments[$index], $separator) !== false
+            ) {
                 return null;
             }
         }

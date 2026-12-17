@@ -134,6 +134,10 @@ class CriticalCssTest extends TestCase
                 '@namespace svg url(svg-ns);@namespace "html-ns";.a{b:url(a.png)}',
                 '@namespace svg url(svg-ns);@namespace "html-ns";.a{b:url(' . $base . 'css/a.png)}',
             ],
+            'comments inside @namespace are skipped' => [
+                '@namespace/*;*/svg url(x);@namespace svg/*"*/url(y);a{b:url(z.png)}',
+                '@namespace/*;*/svg url(x);@namespace svg/*"*/url(y);a{b:url(' . $base . 'css/z.png)}',
+            ],
             'absolute, root-relative, protocol-relative, data, fragment and empty are kept' => [
                 '.a{b:url(https://cdn.example.com/a.png);c:url(/media/a.png);d:url(//cdn/a.png);'
                     . 'e:url(data:image/png;base64,AAAA);f:url(#mask);g:url("");h:URL(HTTP://x/a.png)}'
@@ -178,6 +182,11 @@ class CriticalCssTest extends TestCase
                 '.a{b:url(my%20image.png);c:url(%2e%2E/images/a.png);d:url(a%2Fb.png)}',
                 '.a{b:url(' . $base . 'css/my%20image.png);c:url(' . $base . 'images/a.png);'
                     . 'd:url(' . $base . 'css/a%2Fb.png)}',
+            ],
+            'a percent-encoded file ID separator is not a module separator' => [
+                '.a{b:url(a%3A%3Ab.png);c:url(%3a%3aa.png)}@import url(Magento_Ui%3A%3Aa.css);',
+                '.a{b:url(' . $base . 'css/a%3A%3Ab.png);c:url(' . $base . 'css/%3a%3aa.png)}'
+                    . '@import url(' . $base . 'css/Magento_Ui%3A%3Aa.css);',
             ],
             'no url() at all' => ['body{margin:0}', 'body{margin:0}'],
         ];
