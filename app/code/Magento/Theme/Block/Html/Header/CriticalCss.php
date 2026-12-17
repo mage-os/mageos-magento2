@@ -8,7 +8,9 @@ declare(strict_types=1);
 
 namespace Magento\Theme\Block\Html\Header;
 
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Module\ModuleListInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\Asset\Repository;
 use Magento\Framework\View\Asset\File\NotFoundException;
@@ -29,15 +31,23 @@ class CriticalCss implements ArgumentInterface
     private $filePath;
 
     /**
+     * @var ModuleListInterface
+     */
+    private $moduleList;
+
+    /**
      * @param Repository $assetRepo
      * @param string $filePath
+     * @param ModuleListInterface|null $moduleList
      */
     public function __construct(
         Repository $assetRepo,
-        string $filePath = ''
+        string $filePath = '',
+        ?ModuleListInterface $moduleList = null
     ) {
         $this->assetRepo = $assetRepo;
         $this->filePath = $filePath;
+        $this->moduleList = $moduleList ?? ObjectManager::getInstance()->get(ModuleListInterface::class);
     }
 
     /**
@@ -66,8 +76,8 @@ class CriticalCss implements ArgumentInterface
      * The content is inlined into a <style> element, where a relative URL resolves against the
      * page's URL instead of the stylesheet's. Absolute, protocol-relative and root-relative URLs,
      * data: URIs and fragment references are left alone. Comments, strings, escaped characters
-     * and @namespace rules are matched as a whole and returned unchanged, so a "url(" or a quote
-     * inside them is never taken for a reference.
+     * with the identifier they belong to and @namespace rules are matched as a whole and returned
+     * unchanged, so a "url(" or a quote inside them is never taken for a reference.
      *
      * @param string $css
      * @param string $assetUrl
@@ -76,15 +86,21 @@ class CriticalCss implements ArgumentInterface
     private function resolveRelativeUrls(string $css, string $assetUrl): string
     {
         // Possessive quantifiers keep long values such as base64 data: URIs within the PCRE stack.
-        $double = '(?:[^"\\\\\r\n]++|\\\\.)*+';
-        $single = '(?:[^\'\\\\\r\n]++|\\\\.)*+';
-        $unquoted = '(?:[^\s"\'()\\\\]++|\\\\(?:[\da-f]{1,6}\s?|.))++';
-        $pattern = '~(?|(url\(\s*)(?|(")(' . $double . ')"|(\')(' . $single . ')\'|()(' . $unquoted . ')(?=\s*\)))'
-            . '|(@import\s*)(?|(")(' . $double . ')"|(\')(' . $single . ')\'))'
-            . '|/\*(?:[^*]++|\*(?!/))*+(?:\*/)?'
+        // A backslash before a newline continues a string; elsewhere it does not start an escape.
+        $double = '(?:[^"\\\\\r\n\f]++|\\\\(?:\r\n|.))*+';
+        $single = '(?:[^\'\\\\\r\n\f]++|\\\\(?:\r\n|.))*+';
+        $escape = '\\\\(?:[\da-f]{1,6}(?:\r\n|[ \t\r\n\f])?|[^\r\n\f])';
+        $identChar = '[a-z\d_\x80-\xff-]';
+        $unquoted = '(?:[^\s"\'()\\\\]++|' . $escape . ')++';
+        $comment = '/\*(?:[^*]++|\*(?!/))*+';
+        // "url(" only starts a url() when it is not the end of a longer identifier such as "myurl(".
+        $pattern = '~(?|(?<!' . $identChar . ')(url\(\s*)'
+            . '(?|(")(' . $double . ')"|(\')(' . $single . ')\'|()(' . $unquoted . ')(?=\s*\)))'
+            . '|(@import(?:\s++|' . $comment . '\*/)*+)(?|(")(' . $double . ')"|(\')(' . $single . ')\'))'
+            . '|' . $comment . '(?:\*/)?'
             . '|@namespace\b(?:[^;"\']++|"' . $double . '"?|\'' . $single . '\'?)*+'
             . '|"' . $double . '"?|\'' . $single . '\'?'
-            . '|\\\\.~is';
+            . '|' . $escape . $identChar . '*+~is';
 
         $result = preg_replace_callback(
             $pattern,
@@ -150,6 +166,7 @@ class CriticalCss implements ArgumentInterface
      * The referenced file's URL comes from the asset repository, so a file that a compact
      * deployment keeps in an ancestor package gets that package's URL. A reference that does not
      * name a file within the static package is resolved against the stylesheet's URL instead.
+     * A percent-encoded path is looked up decoded, and the file's URL is encoded again.
      *
      * @param string $url
      * @param string $assetUrl
@@ -158,12 +175,22 @@ class CriticalCss implements ArgumentInterface
     private function resolveReference(string $url, string $assetUrl): string
     {
         $pathLength = strcspn($url, '?#');
-        $fileId = $pathLength > 0 ? $this->getReferencedFileId(substr($url, 0, $pathLength)) : null;
+        $path = substr($url, 0, $pathLength);
+        $fileId = $pathLength > 0 ? $this->getReferencedFileId($path) : null;
         if ($fileId === null) {
             return $this->resolveUrl($assetUrl, $url);
         }
         try {
-            return $this->assetRepo->getUrl($fileId) . substr($url, $pathLength);
+            $fileUrl = $this->assetRepo->getUrl($fileId);
+            if (strpos($path, '%') !== false) {
+                $filePath = Repository::extractModule($fileId)[1];
+                if (!str_ends_with($fileUrl, '/' . $filePath)) {
+                    return $this->resolveUrl($assetUrl, $url);
+                }
+                $fileUrl = substr($fileUrl, 0, -strlen($filePath))
+                    . implode('/', array_map('rawurlencode', explode('/', $filePath)));
+            }
+            return $fileUrl . substr($url, $pathLength);
         } catch (LocalizedException $e) {
             return $this->resolveUrl($assetUrl, $url);
         }
@@ -189,6 +216,14 @@ class CriticalCss implements ArgumentInterface
         }
 
         $pathSegments = explode('/', $path);
+        foreach ($pathSegments as $index => $segment) {
+            // Like the URL parser, treat %2e%2e as "..". A decoded separator would name another file.
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction
+            $pathSegments[$index] = rawurldecode($segment);
+            if (strpbrk($pathSegments[$index], "/\\\0") !== false) {
+                return null;
+            }
+        }
         if (in_array(end($pathSegments), ['', '.', '..'], true)) {
             return null;
         }
@@ -203,8 +238,8 @@ class CriticalCss implements ArgumentInterface
             }
         }
 
-        // Module files are deployed to a directory named after the module.
-        if (count($segments) > 1 && preg_match('/^[A-Z][A-Za-z\d]*_[A-Za-z\d]+$/', $segments[0])) {
+        // Module files are deployed to a directory named after the module, see StaticResource::parsePath().
+        if (count($segments) > 1 && $this->moduleList->has($segments[0])) {
             return array_shift($segments) . $separator . implode('/', $segments);
         }
 

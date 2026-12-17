@@ -7,6 +7,9 @@ declare(strict_types=1);
 
 namespace Magento\Theme\Test\Unit\Block\Html\Header;
 
+use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Module\ModuleListInterface;
+use Magento\Framework\Phrase;
 use Magento\Framework\View\Asset\File;
 use Magento\Framework\View\Asset\File\NotFoundException;
 use Magento\Framework\View\Asset\Repository;
@@ -37,7 +40,24 @@ class CriticalCssTest extends TestCase
         $this->assetRepo->method('getUrl')->willReturnCallback(
             fn (string $fileId): string => self::BASE_URL . str_replace('::', '/', $fileId)
         );
-        $this->criticalCss = new CriticalCss($this->assetRepo, 'css/critical.css');
+        $this->criticalCss = $this->createCriticalCss($this->assetRepo, 'css/critical.css');
+    }
+
+    /**
+     * Create the view model with a module list that knows Magento_Theme and Magento_Ui.
+     *
+     * @param Repository $assetRepo
+     * @param string $filePath
+     * @return CriticalCss
+     */
+    private function createCriticalCss(Repository $assetRepo, string $filePath): CriticalCss
+    {
+        $moduleList = $this->createStub(ModuleListInterface::class);
+        $moduleList->method('has')->willReturnCallback(
+            fn (string $name): bool => in_array($name, ['Magento_Theme', 'Magento_Ui'], true)
+        );
+
+        return new CriticalCss($assetRepo, $filePath, $moduleList);
     }
 
     #[DataProvider('cssDataProvider')]
@@ -136,6 +156,29 @@ class CriticalCssTest extends TestCase
                 '.a{b:url(my\\ image.png);c:url(\\2f media/a.png);d:url(\\2e\\2e/a.png)}',
                 '.a{b:url("' . $base . 'css/my image.png");c:url(\\2f media/a.png);d:url(' . $base . 'a.png)}',
             ],
+            'CRLF line continuation inside a string does not end it' => [
+                ".a{content:\"x\\\r\nurl(y.png)\";d:'x\\\r\nurl(y.png)';b:url(z.png)}",
+                ".a{content:\"x\\\r\nurl(y.png)\";d:'x\\\r\nurl(y.png)';b:url(" . $base . 'css/z.png)}',
+            ],
+            'an unescaped form feed ends a string' => [
+                ".a{content:\"x\f}.b{c:url(y.png)}.c{content:'x\f}.d{e:url(z.png)}",
+                ".a{content:\"x\f}.b{c:url(" . $base . "css/y.png)}.c{content:'x\f}.d{e:url(" . $base . 'css/z.png)}',
+            ],
+            'url( at the end of another identifier is not a url()' => [
+                '.a{b:myurl(x.png);c:--url(x.png);d:a\\.url(x.png);e:\\31 url(x.png);f:5url(x.png);'
+                    . "g:\u{e9}url(x.png);h:\\31  url(y.png);i:_url(x.png)}",
+                '.a{b:myurl(x.png);c:--url(x.png);d:a\\.url(x.png);e:\\31 url(x.png);f:5url(x.png);'
+                    . "g:\u{e9}url(x.png);h:\\31  url(" . $base . 'css/y.png);i:_url(x.png)}',
+            ],
+            'comments between @import and the string' => [
+                '@import/* a */"a.css";@import /* b */ /* c */ \'b.css\';',
+                '@import/* a */"' . $base . 'css/a.css";@import /* b */ /* c */ \'' . $base . 'css/b.css\';',
+            ],
+            'percent-encoded path segments' => [
+                '.a{b:url(my%20image.png);c:url(%2e%2E/images/a.png);d:url(a%2Fb.png)}',
+                '.a{b:url(' . $base . 'css/my%20image.png);c:url(' . $base . 'images/a.png);'
+                    . 'd:url(' . $base . 'css/a%2Fb.png)}',
+            ],
             'no url() at all' => ['body{margin:0}', 'body{margin:0}'],
         ];
     }
@@ -184,7 +227,7 @@ class CriticalCssTest extends TestCase
         $asset->method('getContent')->willReturn($css);
         $assetRepo->method('createAsset')->willReturn($asset);
 
-        $this->assertSame($expected, (new CriticalCss($assetRepo, 'css/critical.css'))->getCriticalCssData());
+        $this->assertSame($expected, $this->createCriticalCss($assetRepo, 'css/critical.css')->getCriticalCssData());
     }
 
     /**
@@ -226,7 +269,7 @@ class CriticalCssTest extends TestCase
 
         $this->assertSame(
             '.load.indicator:before{background:url(' . $static . 'base/Magento/base/default/images/loader-2.gif)}',
-            (new CriticalCss($assetRepo, 'css/critical.css'))->getCriticalCssData()
+            $this->createCriticalCss($assetRepo, 'css/critical.css')->getCriticalCssData()
         );
     }
 
@@ -246,7 +289,7 @@ class CriticalCssTest extends TestCase
         $asset->method('getContent')->willReturn($css);
         $assetRepo->method('createAsset')->willReturn($asset);
 
-        $this->assertSame($expected, (new CriticalCss($assetRepo, $filePath))->getCriticalCssData());
+        $this->assertSame($expected, $this->createCriticalCss($assetRepo, $filePath)->getCriticalCssData());
     }
 
     /**
@@ -275,12 +318,46 @@ class CriticalCssTest extends TestCase
                 '.a{b:url(../../a.png)}',
                 '.a{b:url(https://example.com/a.png)}',
             ],
+            'directory named like a module that is not installed is a theme directory' => [
+                'css/critical.css',
+                '.a{b:url(../Foo_Bar/a.png)}',
+                '.a{b:url(https://example.com/id/Foo_Bar/a.png)}',
+            ],
             'directory reference is resolved against the stylesheet URL' => [
                 'css/critical.css',
                 '.a{b:url(../images/)}',
                 '.a{b:url(https://example.com/id/images/)}',
             ],
         ];
+    }
+
+    /**
+     * A percent-encoded reference is looked up by its decoded file ID and stays encoded.
+     */
+    public function testPercentEncodedReferenceIsLookedUpDecoded(): void
+    {
+        $static = 'https://example.com/static/version1/';
+        $assetRepo = $this->createStub(Repository::class);
+        $assetRepo->method('getUrl')->willReturnCallback(
+            function (string $fileId) use ($static): string {
+                $map = [
+                    'css/critical.css' => $static . 'frontend/Magento/luma/default/css/critical.css',
+                    'images/my image.png' => $static . 'base/Magento/base/default/images/my image.png',
+                ];
+                if (!isset($map[$fileId])) {
+                    throw new LocalizedException(new Phrase('Unknown file'));
+                }
+                return $map[$fileId];
+            }
+        );
+        $asset = $this->createStub(File::class);
+        $asset->method('getContent')->willReturn('.a{b:url(../images/my%20image.png?v=1)}');
+        $assetRepo->method('createAsset')->willReturn($asset);
+
+        $this->assertSame(
+            '.a{b:url(' . $static . 'base/Magento/base/default/images/my%20image.png?v=1)}',
+            $this->createCriticalCss($assetRepo, 'css/critical.css')->getCriticalCssData()
+        );
     }
 
     public function testMissingFileReturnsEmptyString(): void
