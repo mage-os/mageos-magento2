@@ -26,7 +26,8 @@
             </argument>
         </arguments>
     </virtualType>
-    <virtualType name="Magento\Framework\GraphQl\Config\Data" type="Magento\Framework\Config\Data">
+    <virtualType name="Magento\Framework\GraphQl\Config\Data"
+                 type="Magento\Framework\GraphQlSchemaStitching\Config\Data">
         <arguments>
             <argument name="cacheTags" xsi:type="array">
                 <!-- Note: Because of DynamicAttributeReaders, this cache needs to be cleaned when attributes change-->
