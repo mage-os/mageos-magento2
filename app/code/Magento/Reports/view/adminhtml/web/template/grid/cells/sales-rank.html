@@ -1,0 +1,15 @@
+<!--
+/**
+ * Copyright © Mage-OS. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<div class="data-grid-cell-content" if="$row()[$col.index]">
+    <span class="data-grid-sales-rank"
+          data-bind="attr: {title: $t('%1% of the best seller’s units').replace('%1', $row()[$col.index].share)}">
+        <span css="'grid-severity-' + $row()[$col.index].severity" text="$row()[$col.index].grade"></span>
+        <span class="data-grid-sales-rank-units"
+              text="$t('%1 sold').replace('%1', $row()[$col.index].units)"></span>
+    </span>
+</div>
+<div class="data-grid-cell-content" ifnot="$row()[$col.index]">&#8212;</div>

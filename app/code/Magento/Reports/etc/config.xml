@@ -19,6 +19,9 @@
                 <ytd_start>1,1</ytd_start>
                 <mtd_start>1</mtd_start>
             </dashboard>
+            <product_grid>
+                <sales_rank_period>30</sales_rank_period>
+            </product_grid>
             <options>
                 <enabled>0</enabled>
                 <product_view_enabled>1</product_view_enabled>
