@@ -10,10 +10,12 @@ namespace Magento\OpenSearch\Test\Unit\SearchAdapter;
 use Magento\AdvancedSearch\Model\Client\ClientException;
 use Magento\Elasticsearch\SearchAdapter\Aggregation\Builder as AggregationBuilder;
 use Magento\Elasticsearch\SearchAdapter\ConnectionManager;
+use Magento\Elasticsearch\SearchAdapter\QueryContainer;
 use Magento\Elasticsearch\SearchAdapter\QueryContainerFactory;
 use Magento\Elasticsearch\SearchAdapter\ResponseFactory;
 use Magento\Framework\Search\Request\EmptyRequestDataException;
 use Magento\Framework\Search\RequestInterface;
+use Magento\Framework\Search\Response\QueryResponse;
 use Magento\OpenSearch\Model\SearchClient;
 use Magento\OpenSearch\SearchAdapter\Adapter;
 use Magento\OpenSearch\SearchAdapter\Mapper;
@@ -71,6 +73,11 @@ class AdapterTest extends TestCase
      * @var Adapter
      */
     private Adapter $adapter;
+
+    /**
+     * @var RequestInterface|MockObject
+     */
+    private RequestInterface $request;
 
     protected function setUp(): void
     {
@@ -133,5 +140,95 @@ class AdapterTest extends TestCase
                 'throws' => ClientException::class
             ],
         ];
+    }
+
+    public function testQueryPastLastResultStopsWalkAndReturnsEmptyPage(): void
+    {
+        $client = $this->prepareDeepPagingClient(6);
+        $sentQueries = [];
+        $client->expects($this->exactly(2))
+            ->method('query')
+            ->willReturnCallback(function (array $query) use (&$sentQueries) {
+                $sentQueries[] = $query;
+                return count($sentQueries) === 1
+                    ? $this->buildRawResponse([[1], [2]], 3)
+                    : $this->buildRawResponse([[3]], 3);
+            });
+        $this->expectQueryResponse([], 3);
+
+        $this->adapter->query($this->request);
+
+        $this->assertSame([2], $sentQueries[1]['body']['search_after']);
+    }
+
+    public function testQueryWithinResultsWalksToOffset(): void
+    {
+        $client = $this->prepareDeepPagingClient(4);
+        $sentQueries = [];
+        $client->expects($this->exactly(3))
+            ->method('query')
+            ->willReturnCallback(function (array $query) use (&$sentQueries) {
+                $sentQueries[] = $query;
+                $sorts = [1 => [[1], [2]], 2 => [[3], [4]], 3 => [[5], [6]]];
+                return $this->buildRawResponse($sorts[count($sentQueries)], 6);
+            });
+        $this->expectQueryResponse([['sort' => [5]], ['sort' => [6]]], 6);
+
+        $this->adapter->query($this->request);
+
+        $this->assertSame([4], $sentQueries[2]['body']['search_after']);
+        $this->assertSame(2, $sentQueries[2]['body']['size']);
+    }
+
+    /**
+     * Client mock for a point-in-time walk with page size 2 and max page size 2
+     *
+     * @param int $from
+     * @return SearchClient|MockObject
+     */
+    private function prepareDeepPagingClient(int $from): SearchClient
+    {
+        $this->request = $this->createMock(RequestInterface::class);
+        $this->request->method('getFrom')->willReturn($from);
+        $this->request->method('getSize')->willReturn(2);
+        $this->pageSizeProvider->method('getMaxPageSize')->willReturn(2);
+        $this->mapper->method('buildQuery')->willReturn(['index' => 'catalog', 'body' => []]);
+        $this->aggregationBuilder->method('build')->willReturn([]);
+        $this->queryContainerFactory->method('create')->willReturn($this->createStub(QueryContainer::class));
+
+        $client = $this->createMock(SearchClient::class);
+        $client->expects($this->once())->method('openPointInTime')->willReturn(['pit_id' => 'pit']);
+        $client->expects($this->once())->method('closePointInTime')->willReturn([]);
+        $this->connectionManager->method('getConnection')->willReturn($client);
+
+        return $client;
+    }
+
+    /**
+     * @param array $sorts
+     * @param int $total
+     * @return array
+     */
+    private function buildRawResponse(array $sorts, int $total): array
+    {
+        $hits = [];
+        foreach ($sorts as $sort) {
+            $hits[] = ['sort' => $sort];
+        }
+
+        return ['hits' => ['hits' => $hits, 'total' => ['value' => $total]]];
+    }
+
+    /**
+     * @param array $documents
+     * @param int $total
+     * @return void
+     */
+    private function expectQueryResponse(array $documents, int $total): void
+    {
+        $this->responseFactory->expects($this->once())
+            ->method('create')
+            ->with(['documents' => $documents, 'aggregations' => [], 'total' => $total])
+            ->willReturn($this->createStub(QueryResponse::class));
     }
 }
