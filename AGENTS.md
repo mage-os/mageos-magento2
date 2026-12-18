@@ -38,12 +38,14 @@ bin/magento module:enable --all && bin/magento setup:di:compile
 - **New files:** `declare(strict_types=1);` and header `Copyright © Mage-OS. All rights reserved.` / `See COPYING.txt for license details.` Keep Adobe headers on upstream files.
 - **New module/theme/language pack:** add to `replace` in root `composer.json`, then `composer update --lock`. Component `composer.json` has no `version`. New third-party dependencies need agreement in an issue first.
 - **`db_schema.xml` changes:** regenerate the whitelist with `bin/magento setup:db-declaration:generate-whitelist --module-name=Magento_<Module>`.
+- **Check performance** when writing or reviewing code. Look for per-item queries and network calls in loops, plugins and observers. [Load data in bounded batches](https://devdocs.mage-os.org/docs/main/performance-best-practices#content-write-fast-custom-code). Preserve full page caching. Include the store or customer group in cache keys when results vary and invalidate affected entries when data changes.
 
 ## Tests (PHPUnit 12)
 
 - Use attributes: `#[DataProvider('x')]` with `public static` providers. `@dataProvider` annotations are silently ignored. `addMethods()`, `withConsecutive()`, `getMockForAbstractClass()` are gone; use `Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait` (`createPartialMockWithReflection()`, `createInvocationMatcher()`).
 - Integration fixtures: prefer `Magento\TestFramework\Fixture` attributes (`#[DataFixture]`, `#[DbIsolation]`, `#[Config]`, ...) over `@magentoDataFixture`.
 - Abstract base classes end in `TestCase`, not `Test` (PHPUnit warns, which fails CI).
+- If a change can affect performance, [compare it with the base revision](https://devdocs.mage-os.org/docs/main/performance-testing#content-check-a-change-for-regressions) using the same data and cache state. For lists, try one item and a full page. Verify the output and report the workload, results for each revision and any gaps.
 
 ## PRs
 
