@@ -212,6 +212,9 @@ class Config
      */
     public function setBuilder(View\Layout\BuilderInterface $builder)
     {
+        if ($this->builder instanceof View\Layout\BuildStateInterface && $this->builder->isBuilding()) {
+            return $this;
+        }
         $this->builder = $builder;
         return $this;
     }
