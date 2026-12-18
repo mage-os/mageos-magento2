@@ -134,7 +134,7 @@ class ThemeConfig
         $apiToken = text(
             label: 'Hyva API token',
             placeholder: 'your-api-token',
-            hint: 'Found in your Hyva account dashboard',
+            hint: 'The license authentication key from your Hyva account dashboard',
             validate: fn (string $value) => empty($value)
                 ? 'API token is required for Hyva installation'
                 : null

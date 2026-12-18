@@ -14,13 +14,16 @@ class ComposerAuthManager
     /**
      * Add Hyva authentication to auth.json
      *
+     * Hyva documents `composer config --auth http-basic.hyva-themes.repo.packagist.com token <license key>`:
+     * the username is the literal "token" and the password is the license authentication key.
+     * The project key only belongs in the repository URL, see addHyvaRepository().
+     *
      * @param string $baseDir
-     * @param string $projectKey
-     * @param string $apiToken
+     * @param string $apiToken The Hyva license authentication key
      * @return void
      * @throws \RuntimeException
      */
-    public function addHyvaAuth(string $baseDir, string $projectKey, string $apiToken): void
+    public function addHyvaAuth(string $baseDir, string $apiToken): void
     {
         $authFile = $baseDir . '/auth.json';
 
@@ -41,9 +44,9 @@ class ComposerAuthManager
             $authData['http-basic'] = [];
         }
 
-        // Add Hyva credentials (project key as username, API token as password)
+        // Add Hyva credentials (literal "token" as username, license key as password)
         $authData['http-basic']['hyva-themes.repo.packagist.com'] = [
-            'username' => $projectKey,
+            'username' => 'token',
             'password' => $apiToken
         ];
 
