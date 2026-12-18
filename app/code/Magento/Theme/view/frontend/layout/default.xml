@@ -23,6 +23,7 @@
             <block class="Magento\Theme\Block\Html\Header" name="header" as="header" before="-">
                 <arguments>
                     <argument name="show_part" xsi:type="string">welcome</argument>
+                    <argument name="customer_data_preview" xsi:type="object">Magento\Customer\ViewModel\CustomerDataPreview</argument>
                 </arguments>
             </block>
         </referenceBlock>

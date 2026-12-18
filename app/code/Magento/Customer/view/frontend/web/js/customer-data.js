@@ -12,12 +12,11 @@ define([
     'ko',
     'Magento_Customer/js/section-config',
     'mage/url',
+    'Magento_Customer/js/customer-data/storage-validity',
     'mage/storage',
     'jquery/jquery-storageapi'
-], function ($, _, ko, sectionConfig, url) {
+], function ($, _, ko, sectionConfig, url, storageValidity) {
     'use strict';
-
-    const GLOBAL_SHARE = '0';
 
     var options = {},
         storage,
@@ -38,7 +37,7 @@ define([
     invalidateCacheBySessionTimeOut = function (invalidateOptions) {
         var date;
 
-        if (new Date($.localStorage.get('mage-cache-timeout')) < new Date()) {
+        if (storageValidity.isTimedOut($.localStorage.get('mage-cache-timeout'))) {
             storage.removeAll();
         }
         date = new Date(Date.now() + parseInt(invalidateOptions.cookieLifeTime, 10) * 1000);
@@ -52,18 +51,18 @@ define([
         var isLoggedIn = parseInt(options.isLoggedIn, 10) || 0,
             loginStorage = $.localStorage;
 
-        if (!$.cookieStorage.isSet('mage-cache-sessid')) {
+        if (storageValidity.isSessionClosed($.cookieStorage.get('mage-cache-sessid'))) {
             storage.removeAll();
         }
 
-        if (options.customerShare === GLOBAL_SHARE) {
+        if (storageValidity.getLoginStorage(options.customerShare) === 'cookie') {
             loginStorage = $.cookieStorage;
         }
 
         if (!loginStorage.isSet('mage-customer-login')) {
             loginStorage.set('mage-customer-login', isLoggedIn);
         }
-        if (loginStorage.get('mage-customer-login') !== isLoggedIn) {
+        if (storageValidity.isLoginChanged(loginStorage.get('mage-customer-login'), isLoggedIn)) {
             loginStorage.set('mage-customer-login', isLoggedIn);
             storage.removeAll();
         }
@@ -264,7 +263,6 @@ define([
         getExpiredSectionNames: function () {
             var expiredSectionNames = [],
                 cookieSectionTimestamps = $.cookieStorage.get('section_data_ids') || {},
-                sectionLifetime = options.expirableSectionLifetime * 60,
                 currentTimestamp = Math.floor(Date.now() / 1000),
                 sectionData;
 
@@ -272,7 +270,7 @@ define([
             _.each(options.expirableSectionNames, function (sectionName) {
                 sectionData = storage.get(sectionName);
 
-                if (typeof sectionData === 'object' && sectionData['data_id'] + sectionLifetime <= currentTimestamp) {
+                if (storageValidity.isSectionExpired(sectionData, options.expirableSectionLifetime, currentTimestamp)) {
                     expiredSectionNames.push(sectionName);
                 }
             });
@@ -283,10 +281,7 @@ define([
                     sectionData = storage.get(sectionName);
                 }
 
-                if (typeof sectionData === 'undefined' ||
-                    typeof sectionData === 'object' &&
-                    cookieSectionTimestamp !== sectionData['data_id']
-                ) {
+                if (storageValidity.isSectionOutdated(sectionData, cookieSectionTimestamp)) {
                     expiredSectionNames.push(sectionName);
                 }
             });
