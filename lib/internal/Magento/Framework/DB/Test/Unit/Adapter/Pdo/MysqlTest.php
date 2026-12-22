@@ -414,6 +414,43 @@ class MysqlTest extends TestCase
     }
 
     /**
+     * Test that insertArray() renders ON DUPLICATE KEY UPDATE with the INSERT_ON_DUPLICATE strategy
+     */
+    public function testInsertArrayOnDuplicate(): void
+    {
+        $adapter = $this->getMysqlPdoAdapterMock([]);
+        $sqlQuery = "INSERT  INTO `some_table` (`id`,`select`) VALUES (?, ?), (?, ?) "
+            . "ON DUPLICATE KEY UPDATE `id` = VALUES(`id`), `select` = VALUES(`select`)";
+
+        $adapter->expects($this->once())
+            ->method('query')
+            ->with($sqlQuery, [1, 'a', 2, 'b'])
+            ->willReturn($this->createMock(\Zend_Db_Statement_Pdo::class));
+
+        $adapter->insertArray(
+            'some_table',
+            ['id', 'select'],
+            [[1, 'a'], [2, 'b']],
+            PdoMysqlAdapter::INSERT_ON_DUPLICATE
+        );
+    }
+
+    /**
+     * Test that insertArray() with no columns does not update every column on duplicate key
+     */
+    public function testInsertArrayOnDuplicateWithoutColumns(): void
+    {
+        $adapter = $this->getMysqlPdoAdapterMock(['query', 'describeTable']);
+        $adapter->expects($this->never())->method('describeTable');
+        $adapter->expects($this->once())
+            ->method('query')
+            ->with('INSERT  INTO `some_table` () VALUES ()', [])
+            ->willReturn($this->createMock(\Zend_Db_Statement_Pdo::class));
+
+        $adapter->insertArray('some_table', [], [[]], PdoMysqlAdapter::INSERT_ON_DUPLICATE);
+    }
+
+    /**
      * @param array $options
      * @param string $expectedQuery
      *     * @covers \Magento\Framework\DB\Adapter\Pdo\Mysql::addColumn
