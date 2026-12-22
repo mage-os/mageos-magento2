@@ -149,9 +149,12 @@ class Cli extends Console\Application
     {
         $exitCode = null;
         try {
-            // Load the commands now, so that the ones that are missing can be reported before anything runs
-            $this->has('list');
-            $this->reportUnavailableCommands($output);
+            // Load the commands now, so that the ones that are missing can be reported before anything runs.
+            // --version doesn't need any command.
+            if (!$input->hasParameterOption(['--version', '-V'], true)) {
+                $this->has('list');
+                $this->reportUnavailableCommands($output);
+            }
             $exitCode = parent::doRun($input, $output);
         } catch (\Exception $e) {
             $errorMessage = $e->getMessage() . PHP_EOL . $e->getTraceAsString();
@@ -256,7 +259,7 @@ class Cli extends Console\Application
      * only the ones that fail are left out.
      *
      * @return array
-     * @throws \Exception If the failure is not caused by one of the commands
+     * @throws \Throwable If the failure is not caused by one of the commands
      */
     private function getCoreCommands(): array
     {
@@ -264,7 +267,7 @@ class Cli extends Console\Application
             /** @var CommandListInterface $commandList */
             $commandList = $this->objectManager->create(CommandListInterface::class);
             return $commandList->getCommands();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $commands = $this->createCommandsIndividually();
             if ($commands === null) {
                 throw $e;

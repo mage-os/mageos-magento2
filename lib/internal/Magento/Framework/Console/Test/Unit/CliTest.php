@@ -72,15 +72,16 @@ class CliTest extends TestCase
      * @param array $arguments The configured commands argument, in the runtime or the compiled format
      * @param string $expectedMethod The ObjectManager method the healthy command must be fetched with
      * @param bool $typeShared What the ObjectManager config reports for the healthy command's type
+     * @param \Throwable $broken What the constructor of the broken command throws
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('commandArgumentFormats')]
     public function testCommandsThatCannotBeCreatedAreLeftOut(
         array $arguments,
         string $expectedMethod,
-        bool $typeShared = true
+        bool $typeShared = true,
+        \Throwable $broken = new \RuntimeException("The store that was requested wasn't found.")
     ): void {
         $healthy = new Command('healthy');
-        $broken = new \RuntimeException("The store that was requested wasn't found.");
         $objectManager = $this->createMock(ObjectManagerInterface::class);
         $config = $this->createMock(ObjectManagerConfig::class);
         $config->method('getPreference')->with(CommandListInterface::class)->willReturn('CommandList');
@@ -133,6 +134,12 @@ class CliTest extends TestCase
                 ['broken' => ['instance' => 'Broken'], 'working' => ['instance' => 'Healthy', 'shared' => false]],
                 'create',
             ],
+            'constructor throws an Error' => [
+                ['broken' => ['instance' => 'Broken'], 'working' => ['instance' => 'Healthy']],
+                'get',
+                true,
+                new \Error('Call to a member function getId() on null'),
+            ],
             'compiled, shared' => [
                 ['_vac_' => ['broken' => ['_i_' => 'Broken'], 'working' => ['_i_' => 'Healthy']]],
                 'get',
@@ -142,6 +149,20 @@ class CliTest extends TestCase
                 'create',
             ],
         ];
+    }
+
+    /**
+     * --version must keep working without loading the commands.
+     */
+    public function testVersionDoesNotLoadCommands(): void
+    {
+        $objectManager = $this->createMock(ObjectManagerInterface::class);
+        $objectManager->expects($this->never())->method('get');
+        $objectManager->expects($this->never())->method('create');
+        $this->injectMock($objectManager, 'objectManager');
+        $this->inputMock->method('hasParameterOption')->willReturn(true);
+
+        $this->assertSame(0, $this->cli->doRun($this->inputMock, $this->outputMock));
     }
 
     /**
