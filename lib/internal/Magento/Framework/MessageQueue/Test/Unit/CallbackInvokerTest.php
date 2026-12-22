@@ -14,6 +14,7 @@ use Magento\Framework\MessageQueue\EnvelopeInterface;
 use Magento\Framework\MessageQueue\PoisonPill\PoisonPillCompareInterface;
 use Magento\Framework\MessageQueue\PoisonPill\PoisonPillReadInterface;
 use Magento\Framework\MessageQueue\QueueInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -114,6 +115,51 @@ class CallbackInvokerTest extends TestCase
 
         $this->invoker->invoke($queue, 10, function () {
         });
+    }
+
+    /**
+     * AMQP consumers must honor idle limits while preserving the wait setting.
+     *
+     * @param int|string|null $maxIdleTime
+     * @param int $waitForMessages
+     * @param int $expectedTimeout
+     * @return void
+     */
+    #[DataProvider('amqpIdleTimeoutDataProvider')]
+    public function testInvokePassesAmqpIdleTimeout(
+        int|string|null $maxIdleTime,
+        int $waitForMessages,
+        int $expectedTimeout
+    ): void {
+        $this->poisonPillRead->method('getLatestVersion')->willReturn('v1');
+        $this->deploymentConfig->expects($this->once())->method('get')
+            ->with('queue/consumers_wait_for_messages', 1)
+            ->willReturn($waitForMessages);
+
+        $queue = $this->createMock(AmqpQueue::class);
+        $queue->expects($this->once())->method('subscribeWithLimit')
+            ->with($this->isType('callable'), 100, $expectedTimeout);
+        $queue->expects($this->never())->method('dequeue');
+
+        $this->invoker->invoke($queue, 100, function () {
+        }, $maxIdleTime, 2);
+    }
+
+    /**
+     * @return array
+     */
+    public static function amqpIdleTimeoutDataProvider(): array
+    {
+        return [
+            'positive idle limit' => [5, 1, 5],
+            'XML idle limit' => ['5', 1, 5],
+            'unspecified idle limit' => [null, 1, 0],
+            'zero idle limit' => [0, 1, 0],
+            'XML zero idle limit' => ['0', 1, 0],
+            'negative idle limit' => [-1, 1, 0],
+            'waiting disabled with idle limit' => [5, 0, 1],
+            'waiting disabled without idle limit' => [null, 0, 1],
+        ];
     }
 
     /**
