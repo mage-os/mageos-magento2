@@ -60,10 +60,19 @@ class SearchEngineConfig
                 callback: fn () => $this->searchEngineDetector->detect()
             );
 
+            if ($detected && $detected['engine'] === null) {
+                warning(sprintf(
+                    'Found a search engine%s on %s:%d, but Mage-OS supports only OpenSearch and Elasticsearch 8.',
+                    $detected['version'] ? ' (version ' . $detected['version'] . ')' : '',
+                    $detected['host'],
+                    $detected['port']
+                ));
+                $detected = null;
+            }
+
             if ($detected) {
                 $engineName = match ($detected['engine']) {
-                    'elasticsearch8' => 'Elasticsearch 8',
-                    'elasticsearch7' => 'Elasticsearch 7',
+                    'elasticsearch8' => 'Elasticsearch 8 (deprecated)',
                     'opensearch' => 'OpenSearch',
                     default => $detected['engine']
                 };
@@ -124,15 +133,14 @@ class SearchEngineConfig
      */
     private function collectManualConfig(?array $detected): array
     {
-        $defaultEngine = $detected['engine'] ?? 'elasticsearch8';
+        $defaultEngine = $detected['engine'] ?? 'opensearch';
         $defaultHost = $detected ? sprintf('%s:%d', $detected['host'], $detected['port']) : 'localhost:9200';
 
         $engine = select(
             label: 'Search engine',
             options: [
-                'elasticsearch8' => 'Elasticsearch 8',
-                'elasticsearch7' => 'Elasticsearch 7',
-                'opensearch' => 'OpenSearch'
+                'opensearch' => 'OpenSearch',
+                'elasticsearch8' => 'Elasticsearch 8 (deprecated)'
             ],
             default: $defaultEngine,
             hint: 'Select the search engine you are using'
