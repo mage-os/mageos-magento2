@@ -70,8 +70,7 @@ class JoinMinimalPosition
                     []
                 );
             }
-            // Portable max bigint for missing position.
-            $positions[] = $connection->getIfNullSql($table . '.position', '9223372036854775807');
+            $positions[] = $connection->getIfNullSql($table . '.position', '~0');
         }
 
         // Ensures that position attribute is registered in _joinFields
