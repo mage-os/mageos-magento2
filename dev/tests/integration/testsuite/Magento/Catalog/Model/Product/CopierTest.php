@@ -162,4 +162,49 @@ class CopierTest extends TestCase
             $productRepository->get('copier-store-src', false, Store::DISTRO_STORE_ID, true)->getUrlKey()
         );
     }
+
+    /**
+     * @return void
+     */
+    #[
+        AppArea('adminhtml'),
+        AppIsolation(true),
+        DbIsolation(true),
+        DataFixtureBeforeTransaction(StoreFixture::class, ['store_group_id' => 1, 'website_id' => 1]),
+        DataFixture(ProductFixture::class, ['sku' => 'copier-many-src', 'url_key' => 'copier-many-src']),
+    ]
+    public function testCopySkipsTenStoreUrlRewriteCollisions(): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $productRepository = $objectManager->get(ProductRepositoryInterface::class);
+        $productResource = $objectManager->get(ProductResource::class);
+        $storeSource = $productRepository->get('copier-many-src', true, Store::DISTRO_STORE_ID, true);
+        $storeSource->setStoreId(Store::DISTRO_STORE_ID);
+        $storeSource->setUrlKey('copier-many-store');
+        $productResource->saveAttribute($storeSource, 'url_key');
+        $urlRewriteFixture = $objectManager->get(UrlRewriteFixture::class);
+        for ($suffix = 1; $suffix <= 10; $suffix++) {
+            $urlRewriteFixture->apply(
+                [
+                    'request_path' => 'copier-many-store-' . $suffix . '.html',
+                    'target_path' => 'copier-many-target.html',
+                    'redirect_type' => 301,
+                    'store_id' => Store::DISTRO_STORE_ID,
+                ]
+            );
+        }
+        $source = $productRepository->get('copier-many-src', true, Store::DEFAULT_STORE_ID, true);
+
+        $duplicate = $objectManager->get(Copier::class)->copy($source);
+
+        $this->assertSame(Store::DEFAULT_STORE_ID, (int)$duplicate->getStoreId());
+        $this->assertSame(
+            'copier-many-src-1',
+            $productRepository->getById($duplicate->getId(), false, Store::DEFAULT_STORE_ID, true)->getUrlKey()
+        );
+        $this->assertSame(
+            'copier-many-store-11',
+            $productRepository->getById($duplicate->getId(), false, Store::DISTRO_STORE_ID, true)->getUrlKey()
+        );
+    }
 }

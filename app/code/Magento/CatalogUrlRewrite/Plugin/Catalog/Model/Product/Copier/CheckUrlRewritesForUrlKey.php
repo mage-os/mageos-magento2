@@ -60,7 +60,9 @@ class CheckUrlRewritesForUrlKey
             ]
         );
         foreach ($urlRewrites as $urlRewrite) {
-            if (($requestPaths[(int)$urlRewrite->getStoreId()] ?? null) === $urlRewrite->getRequestPath()
+            $requestPath = $requestPaths[(int)$urlRewrite->getStoreId()] ?? null;
+            if ($requestPath !== null
+                && mb_strtolower($requestPath) === mb_strtolower($urlRewrite->getRequestPath())
                 && !$this->isOwnRewrite($urlRewrite, $duplicate)
             ) {
                 return false;

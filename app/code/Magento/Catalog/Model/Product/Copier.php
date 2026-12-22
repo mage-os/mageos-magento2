@@ -17,7 +17,6 @@ use Magento\Catalog\Model\ResourceModel\DuplicatedProductAttributesCopier;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\EntityManager\MetadataPool;
 use Magento\Store\Model\Store;
-use Magento\UrlRewrite\Model\Exception\UrlAlreadyExistsException;
 
 /**
  * Catalog product copier.
@@ -167,7 +166,6 @@ class Copier
      * @param Product $duplicate
      *
      * @return void
-     * @throws UrlAlreadyExistsException
      */
     private function setStoresUrl(Product $product, Product $duplicate) : void
     {
@@ -189,16 +187,10 @@ class Copier
             $duplicate->setStoreId($storeId);
             $duplicate->setData('url_path', null);
             $urlKey = $productResource->getAttributeRawValue($productId, 'url_key', $storeId);
-            $iteration = 0;
 
             do {
-                if ($iteration === 10) {
-                    throw new UrlAlreadyExistsException();
-                }
-
                 $urlKey = $this->modifyUrl($urlKey);
                 $duplicate->setUrlKey($urlKey);
-                $iteration++;
             } while (!$this->urlKeyAvailability->isAvailable($duplicate));
             $productResource->saveAttribute($duplicate, 'url_path');
             $productResource->saveAttribute($duplicate, 'url_key');

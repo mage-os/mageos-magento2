@@ -125,6 +125,13 @@ class CheckUrlRewritesForUrlKeyTest extends TestCase
                 [self::rewrite('key-1.html', 1, 'custom', 0)],
                 false,
             ],
+            'custom redirect differing only in case' => [
+                0,
+                null,
+                $allStores,
+                [self::rewrite('Key-1.HTML', 1, 'custom', 0)],
+                false,
+            ],
             'category with the same path' => [
                 0,
                 null,
