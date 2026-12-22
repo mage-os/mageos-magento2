@@ -152,9 +152,9 @@ class Adapter implements AdapterInterface
     /**
      * Advance a point-in-time query to the offset with search_after, chunk by chunk
      *
-     * A chunk shorter than requested means the result set ends before the offset. The walk then
-     * stops and returns that chunk's response with its hits removed: the requested page is empty,
-     * while the total and the aggregations stay those of the whole result set.
+     * A total that does not exceed the offset, or a chunk shorter than requested, means the requested page
+     * is past the end. The walk then stops and returns that chunk's response with its hits removed: the
+     * requested page is empty, while the total and the aggregations stay those of the whole result set.
      *
      * @param SearchClient $client
      * @param array $query
@@ -171,7 +171,8 @@ class Adapter implements AdapterInterface
             $processed += $query['body']['size'];
             $chunk = $client->query($query);
             $hits = $chunk['hits']['hits'] ?? [];
-            if (count($hits) < $query['body']['size']) {
+            $total = $chunk['hits']['total']['value'] ?? PHP_INT_MAX;
+            if ($total <= $offset || count($hits) < $query['body']['size']) {
                 $chunk['hits']['hits'] = [];
                 return [$query, $chunk];
             }

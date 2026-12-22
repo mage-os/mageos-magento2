@@ -142,7 +142,34 @@ class AdapterTest extends TestCase
         ];
     }
 
-    public function testQueryPastLastResultStopsWalkAndReturnsEmptyPage(): void
+    /**
+     * @param int $from
+     * @return void
+     */
+    #[DataProvider('pastLastResultOffsetProvider')]
+    public function testQueryPastLastResultStopsAfterFirstQueryAndReturnsEmptyPage(int $from): void
+    {
+        $client = $this->prepareDeepPagingClient($from);
+        $client->expects($this->once())
+            ->method('query')
+            ->willReturn($this->buildRawResponse([[1], [2]], 4));
+        $this->expectQueryResponse([], 4);
+
+        $this->adapter->query($this->request);
+    }
+
+    /**
+     * @return array
+     */
+    public static function pastLastResultOffsetProvider(): array
+    {
+        return [
+            'offset right after the last result' => [4],
+            'offset far past the last result' => [100000000],
+        ];
+    }
+
+    public function testQueryStopsWalkAtShortChunkWhenTotalIsMissing(): void
     {
         $client = $this->prepareDeepPagingClient(6);
         $sentQueries = [];
@@ -151,10 +178,10 @@ class AdapterTest extends TestCase
             ->willReturnCallback(function (array $query) use (&$sentQueries) {
                 $sentQueries[] = $query;
                 return count($sentQueries) === 1
-                    ? $this->buildRawResponse([[1], [2]], 3)
-                    : $this->buildRawResponse([[3]], 3);
+                    ? $this->buildRawResponse([[1], [2]])
+                    : $this->buildRawResponse([[3]]);
             });
-        $this->expectQueryResponse([], 3);
+        $this->expectQueryResponse([], 0);
 
         $this->adapter->query($this->request);
 
@@ -206,10 +233,10 @@ class AdapterTest extends TestCase
 
     /**
      * @param array $sorts
-     * @param int $total
+     * @param int|null $total
      * @return array
      */
-    private function buildRawResponse(array $sorts, int $total): array
+    private function buildRawResponse(array $sorts, ?int $total = null): array
     {
         $hits = [];
         foreach ($sorts as $sort) {
