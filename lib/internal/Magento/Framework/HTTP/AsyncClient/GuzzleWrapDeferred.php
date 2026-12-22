@@ -89,8 +89,7 @@ class GuzzleWrapDeferred implements HttpResponseDeferredInterface
                 $this->exception = new HttpException($requestException->getMessage(), 0, $requestException);
             }
         } catch (GuzzleException $guzzleException) {
-            // ConnectException (cURL timeout), TooManyRedirectsException, etc. are still
-            // failures to send the request - honor the documented @throws HttpException contract.
+            // ConnectException (cURL timeout) is a failure to send the request.
             $this->exception = new HttpException($guzzleException->getMessage(), 0, $guzzleException);
         } catch (\Throwable $exception) {
             $this->exception = $exception;
