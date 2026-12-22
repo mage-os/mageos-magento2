@@ -31,7 +31,7 @@
         <plugin name="update_url_rewrites_after_websites_update_plugin" type="Magento\CatalogUrlRewrite\Plugin\Catalog\Model\Product\UpdateProductWebsiteUrlRewrites"/>
     </type>
     <type name="Magento\Catalog\Model\Product\Copier\UrlKeyAvailability">
-        <plugin name="check_url_rewrites_for_duplicate_url_key" type="Magento\CatalogUrlRewrite\Plugin\Catalog\Model\Product\Copier\CheckUrlRewritesForUrlKey"/>
+        <plugin name="check_url_rewrites_for_duplicate_url_key" type="Magento\CatalogUrlRewrite\Plugin\Catalog\Model\Product\Copier\CheckUrlRewritesForUrlKey" sortOrder="10"/>
     </type>
     <type name="Magento\CatalogUrlRewrite\Model\Map\UrlRewriteFinder">
         <arguments>
