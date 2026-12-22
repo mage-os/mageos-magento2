@@ -208,6 +208,54 @@ class AdapterTest extends TestCase
     }
 
     /**
+     * Dynamic aggregations, such as the price ranges, search with the point in time of the page
+     *
+     * @return void
+     */
+    public function testPointInTimeStaysOpenUntilAggregationsAreBuilt(): void
+    {
+        $calls = [];
+        $client = $this->prepareDeepPagingClient(4);
+        $client->method('query')->willReturn($this->buildRawResponse([[1], [2]], 6));
+        $client->method('closePointInTime')->willReturnCallback(function () use (&$calls) {
+            $calls[] = 'close point in time';
+            return [];
+        });
+        $this->aggregationBuilder->expects($this->once())
+            ->method('build')
+            ->willReturnCallback(function () use (&$calls) {
+                $calls[] = 'build aggregations';
+                return [];
+            });
+        $this->responseFactory->method('create')->willReturn($this->createStub(QueryResponse::class));
+
+        $this->adapter->query($this->request);
+
+        $this->assertSame(['build aggregations', 'close point in time'], $calls);
+    }
+
+    public function testPointInTimeIsClosedWhenAggregationFails(): void
+    {
+        $client = $this->prepareDeepPagingClient(4);
+        $client->method('query')->willReturn($this->buildRawResponse([[1], [2]], 6));
+        $this->aggregationBuilder->method('build')->willThrowException(new \LogicException('Aggregation failed'));
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('Aggregation failed');
+        $this->adapter->query($this->request);
+    }
+
+    public function testPointInTimeIsClosedWhenSearchFails(): void
+    {
+        $client = $this->prepareDeepPagingClient(4);
+        $client->method('query')->willThrowException(new \RuntimeException('Search failed'));
+        $this->aggregationBuilder->expects($this->never())->method('build');
+
+        $this->expectException(ClientException::class);
+        $this->adapter->query($this->request);
+    }
+
+    /**
      * Client mock for a point-in-time walk with page size 2 and max page size 2
      *
      * @param int $from
@@ -220,7 +268,6 @@ class AdapterTest extends TestCase
         $this->request->method('getSize')->willReturn(2);
         $this->pageSizeProvider->method('getMaxPageSize')->willReturn(2);
         $this->mapper->method('buildQuery')->willReturn(['index' => 'catalog', 'body' => []]);
-        $this->aggregationBuilder->method('build')->willReturn([]);
         $this->queryContainerFactory->method('create')->willReturn($this->createStub(QueryContainer::class));
 
         $client = $this->createMock(SearchClient::class);
@@ -253,6 +300,7 @@ class AdapterTest extends TestCase
      */
     private function expectQueryResponse(array $documents, int $total): void
     {
+        $this->aggregationBuilder->method('build')->willReturn([]);
         $this->responseFactory->expects($this->once())
             ->method('create')
             ->with(['documents' => $documents, 'aggregations' => [], 'total' => $total])
