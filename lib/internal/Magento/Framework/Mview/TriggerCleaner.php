@@ -66,6 +66,7 @@ class TriggerCleaner
      */
     public function removeTriggers(): bool
     {
+        $this->processedTriggers = [];
         $this->getDbTriggers();
 
         // Get list of views that are enabled
@@ -106,6 +107,9 @@ class TriggerCleaner
     private function processViewTriggers(array $viewTriggers, Subscription $subscription): void
     {
         foreach ($viewTriggers as $viewTrigger) {
+            if (isset($this->processedTriggers[$viewTrigger->getName()])) {
+                continue;
+            }
             if ($this->shouldUpdateTrigger($viewTrigger)) {
                 $subscription->saveTrigger($viewTrigger);
             }
@@ -126,7 +130,7 @@ class TriggerCleaner
         }
 
         $expectedStatement = $this->normalizeTriggerStatement(
-            implode(PHP_EOL, $this->getStatementsFromViewTrigger($viewTrigger))
+            implode(PHP_EOL, $viewTrigger->getStatements())
         );
         $dbStatement = $this->normalizeTriggerStatement(
             $this->DbTriggers[$viewTrigger->getName()]['ACTION_STATEMENT']
@@ -181,28 +185,6 @@ class TriggerCleaner
     }
 
     /**
-     * Get trigger statements for further analyze
-     *
-     * @param Trigger $trigger
-     * @return string[]
-     */
-    private function getStatementsFromViewTrigger(Trigger $trigger): array
-    {
-        $statements = $trigger->getStatements();
-
-        //Check for staged entity attribute subscription
-        $statement = array_shift($statements);
-        if (str_contains($statement, 'SET')) {
-            $splitStatements = explode(PHP_EOL, $statement);
-            $statements += $splitStatements;
-        } else {
-            array_unshift($statements, $statement);
-        }
-
-        return $statements;
-    }
-
-    /**
      * Normalize trigger statements so equivalent SQL can be compared reliably.
      *
      * @param string $statement
@@ -216,8 +198,16 @@ class TriggerCleaner
             $statement = $matches[1];
         }
 
-        $statement = preg_replace('/\s*;\s*/', ';', $statement);
+        $pattern = <<<'REGEX'
+/(?:'(?:''|\\.|[^'\\])*'|"(?:""|\\.|[^"\\])*"|`(?:``|[^`])*`)|\s*;\s*|\s+/s
+REGEX;
 
-        return trim((string)preg_replace('/\s+/', ' ', $statement));
+        return trim((string)preg_replace_callback($pattern, static function (array $match): string {
+            if (in_array($match[0][0], ["'", '"', '`'], true)) {
+                return $match[0];
+            }
+
+            return str_contains($match[0], ';') ? ';' : ' ';
+        }, $statement));
     }
 }
