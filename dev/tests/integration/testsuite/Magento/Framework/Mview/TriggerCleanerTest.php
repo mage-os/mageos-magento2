@@ -39,12 +39,13 @@ class TriggerCleanerTest extends TestCase
 
             $changed = array_key_first($before);
             $connection->query('DROP TRIGGER ' . $connection->quoteIdentifier($changed));
-            $connection->query(sprintf(
-                'CREATE TRIGGER %s %s %s ON %s FOR EACH ROW SET @unused = 1',
+            $connection->multiQuery(sprintf(
+                'CREATE TRIGGER %s %s %s ON %s FOR EACH ROW %s',
                 $connection->quoteIdentifier($changed),
                 $before[$changed]['ACTION_TIMING'],
                 $before[$changed]['EVENT_MANIPULATION'],
-                $connection->quoteIdentifier($before[$changed]['EVENT_OBJECT_TABLE'])
+                $connection->quoteIdentifier($before[$changed]['EVENT_OBJECT_TABLE']),
+                substr_replace($before[$changed]['ACTION_STATEMENT'], "SET @unused = 1;\nEND", -3)
             ));
 
             $cleaner->removeTriggers();
