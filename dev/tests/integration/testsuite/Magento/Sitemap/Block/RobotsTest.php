@@ -57,12 +57,13 @@ class RobotsTest extends TestCase
     public function testToHtml(): void
     {
         $secondSitemapFile = 'second_' . self::STUB_SITEMAP_FILENAME;
+        $secondStoreId = (int)$this->storeManager->getStore('second_store_view')->getId();
 
         $this->createSitemap(self::STUB_SITEMAP_FILENAME, 1);
-        $this->createSitemap($secondSitemapFile, 2);
+        $this->createSitemap($secondSitemapFile, $secondStoreId);
 
         $this->assertStringContainsString(self::STUB_SITEMAP_FILENAME, $this->getToHtmlOutput(1));
-        $this->assertStringContainsString($secondSitemapFile, $this->getToHtmlOutput(2));
+        $this->assertStringContainsString($secondSitemapFile, $this->getToHtmlOutput($secondStoreId));
     }
 
     /**
