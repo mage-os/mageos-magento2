@@ -6,7 +6,10 @@
 
 namespace Magento\Indexer\Setup;
 
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Encryption\Encryptor;
+use Magento\Framework\Mview\TriggerCleaner;
+use Magento\Framework\Mview\View\StateInterface as ViewStateInterface;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Indexer\StateInterface;
 use Magento\Framework\Json\EncoderInterface;
@@ -60,6 +63,11 @@ class Recurring implements InstallSchemaInterface
     private $indexerFactory;
 
     /**
+     * @var TriggerCleaner
+     */
+    private $triggerCleaner;
+
+    /**
      * Init
      *
      * @param CollectionFactory $statesFactory
@@ -68,6 +76,7 @@ class Recurring implements InstallSchemaInterface
      * @param EncryptorInterface $encryptor
      * @param EncoderInterface $encoder
      * @param IndexerInterfaceFactory $indexerFactory
+     * @param TriggerCleaner|null $triggerCleaner
      */
     public function __construct(
         CollectionFactory $statesFactory,
@@ -75,7 +84,8 @@ class Recurring implements InstallSchemaInterface
         ConfigInterface $config,
         EncryptorInterface $encryptor,
         EncoderInterface $encoder,
-        IndexerInterfaceFactory $indexerFactory
+        IndexerInterfaceFactory $indexerFactory,
+        ?TriggerCleaner $triggerCleaner = null
     ) {
         $this->statesFactory = $statesFactory;
         $this->stateFactory = $stateFactory;
@@ -83,6 +93,7 @@ class Recurring implements InstallSchemaInterface
         $this->encryptor = $encryptor;
         $this->encoder = $encoder;
         $this->indexerFactory = $indexerFactory;
+        $this->triggerCleaner = $triggerCleaner ?? ObjectManager::getInstance()->get(TriggerCleaner::class);
     }
 
     /**
@@ -132,15 +143,18 @@ class Recurring implements InstallSchemaInterface
 
             $indexer = $this->indexerFactory->create()->load($indexerId);
             if ($indexer->isScheduled()) {
-                // The purpose of the following two lines is to ensure that any
-                // database triggers are correctly set up for this indexer. We
-                // are calling methods on the view directly because we want to
-                // choose to not drop the changelog tables at this time. This
-                // also intentionally bypasses the $indexer->invalidate() call
-                // within $indexer->setScheduled().
-                $indexer->getView()->unsubscribe(false);
-                $indexer->getView()->subscribe();
+                // Migrate existing changelog tables (version_id int→bigint, charset→utf8mb4)
+                // without unsubscribing/subscribing, which would unconditionally rebuild triggers.
+                $view = $indexer->getView();
+                $view->getChangelog()->create();
+                $viewState = $view->getState();
+                if ($viewState->getStatus() !== ViewStateInterface::STATUS_IDLE) {
+                    $viewState->setStatus(ViewStateInterface::STATUS_IDLE);
+                    $viewState->save();
+                }
             }
         }
+
+        $this->triggerCleaner->removeTriggers();
     }
 }
