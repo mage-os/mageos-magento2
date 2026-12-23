@@ -10,6 +10,7 @@ namespace Magento\Framework\Mail\Test\Unit;
 use Magento\Framework\Mail\Address;
 use Magento\Framework\Mail\AddressFactory;
 use Magento\Framework\Mail\EmailMessage;
+use Magento\Framework\Mail\Message;
 use Magento\Framework\Mail\MimeInterface;
 use Magento\Framework\Mail\MimeMessage;
 use Magento\Framework\Mail\MimeMessageInterfaceFactory;
@@ -241,6 +242,37 @@ class EmailMessageTest extends TestCase
         $this->assertSame('application/pdf; name=test.pdf', $attachmentHeaders['Content-Type']);
         $this->assertStringContainsString('filename=test.pdf', $attachmentHeaders['Content-Disposition']);
         $this->assertSame('%PDF-1.4 test', base64_decode($messageBody->getPartContent(1), true));
+    }
+
+    /**
+     * Test getMessageBody returns the body that replaced the original one while the constructor was running
+     *
+     * The subclass declares the return type setBody() has in Message, as existing subclasses can do.
+     *
+     * @return void
+     */
+    public function testGetMessageBodyAfterBodyWasReplacedInConstructor(): void
+    {
+        $message = new class(
+            new MimeMessage([new MimePart(self::BODY)]),
+            [new Address(self::EMAIL, self::NAME)],
+            $this->mimeMessageFactory,
+            $this->addressFactory,
+            logger: $this->logger
+        ) extends EmailMessage {
+            /**
+             * @inheritDoc
+             */
+            public function setBody($body): Message
+            {
+                return parent::setBody(
+                    new SymfonyMessage(null, new TextPart($body->getBody()->getBody() . ' and footer'))
+                );
+            }
+        };
+
+        $this->assertSame(self::BODY . ' and footer', $message->getSymfonyMessage()->getBody()->getBody());
+        $this->assertSame(self::BODY . ' and footer', $message->getMessageBody()->getPartContent(0));
     }
 
     /**

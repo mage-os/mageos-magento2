@@ -43,11 +43,11 @@ class EmailMessage extends Message implements EmailMessageInterface
     private ?LoggerInterface $logger;
 
     /**
-     * The body this email was created with, null once setBody() replaced it
+     * The body this email was created with
      *
-     * @var MimeMessageInterface|null
+     * @var MimeMessageInterface
      */
-    private ?MimeMessageInterface $messageBody = null;
+    private MimeMessageInterface $messageBody;
 
     /**
      * @var Mailer
@@ -92,8 +92,8 @@ class EmailMessage extends Message implements EmailMessageInterface
         $this->mimeMessageFactory = $mimeMessageFactory;
         $this->addressFactory = $addressFactory;
         $this->symfonyMessage = $body->getMimeMessage();
-        $this->setBody($this->symfonyMessage);
         $this->messageBody = $body;
+        $this->setBody($this->symfonyMessage);
         if (!empty($subject)) {
             $this->symfonyMessage->getHeaders()->addTextHeader('Subject', $subject);
         }
@@ -104,17 +104,6 @@ class EmailMessage extends Message implements EmailMessageInterface
         $this->setRecipients($from, 'From');
         $this->setRecipients($cc, 'Cc');
         $this->setRecipients($bcc, 'Bcc');
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function setBody($body): self
-    {
-        $this->messageBody = null;
-        parent::setBody($body);
-
-        return $this;
     }
 
     /**
@@ -294,8 +283,13 @@ class EmailMessage extends Message implements EmailMessageInterface
      */
     public function getMessageBody(): MimeMessageInterface
     {
-        return $this->messageBody
-            ?? $this->mimeMessageFactory->create(['parts' => $this->createMimeParts($this->symfonyMessage->getBody())]);
+        if ($this->messageBody->getMimeMessage() === $this->symfonyMessage) {
+            return $this->messageBody;
+        }
+
+        return $this->mimeMessageFactory->create(
+            ['parts' => $this->createMimeParts($this->symfonyMessage->getBody())]
+        );
     }
 
     /**
