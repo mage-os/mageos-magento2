@@ -66,6 +66,11 @@ class AddUserInfoToContext implements UserContextParametersProcessorInterface, R
     private ?CustomerInterface $loggedInCustomerData = null;
 
     /**
+     * @var bool
+     */
+    private bool $isCustomerDataResolved = false;
+
+    /**
      * @param UserContextInterface $userContext
      * @param Session $session
      * @param CustomerRepository $customerRepository
@@ -97,6 +102,7 @@ class AddUserInfoToContext implements UserContextParametersProcessorInterface, R
     {
         $this->userContext = $this->userContextFromConstructor;
         $this->loggedInCustomerData = null;
+        $this->isCustomerDataResolved = false;
     }
 
     /**
@@ -113,6 +119,7 @@ class AddUserInfoToContext implements UserContextParametersProcessorInterface, R
     public function execute(ContextParametersInterface $contextParameters): ContextParametersInterface
     {
         $this->loggedInCustomerData = null;
+        $this->isCustomerDataResolved = true;
         $currentUserId = $this->userContext->getUserId();
         if (null !== $currentUserId) {
             $currentUserId = (int) $currentUserId;
@@ -150,7 +157,7 @@ class AddUserInfoToContext implements UserContextParametersProcessorInterface, R
      */
     public function getLoggedInCustomerData(): ?CustomerInterface
     {
-        if ($this->loggedInCustomerData !== null) {
+        if ($this->isCustomerDataResolved) {
             return $this->loggedInCustomerData;
         }
 
