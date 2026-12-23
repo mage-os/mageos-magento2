@@ -44,6 +44,11 @@ class TriggerCleaner
     private $DbTriggers = [];
 
     /**
+     * @var string
+     */
+    private $currentUser;
+
+    /**
      * @param CollectionFactory $viewCollectionFactory
      * @param ResourceConnection $resource
      * @param ViewFactory $viewFactory
@@ -74,14 +79,21 @@ class TriggerCleaner
         $viewList = $viewCollection->getViewsByStateMode(StateInterface::MODE_ENABLED);
 
         // Check triggers declaration for the enabled views and update them if any changes
+        $expectedTriggers = [];
         foreach ($viewList as $view) {
             $subscriptions = $view->getSubscriptions();
             foreach ($subscriptions as $subscriptionConfig) {
                 /* @var $subscription Subscription */
                 $subscription = $view->initSubscriptionInstance($subscriptionConfig);
                 $viewTriggers = $subscription->create(false)->getTriggers();
-                $this->processViewTriggers($viewTriggers, $subscription);
+                foreach ($viewTriggers as $viewTrigger) {
+                    $expectedTriggers[$viewTrigger->getName()] = [$viewTrigger, $subscription];
+                }
             }
+        }
+
+        foreach ($expectedTriggers as [$viewTrigger, $subscription]) {
+            $this->processViewTriggers([$viewTrigger], $subscription);
         }
 
         // Remove any remaining triggers from db that are not linked to a view
@@ -107,9 +119,6 @@ class TriggerCleaner
     private function processViewTriggers(array $viewTriggers, Subscription $subscription): void
     {
         foreach ($viewTriggers as $viewTrigger) {
-            if (isset($this->processedTriggers[$viewTrigger->getName()])) {
-                continue;
-            }
             if ($this->shouldUpdateTrigger($viewTrigger)) {
                 $subscription->saveTrigger($viewTrigger);
             }
@@ -129,14 +138,21 @@ class TriggerCleaner
             return true;
         }
 
-        $expectedStatement = $this->normalizeTriggerStatement(
-            implode(PHP_EOL, $viewTrigger->getStatements())
-        );
-        $dbStatement = $this->normalizeTriggerStatement(
-            $this->DbTriggers[$viewTrigger->getName()]['ACTION_STATEMENT']
-        );
+        $expectedStatement = trim(implode(PHP_EOL, $viewTrigger->getStatements()));
+        $dbStatement = trim($this->DbTriggers[$viewTrigger->getName()]['ACTION_STATEMENT']);
 
-        return $expectedStatement !== $dbStatement;
+        // The adapter adds one outer block, including around compound subscription statements.
+        $endLength = str_ends_with($dbStatement, 'END;') ? 4 : 3;
+        if (str_starts_with($dbStatement, 'BEGIN')
+            && ctype_space(substr($dbStatement, 5, 1))
+            && substr($dbStatement, -$endLength, 3) === 'END'
+            && ctype_space(substr($dbStatement, -$endLength - 1, 1))
+        ) {
+            $dbStatement = trim(substr($dbStatement, 5, -$endLength));
+        }
+
+        return $expectedStatement !== $dbStatement
+            || ($this->DbTriggers[$viewTrigger->getName()]['DEFINER'] ?? '') !== $this->currentUser;
     }
 
     /**
@@ -151,10 +167,11 @@ class TriggerCleaner
         $sql = $connection->select()
             ->from(
                 ['information_schema.TRIGGERS'],
-                ['TRIGGER_NAME', 'ACTION_STATEMENT', 'EVENT_OBJECT_TABLE']
+                ['TRIGGER_NAME', 'ACTION_STATEMENT', 'EVENT_OBJECT_TABLE', 'DEFINER']
             )
             ->where('TRIGGER_SCHEMA = ?', $dbName);
         $this->DbTriggers = $connection->fetchAssoc($sql);
+        $this->currentUser = (string)$connection->fetchOne('SELECT CURRENT_USER()');
     }
 
     /**
@@ -182,32 +199,5 @@ class TriggerCleaner
         $view->getState()->setMode(StateInterface::MODE_ENABLED);
 
         return $view;
-    }
-
-    /**
-     * Normalize trigger statements so equivalent SQL can be compared reliably.
-     *
-     * @param string $statement
-     * @return string
-     */
-    private function normalizeTriggerStatement(string $statement): string
-    {
-        $statement = trim($statement);
-
-        if (preg_match('/^BEGIN\s+(.*)\s+END;?$/is', $statement, $matches)) {
-            $statement = $matches[1];
-        }
-
-        $pattern = <<<'REGEX'
-/(?:'(?:''|\\.|[^'\\])*'|"(?:""|\\.|[^"\\])*"|`(?:``|[^`])*`)|\s*;\s*|\s+/s
-REGEX;
-
-        return trim((string)preg_replace_callback($pattern, static function (array $match): string {
-            if (in_array($match[0][0], ["'", '"', '`'], true)) {
-                return $match[0];
-            }
-
-            return str_contains($match[0], ';') ? ';' : ' ';
-        }, $statement));
     }
 }

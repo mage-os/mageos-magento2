@@ -9,6 +9,7 @@ namespace Magento\Indexer\Setup;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Encryption\Encryptor;
 use Magento\Framework\Mview\TriggerCleaner;
+use Magento\Framework\Mview\View\StateInterface as ViewStateInterface;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Indexer\StateInterface;
 use Magento\Framework\Json\EncoderInterface;
@@ -144,13 +145,16 @@ class Recurring implements InstallSchemaInterface
             if ($indexer->isScheduled()) {
                 // Migrate existing changelog tables (version_id int→bigint, charset→utf8mb4)
                 // without unsubscribing/subscribing, which would unconditionally rebuild triggers.
-                $indexer->getView()->getChangelog()->create();
+                $view = $indexer->getView();
+                $view->getChangelog()->create();
+                $viewState = $view->getState();
+                if ($viewState->getStatus() !== ViewStateInterface::STATUS_IDLE) {
+                    $viewState->setStatus(ViewStateInterface::STATUS_IDLE);
+                    $viewState->save();
+                }
             }
         }
 
-        // Use TriggerCleaner to only recreate triggers whose statements actually changed,
-        // instead of unconditionally dropping and recreating all triggers for every indexer.
-        // This avoids acquiring exclusive table locks when no trigger changes are needed.
         $this->triggerCleaner->removeTriggers();
     }
 }
