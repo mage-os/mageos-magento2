@@ -193,6 +193,13 @@ class Merge implements \Magento\Framework\View\Layout\ProcessorInterface
     private bool $hasCustomUpdates = false;
 
     /**
+     * Handles declared in layout files, as array keys
+     *
+     * @var array|null
+     */
+    private ?array $fileHandles = null;
+
+    /**
      * Init merge model
      *
      * @param \Magento\Framework\View\DesignInterface $design
@@ -1039,7 +1046,22 @@ class Merge implements \Magento\Framework\View\Layout\ProcessorInterface
      */
     private function isHandleDeclaredInFiles(string $handle): bool
     {
-        return (bool)$this->getFileLayoutUpdatesXml()->xpath("*[self::handle or self::layout][@id='{$handle}']");
+        if ($this->fileHandles === null) {
+            // Kept apart from the layout XML of the files, which is too large to load and parse on every page
+            $cacheId = $this->generateCacheId($this->cacheSuffix) . '_file_handles';
+            $result = $this->_loadCache($cacheId);
+            if ($result) {
+                $this->fileHandles = $this->serializer->unserialize($result);
+            } else {
+                $this->fileHandles = [];
+                foreach ($this->getFileLayoutUpdatesXml()->xpath('*[self::handle or self::layout]/@id') as $id) {
+                    $this->fileHandles[(string)$id] = true;
+                }
+                $this->_saveCache($this->serializer->serialize($this->fileHandles), $cacheId);
+            }
+        }
+
+        return isset($this->fileHandles[$handle]);
     }
 
     /**
