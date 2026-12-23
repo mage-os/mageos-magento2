@@ -186,6 +186,13 @@ class Merge implements \Magento\Framework\View\Layout\ProcessorInterface
     private EntitySpecificHandlesList $entitySpecificHandlesList;
 
     /**
+     * Whether layout XML was added with addUpdate() before the handles were loaded
+     *
+     * @var bool
+     */
+    private bool $hasCustomUpdates = false;
+
+    /**
      * Init merge model
      *
      * @param \Magento\Framework\View\DesignInterface $design
@@ -487,6 +494,8 @@ class Merge implements \Magento\Framework\View\Layout\ProcessorInterface
         }
 
         $this->addHandle($handles);
+        // These updates are saved in the merged layout cache; only the entity handles tell them apart in its key
+        $this->hasCustomUpdates = $this->hasCustomUpdates || $this->updates;
 
         $cacheId = $this->getCacheId() . '_' . self::PAGE_LAYOUT_CACHE_SUFFIX;
         $result = $this->_loadCache($cacheId);
@@ -1005,19 +1014,32 @@ class Merge implements \Magento\Framework\View\Layout\ProcessorInterface
         $layoutCacheKeys = $this->layoutCacheKey->getCacheKeys();
         $handles = $this->getHandles();
         $entitySpecificHandles = $this->entitySpecificHandlesList->getHandles();
-        if (!empty($entitySpecificHandles)) {
+        if (!empty($entitySpecificHandles) && !$this->hasCustomUpdates) {
             $entitySpecificHandles = array_flip($entitySpecificHandles);
             $handles = array_values(
                 array_filter(
                     $handles,
                     function (string $handle) use ($entitySpecificHandles): bool {
-                        return !isset($entitySpecificHandles[$handle]) || (bool)$this->getDbUpdateString($handle);
+                        return !isset($entitySpecificHandles[$handle])
+                            || $this->isHandleDeclaredInFiles($handle)
+                            || (bool)$this->getDbUpdateString($handle);
                     }
                 )
             );
         }
         // phpcs:ignore Magento2.Security.InsecureFunction
         return $this->generateCacheId(md5(implode('|', array_merge($handles, $layoutCacheKeys))));
+    }
+
+    /**
+     * Check whether layout files (e.g. catalog_product_view_id_1.xml in a theme) declare updates for the handle
+     *
+     * @param string $handle
+     * @return bool
+     */
+    private function isHandleDeclaredInFiles(string $handle): bool
+    {
+        return (bool)$this->getFileLayoutUpdatesXml()->xpath("*[self::handle or self::layout][@id='{$handle}']");
     }
 
     /**
