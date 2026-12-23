@@ -79,8 +79,12 @@ class ClearCustomerSessionAfterRequest
         }
 
         $loggedInCustomerData = $this->addUserInfoToContext->getLoggedInCustomerData();
-        $this->customerSession->setCustomerId($loggedInCustomerData ? $loggedInCustomerData->getId() : null);
-        $this->customerSession->setCustomerGroupId($loggedInCustomerData ? $loggedInCustomerData->getGroupId() : null);
+        if ($loggedInCustomerData === null) {
+            return $response;
+        }
+
+        $this->customerSession->setCustomerId($loggedInCustomerData->getId());
+        $this->customerSession->setCustomerGroupId($loggedInCustomerData->getGroupId());
 
         return $response;
     }
