@@ -10,8 +10,11 @@ use Magento\Config\Console\Command\ConfigSetCommand;
 use Magento\Config\Model\Config\Factory as ConfigFactory;
 use Magento\Framework\App\Config\ConfigPathResolver;
 use Magento\Framework\App\DeploymentConfig;
+use Magento\Framework\App\DeploymentConfig\Reader;
 use Magento\Framework\App\ObjectManager;
+use Magento\Framework\Config\File\ConfigFilePool;
 use Magento\Framework\Exception\CouldNotSaveException;
+use Magento\Framework\Stdlib\ArrayManager;
 use Magento\Config\Model\PreparedValueFactory;
 
 /**
@@ -52,22 +55,42 @@ class DefaultProcessor implements ConfigSetProcessorInterface
     private $configFactory;
 
     /**
+     * Reads a single deployment configuration file.
+     *
+     * @var Reader
+     */
+    private $reader;
+
+    /**
+     * An array manager for different manipulations with arrays.
+     *
+     * @var ArrayManager
+     */
+    private $arrayManager;
+
+    /**
      * @param PreparedValueFactory $preparedValueFactory The factory for prepared value
      * @param DeploymentConfig $deploymentConfig The deployment configuration reader
      * @param ConfigPathResolver $configPathResolver The resolver for configuration paths according to source type
      * @param ConfigFactory|null $configFactory
+     * @param Reader|null $reader
+     * @param ArrayManager|null $arrayManager
      */
     public function __construct(
         PreparedValueFactory $preparedValueFactory,
         DeploymentConfig $deploymentConfig,
         ConfigPathResolver $configPathResolver,
-        ?ConfigFactory $configFactory = null
+        ?ConfigFactory $configFactory = null,
+        ?Reader $reader = null,
+        ?ArrayManager $arrayManager = null
     ) {
         $this->preparedValueFactory = $preparedValueFactory;
         $this->deploymentConfig = $deploymentConfig;
         $this->configPathResolver = $configPathResolver;
 
         $this->configFactory = $configFactory ?? ObjectManager::getInstance()->get(ConfigFactory::class);
+        $this->reader = $reader ?? ObjectManager::getInstance()->get(Reader::class);
+        $this->arrayManager = $arrayManager ?? ObjectManager::getInstance()->get(ArrayManager::class);
     }
 
     /**
@@ -84,7 +107,7 @@ class DefaultProcessor implements ConfigSetProcessorInterface
             throw new CouldNotSaveException(
                 __(
                     'The value you set has already been locked. To change the value, use the --%1 option.',
-                    ConfigSetCommand::OPTION_LOCK_ENV
+                    $this->getLockOption($path, $scope, $scopeCode)
                 )
             );
         }
@@ -114,5 +137,23 @@ class DefaultProcessor implements ConfigSetProcessorInterface
         $scopePath = $this->configPathResolver->resolve($path, $scope, $scopeCode, System::CONFIG_TYPE);
 
         return $this->deploymentConfig->get($scopePath) !== null;
+    }
+
+    /**
+     * Returns the lock option for the file that holds the locked value.
+     *
+     * @param string $path The path to configuration
+     * @param string $scope The scope of configuration
+     * @param string $scopeCode The scope code of configuration
+     * @return string
+     */
+    private function getLockOption($path, $scope, $scopeCode): string
+    {
+        $scopePath = $this->configPathResolver->resolve($path, $scope, $scopeCode, System::CONFIG_TYPE);
+        $envConfig = $this->reader->load(ConfigFilePool::APP_ENV);
+
+        return $this->arrayManager->get($scopePath, $envConfig) !== null
+            ? ConfigSetCommand::OPTION_LOCK_ENV
+            : ConfigSetCommand::OPTION_LOCK_CONFIG;
     }
 }

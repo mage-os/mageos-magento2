@@ -16,7 +16,10 @@ use Magento\Framework\App\Config\ConfigPathResolver;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Config\Value;
 use Magento\Framework\App\DeploymentConfig;
+use Magento\Framework\App\DeploymentConfig\Reader;
+use Magento\Framework\Config\File\ConfigFilePool;
 use Magento\Framework\Model\ResourceModel\Db\AbstractDb;
+use Magento\Framework\Stdlib\ArrayManager;
 use Magento\Store\Model\ScopeInterface;
 use PHPUnit\Framework\MockObject\MockObject as Mock;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -66,6 +69,11 @@ class DefaultProcessorTest extends TestCase
     private $configFactory;
 
     /**
+     * @var Reader|Mock
+     */
+    private Reader $readerMock;
+
+    /**
      * @inheritdoc
      */
     protected function setUp(): void
@@ -76,12 +84,15 @@ class DefaultProcessorTest extends TestCase
         $this->valueMock = $this->createPartialMock(Value::class, ['getResource']);
         $this->preparedValueFactoryMock = $this->createMock(PreparedValueFactory::class);
         $this->configFactory = $this->createMock(ConfigFactory::class);
+        $this->readerMock = $this->createMock(Reader::class);
 
         $this->model = new DefaultProcessor(
             $this->preparedValueFactoryMock,
             $this->deploymentConfigMock,
             $this->configPathResolverMock,
-            $this->configFactory
+            $this->configFactory,
+            $this->readerMock,
+            new ArrayManager()
         );
     }
 
@@ -109,6 +120,8 @@ class DefaultProcessorTest extends TestCase
         $config->expects($this->once())
             ->method('save')
             ->willReturnSelf();
+        $this->readerMock->expects($this->never())
+            ->method('load');
 
         $this->model->process($path, $value, $scope, $scopeCode);
     }
@@ -144,15 +157,17 @@ class DefaultProcessorTest extends TestCase
     }
 
     /**
+     * @param array $envConfig
+     * @param string $expectedMessage
+     * @return void
      * @codingStandardsIgnoreStart
      * @codingStandardsIgnoreEnd
      */
-    public function testProcessLockedValue()
+    #[DataProvider('processLockedValueDataProvider')]
+    public function testProcessLockedValue(array $envConfig, string $expectedMessage)
     {
         $this->expectException('Magento\Framework\Exception\LocalizedException');
-        $this->expectExceptionMessage(
-            'The value you set has already been locked. To change the value, use the --lock-env option.'
-        );
+        $this->expectExceptionMessage($expectedMessage);
         $path = 'test/test/test';
         $value = 'value';
 
@@ -162,13 +177,34 @@ class DefaultProcessorTest extends TestCase
                 ['db', null, 'exists'],
                 ['system/default/test/test/test', null, 5],
             ]);
-        $this->configPathResolverMock->expects($this->once())
+        $this->configPathResolverMock->expects($this->exactly(2))
             ->method('resolve')
             ->willReturn('system/default/test/test/test');
+        $this->readerMock->expects($this->once())
+            ->method('load')
+            ->with(ConfigFilePool::APP_ENV)
+            ->willReturn($envConfig);
 
         $this->configFactory->expects($this->never())
             ->method('create');
 
         $this->model->process($path, $value, ScopeConfigInterface::SCOPE_TYPE_DEFAULT, null);
+    }
+
+    /**
+     * @return array
+     */
+    public static function processLockedValueDataProvider()
+    {
+        return [
+            'env' => [
+                ['system' => ['default' => ['test' => ['test' => ['test' => 5]]]]],
+                'The value you set has already been locked. To change the value, use the --lock-env option.',
+            ],
+            'config' => [
+                [],
+                'The value you set has already been locked. To change the value, use the --lock-config option.',
+            ],
+        ];
     }
 }
