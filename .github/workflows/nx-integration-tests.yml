@@ -5,12 +5,12 @@ on:
     branches: ["**"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   call-workflow:
     name: Calling Nx integration tests
-    uses: mage-os/github-actions/.github/workflows/nx-integration-tests.yml@main
+    uses: mage-os/infrastructure/.github/workflows/nx-integration-tests.yml@main
     secrets: inherit
     with:
       repository: ${{ github.repository }}
