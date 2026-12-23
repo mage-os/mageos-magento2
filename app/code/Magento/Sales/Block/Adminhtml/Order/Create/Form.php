@@ -99,7 +99,7 @@ class Form extends \Magento\Sales\Block\Adminhtml\Order\Create\AbstractCreate
      */
     public function getLoadBlockUrl()
     {
-        return $this->getUrl('sales/*/loadBlock');
+        return $this->getUrl('sales/*/loadBlock', ['order_form_token' => $this->_getSession()->getFormToken()]);
     }
 
     /**
@@ -109,7 +109,7 @@ class Form extends \Magento\Sales\Block\Adminhtml\Order\Create\AbstractCreate
      */
     public function getSaveUrl()
     {
-        return $this->getUrl('sales/*/save');
+        return $this->getUrl('sales/*/save', ['order_form_token' => $this->_getSession()->getFormToken()]);
     }
 
     /**

@@ -39,7 +39,12 @@ $sideBarPermissionCheck = $block->getData('sideBarPermissionCheck');
     </div>
 </div>
 <?php endif; ?>
-<?php $scriptString = <<<script
+<?php
+$addConfiguredUrl = $block->getUrl(
+    'sales/order_create/addConfigured',
+    ['order_form_token' => $block->getCreateOrderModel()->getSession()->getFormToken()]
+);
+$scriptString = <<<script
 require([
     "prototype",
     "Magento_Catalog/catalog/product/composite/configure"
@@ -48,11 +53,11 @@ require([
     function addSidebarCompositeListType() {
         productConfigure.addListType('sidebar', {
             urlFetch: '{$block->escapeJs($block->getUrl('sales/order_create/configureProductToAdd'))}',
-            urlConfirm: '{$block->escapeJs($block->getUrl('sales/order_create/addConfigured'))}'
+            urlConfirm: '{$block->escapeJs($addConfiguredUrl)}'
         });
         productConfigure.addListType('sidebar_wishlist', {
             urlFetch: '{$block->escapeJs($block->getUrl('customer/wishlist_product_composite_wishlist/configure'))}',
-            urlConfirm: '{$block->escapeJs($block->getUrl('sales/order_create/addConfigured'))}'
+            urlConfirm: '{$block->escapeJs($addConfiguredUrl)}'
         });
     }
 

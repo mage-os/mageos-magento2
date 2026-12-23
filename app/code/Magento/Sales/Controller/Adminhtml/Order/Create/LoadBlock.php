@@ -89,7 +89,16 @@ class LoadBlock extends CreateAction implements HttpPostActionInterface, HttpGet
         if ($request->getParam('store_id') !== 'false') {
             $this->storeManager->setCurrentStore($request->getParam('store_id'));
         }
+        $isFormReplaced = $this->isFormReplaced();
         try {
+            if ($isFormReplaced) {
+                throw new LocalizedException(
+                    __(
+                        'Your change was not saved because another order form was opened in a different tab. '
+                        . 'To place this order, start a new one from the Orders page.'
+                    )
+                );
+            }
             $this->_initSession()->_processData();
         } catch (\Magento\Framework\Exception\LocalizedException $e) {
             $this->_reloadQuote();
@@ -100,7 +109,8 @@ class LoadBlock extends CreateAction implements HttpPostActionInterface, HttpGet
         }
 
         $asJson = $request->getParam('json');
-        $block = $request->getParam('block');
+        // The other blocks would show the order of the form that is open in the other tab
+        $block = $isFormReplaced ? 'message' : $request->getParam('block');
 
         if ($block && !$this->regexValidator->validateParamRegex($block)) {
             throw new LocalizedException(
