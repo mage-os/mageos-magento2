@@ -190,4 +190,9 @@
             <argument name="httpClient" xsi:type="object">Magento\Framework\HTTP\Client\Curl</argument>
         </arguments>
     </type>
+    <type name="Magento\Backend\Block\System\Store\Edit\Form\Group">
+        <arguments>
+            <argument name="category" xsi:type="object">Magento\Backend\Model\Config\Source\StoreRootCategory</argument>
+        </arguments>
+    </type>
 </config>

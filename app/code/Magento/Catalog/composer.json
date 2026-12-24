@@ -51,7 +51,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\Catalog\\": ""
+            "Magento\\Catalog\\": "",
+            "Magento\\Backend\\": "BackwardCompatibility/Backend/"
         }
     }
 }

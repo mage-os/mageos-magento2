@@ -1416,4 +1416,11 @@
             </argument>
         </arguments>
     </type>
+    <type name="Magento\Backend\Model\Config\Source\StoreRootCategory">
+        <arguments>
+            <argument name="sources" xsi:type="array">
+                <item name="catalog" xsi:type="object">Magento\Catalog\Model\Config\Source\Category</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

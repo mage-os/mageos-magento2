@@ -14,7 +14,7 @@ $permissions = $block->getData('permissions');
         <h2>
             <span><?= $block->escapeHtml(__('Additional Cache Management')); ?></span>
         </h2>
-        <?php if ($permissions->hasAccessToFlushCatalogImages()): ?>
+        <?php if ($block->getData('has_catalog_images_cache') && $permissions->hasAccessToFlushCatalogImages()): ?>
             <p>
                 <button id="flushCatalogImages" type="button">
                     <?= $block->escapeHtml(__('Flush Catalog Images Cache')); ?>
