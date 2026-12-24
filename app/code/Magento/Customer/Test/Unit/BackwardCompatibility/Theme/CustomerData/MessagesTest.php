@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Theme\Test\Unit\CustomerData;
+namespace Magento\Customer\Test\Unit\BackwardCompatibility\Theme\CustomerData;
 
 use Magento\Framework\Message\Collection;
 use Magento\Framework\Message\ManagerInterface;

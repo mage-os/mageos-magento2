@@ -5,8 +5,6 @@
  */
 namespace Magento\Theme\Block\Html;
 
-use Magento\Customer\Model\Context;
-
 /**
  * Html page footer block
  *
@@ -21,6 +19,13 @@ class Footer extends \Magento\Framework\View\Element\Template implements \Magent
      * @see \Magento\Cms\Model\Block::CACHE_TAG
      */
     private const CMS_BLOCK_CACHE_TAG = 'cms_b';
+
+    /**
+     * Context value for the login state in Magento_Customer, which this module doesn't require
+     *
+     * @see \Magento\Customer\Model\Context::CONTEXT_AUTH
+     */
+    private const CONTEXT_CUSTOMER_LOGGED_IN = 'customer_logged_in';
 
     /**
      * Copyright information
@@ -81,7 +86,7 @@ class Footer extends \Magento\Framework\View\Element\Template implements \Magent
             $this->_storeManager->getStore()->getId(),
             (int)$this->_storeManager->getStore()->isCurrentlySecure(),
             $this->_design->getDesignTheme()->getId(),
-            $this->httpContext->getValue(Context::CONTEXT_AUTH),
+            $this->httpContext->getValue(self::CONTEXT_CUSTOMER_LOGGED_IN),
             $this->getTemplateFile(),
             'template' => $this->getTemplate()
         ];

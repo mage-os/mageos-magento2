@@ -61,39 +61,5 @@
             "WIDGET_INSTANCE_PAGE_LYT_LYT_UPDATE_ID_LYT_UPDATE_LYT_UPDATE_ID": true,
             "WIDGET_INSTANCE_PAGE_LAYOUT_LAYOUT_UPDATE_ID_PAGE_ID": true
         }
-    },
-    "layout_update": {
-        "column": {
-            "layout_update_id": true,
-            "handle": true,
-            "xml": true,
-            "sort_order": true,
-            "updated_at": true
-        },
-        "index": {
-            "LAYOUT_UPDATE_HANDLE": true
-        },
-        "constraint": {
-            "PRIMARY": true
-        }
-    },
-    "layout_link": {
-        "column": {
-            "layout_link_id": true,
-            "store_id": true,
-            "theme_id": true,
-            "layout_update_id": true,
-            "is_temporary": true
-        },
-        "index": {
-            "LAYOUT_LINK_LAYOUT_UPDATE_ID": true,
-            "LAYOUT_LINK_STORE_ID_THEME_ID_LAYOUT_UPDATE_ID_IS_TEMPORARY": true
-        },
-        "constraint": {
-            "PRIMARY": true,
-            "LAYOUT_LINK_LAYOUT_UPDATE_ID_LAYOUT_UPDATE_LAYOUT_UPDATE_ID": true,
-            "LAYOUT_LINK_STORE_ID_STORE_STORE_ID": true,
-            "LAYOUT_LINK_THEME_ID_THEME_THEME_ID": true
-        }
     }
 }
