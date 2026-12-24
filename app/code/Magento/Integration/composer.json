@@ -9,7 +9,6 @@
         "magento/framework": "*",
         "magento/module-authorization": "*",
         "magento/module-backend": "*",
-        "magento/module-customer": "*",
         "magento/module-security": "*",
         "magento/module-store": "*",
         "magento/module-user": "*",
