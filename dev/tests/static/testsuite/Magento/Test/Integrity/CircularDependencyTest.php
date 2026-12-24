@@ -59,6 +59,32 @@ class CircularDependencyTest extends TestCase
     }
 
     /**
+     * Fails for known dependencies that are gone, because they could come back unnoticed
+     */
+    public function testKnownDependenciesAreStillRequired(): void
+    {
+        $requiredModules = $this->getRequiredModules();
+        if (!$requiredModules) {
+            $this->markTestSkipped('The core modules are not in app/code.');
+        }
+
+        $errors = [];
+        $knownDependencies = include __DIR__ . '/_files/circular_dependency_test/known_dependencies.php';
+        foreach ($knownDependencies as $module => $dependencies) {
+            foreach (array_diff($dependencies, $requiredModules[$module] ?? []) as $dependency) {
+                $errors[] = sprintf('%s -> %s', $module, $dependency);
+            }
+        }
+
+        $this->assertEmpty(
+            $errors,
+            "These modules no longer require each other. Remove the entries from\n"
+            . "_files/circular_dependency_test/known_dependencies.php, so they can't come back:\n"
+            . implode("\n", $errors)
+        );
+    }
+
+    /**
      * Read which core modules each core module requires
      *
      * @return array<string, string[]> Package names, keyed by the package name of the requiring module

@@ -1428,6 +1428,11 @@ class Files
             }
             $classParts = explode('/', $path, 3);
             if (count($classParts) >= 3) {
+                // Check if the module owns the class under the name of another module
+                $movedPath = $dir . '/BackwardCompatibility/' . $classParts[1] . '/' . $classParts[2];
+                if ($this->classFileExistsCheckContent($movedPath, $namespace, $className)) {
+                    return true;
+                }
                 // Check if it's PSR-4 class with trimmed vendor and package name parts
                 $trimmedFullPath = $dir . '/' . $classParts[2];
                 if ($this->classFileExistsCheckContent($trimmedFullPath, $namespace, $className)) {

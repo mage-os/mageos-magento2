@@ -20,6 +20,7 @@ use Magento\TestFramework\Dependency\AnalyticsConfigRule;
 use Magento\TestFramework\Dependency\DbRule;
 use Magento\TestFramework\Dependency\DiRule;
 use Magento\TestFramework\Dependency\LayoutRule;
+use Magento\TestFramework\Dependency\MovedClasses;
 use Magento\TestFramework\Dependency\PhpRule;
 use Magento\TestFramework\Dependency\ReportsConfigRule;
 use Magento\TestFramework\Dependency\Route\RouteMapper;
@@ -183,6 +184,11 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
     private static $componentRegistrar = null;
 
     /**
+     * @var MovedClasses
+     */
+    private static $movedClasses = null;
+
+    /**
      * @var array
      */
     private $externalDependencyBlacklist;
@@ -219,6 +225,7 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
         }
 
         self::$routeMapper = new RouteMapper();
+        self::$movedClasses = new MovedClasses();
         self::$_namespaces = implode('|', Files::init()->getNamespaces());
 
         self::_prepareListConfigXml();
@@ -477,7 +484,7 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
             default:
                 $contents = file_get_contents($file);
         }
-        return $contents;
+        return self::$movedClasses->useOwnerNames($contents, $file);
     }
 
     /**
