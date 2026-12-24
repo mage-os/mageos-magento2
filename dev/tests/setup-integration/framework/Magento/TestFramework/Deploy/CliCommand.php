@@ -82,16 +82,20 @@ class CliCommand
      * Execute upgrade magento command.
      *
      * @param array $installParams
+     * @param string[] $flags Names of options that take no value
      * @return string
      * @throws LocalizedException
      */
-    public function upgrade($installParams = [])
+    public function upgrade($installParams = [], array $flags = [])
     {
         $initParams = $this->parametersHolder->getInitParams();
         $upgradeCommand = $this->getCliScriptCommandWithDI() . 'setup:upgrade -vvv -n --magento-init-params="'
             . $initParams['magento-init-params'] . '"';
         $installParams = $this->toCliArguments($installParams);
         $upgradeCommand .= ' ' . implode(" ", array_keys($installParams));
+        foreach ($flags as $flag) {
+            $upgradeCommand .= ' --' . $flag;
+        }
 
         return $this->shell->execute($upgradeCommand, array_values($installParams));
     }
@@ -263,6 +267,8 @@ class CliCommand
      */
     private function getCliScriptCommandWithDI(): string
     {
+        // The directories of the test instance, or the command starts with the configuration in app/etc
+        parse_str($this->parametersHolder->getInitParams()['magento-init-params'], $params);
         $params['MAGE_DIRS']['base']['path'] = BP;
         $params['INTEGRATION_TESTS_CLI_AUTOLOADER'] = TESTS_BASE_DIR . '/framework/autoload.php';
         $params['TESTS_BASE_DIR'] = TESTS_BASE_DIR;
