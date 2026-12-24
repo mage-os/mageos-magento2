@@ -7,6 +7,7 @@ namespace MageOS\Installer\Test\Unit\MageOS\Installer\Model\Command;
 use MageOS\Installer\Model\Command\ProcessResult;
 use MageOS\Installer\Model\Command\ProcessRunner;
 use MageOS\Installer\Model\Command\ThemeConfigurer;
+use MageOS\Installer\Model\Theme\ThemeRegistry;
 use MageOS\Installer\Model\VO\ThemeConfiguration;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -27,7 +28,7 @@ class ThemeConfigurerTest extends TestCase
     {
         parent::setUp();
         $this->processRunnerMock = $this->createMock(ProcessRunner::class);
-        $this->configurer = new ThemeConfigurer($this->processRunnerMock);
+        $this->configurer = new ThemeConfigurer($this->processRunnerMock, new ThemeRegistry());
         $this->output = new BufferedOutput();
     }
 

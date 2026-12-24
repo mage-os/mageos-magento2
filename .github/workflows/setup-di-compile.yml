@@ -13,3 +13,12 @@ jobs:
     steps:
       - name: Run setup:di:compile
         uses: mage-os/github-actions/setup-di-compile@v2.0.0
+
+      # The compiler also succeeds when it writes configuration that PHP can't load
+      - name: Load the compiled configuration
+        run: |
+          if [ ! -d generated/metadata ]; then
+            echo "Nothing was compiled."
+            exit 0
+          fi
+          php -r 'require "vendor/autoload.php"; foreach (glob("generated/metadata/*.php") as $file) { echo "$file\n"; include $file; }'
