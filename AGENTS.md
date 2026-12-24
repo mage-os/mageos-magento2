@@ -39,6 +39,7 @@ cd dev/tests/static && ../../../vendor/bin/phpunit -c phpunit.xml.dist --no-exte
 - **PHP 8.3 must work** (CI tests 8.4 only). No property hooks, asymmetric visibility, or `new Foo()->bar()`; guard newer APIs with `PHP_VERSION_ID`.
 - **Constructors must be side-effect free.** On PHP 8.4 compiled DI returns lazy ghosts, so constructors run on first use, not at injection. Tests build eagerly and won't catch this. A class that must construct eagerly gets `#[\Magento\Framework\ObjectManager\Attribute\NonLazy]`.
 - **New files:** `declare(strict_types=1);` and header `Copyright © Mage-OS. All rights reserved.` / `See COPYING.txt for license details.` Keep Adobe headers on upstream files.
+- **Moving a class to another module:** keep its name. Put it in `BackwardCompatibility/<old module>/` of the new owner and declare `Magento\\<old module>\\` for that directory in the module's and the root `composer.json`. Controllers there keep their URL.
 - **New module/theme/language pack:** add to `replace` in root `composer.json`, then `composer update --lock`. Component `composer.json` has no `version`. New third-party dependencies need agreement in an issue first.
 - **`db_schema.xml` changes:** regenerate the whitelist with `bin/magento setup:db-declaration:generate-whitelist --module-name=Magento_<Module>`.
 

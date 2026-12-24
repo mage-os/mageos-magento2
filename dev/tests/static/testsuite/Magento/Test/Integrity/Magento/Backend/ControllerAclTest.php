@@ -232,11 +232,10 @@ class ControllerAclTest extends \PHPUnit\Framework\TestCase
      */
     private function getControllerPath($relativeFilePath)
     {
-        if (preg_match('~(Magento\/[^\/]+\/Controller\/Adminhtml\/.*)\.php~', $relativeFilePath, $matches)) {
-            if (count($matches) === 2) {
-                $partPath = $matches[1];
-                return $partPath;
-            }
+        // Controllers in BackwardCompatibility/<module>/ keep the name of that module
+        $pattern = '~Magento\/(?:[^\/]+\/BackwardCompatibility\/)?([^\/]+\/Controller\/Adminhtml\/.*)\.php~';
+        if (preg_match($pattern, $relativeFilePath, $matches)) {
+            return 'Magento/' . $matches[1];
         }
         return '';
     }

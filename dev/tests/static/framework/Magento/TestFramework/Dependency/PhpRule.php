@@ -98,6 +98,11 @@ class PhpRule implements RuleInterface
     private $serviceMethods;
 
     /**
+     * @var MovedClasses
+     */
+    private $movedClasses;
+
+    /**
      * @param array $mapRouters
      * @param array $mapLayoutBlocks
      * @param ConfigReader $configReader
@@ -105,6 +110,7 @@ class PhpRule implements RuleInterface
      * @param array $whitelists
      * @param ClassScanner|null $classScanner
      * @param RouteMapper|null $routeMapper
+     * @param MovedClasses|null $movedClasses
      */
     public function __construct(
         array $mapRouters,
@@ -113,7 +119,8 @@ class PhpRule implements RuleInterface
         array $pluginMap = [],
         array $whitelists = [],
         ?ClassScanner $classScanner = null,
-        ?RouteMapper $routeMapper = null
+        ?RouteMapper $routeMapper = null,
+        ?MovedClasses $movedClasses = null
     ) {
         $this->_mapRouters = $mapRouters;
         $this->_mapLayoutBlocks = $mapLayoutBlocks;
@@ -122,6 +129,7 @@ class PhpRule implements RuleInterface
         $this->whitelists = $whitelists;
         $this->classScanner = $classScanner ?? new ClassScanner();
         $this->routeMapper = $routeMapper ?? new RouteMapper();
+        $this->movedClasses = $movedClasses ?? new MovedClasses();
     }
 
     /**
@@ -260,7 +268,7 @@ class PhpRule implements RuleInterface
                 foreach ($typeNodes as $type) {
                     /** @var \DOMElement $plugin */
                     foreach ($type->getElementsByTagName('plugin') as $plugin) {
-                        $subject = $type->getAttribute('name');
+                        $subject = $this->movedClasses->getOwnerName($type->getAttribute('name'));
                         $pluginType = $plugin->getAttribute('type');
                         $this->pluginMap[$pluginType] = $subject;
                     }

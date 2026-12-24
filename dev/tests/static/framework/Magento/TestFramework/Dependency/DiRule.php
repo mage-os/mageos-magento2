@@ -27,11 +27,18 @@ class DiRule implements RuleInterface
     private $pattern;
 
     /**
-     * @param VirtualTypeMapper $mapper
+     * @var MovedClasses
      */
-    public function __construct(VirtualTypeMapper $mapper)
+    private $movedClasses;
+
+    /**
+     * @param VirtualTypeMapper $mapper
+     * @param MovedClasses|null $movedClasses
+     */
+    public function __construct(VirtualTypeMapper $mapper, ?MovedClasses $movedClasses = null)
     {
         $this->mapper = $mapper;
+        $this->movedClasses = $movedClasses ?? new MovedClasses();
     }
 
     /**
@@ -86,7 +93,7 @@ class DiRule implements RuleInterface
         $scope = $this->mapper->getScopeFromFile($file);
         foreach ($this->fetchPossibleDependencies($contents) as $type => $deps) {
             foreach ($deps as $dep) {
-                $dep = $this->mapper->getType($dep, $scope);
+                $dep = $this->movedClasses->getOwnerName((string)$this->mapper->getType($dep, $scope));
                 if (preg_match($this->getPattern(), $dep, $matches)) {
                     $referenceModule = str_replace('_', '\\', $matches['module']);
                     if ($currentModule === $referenceModule) {
