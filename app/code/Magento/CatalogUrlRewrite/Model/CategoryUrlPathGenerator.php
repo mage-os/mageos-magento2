@@ -8,11 +8,12 @@ namespace Magento\CatalogUrlRewrite\Model;
 use Magento\Catalog\Api\CategoryRepositoryInterface;
 use Magento\Catalog\Api\Data\CategoryInterface;
 use Magento\Catalog\Model\Category;
+use Magento\UrlRewrite\Model\EntityUrlPathGeneratorInterface;
 
 /**
  * Class for generation category url_path
  */
-class CategoryUrlPathGenerator
+class CategoryUrlPathGenerator implements EntityUrlPathGeneratorInterface
 {
     /**
      * Minimal category level that can be considered for generate path

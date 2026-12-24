@@ -20,4 +20,9 @@
             </argument>
         </arguments>
     </type>
+    <type name="Magento\UrlRewrite\Controller\Adminhtml\Url\Rewrite\Save">
+        <arguments>
+            <argument name="cmsPageUrlPathGenerator" xsi:type="object">Magento\CmsUrlRewrite\Model\CmsPageUrlPathGenerator</argument>
+        </arguments>
+    </type>
 </config>

@@ -8,6 +8,9 @@ namespace Magento\UrlRewrite\Controller\Adminhtml\Url;
 use Magento\Backend\App\Action;
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\Product;
+use Magento\Framework\DataObject;
+use Magento\Framework\Model\AbstractModel;
+use Magento\Framework\Module\Manager as ModuleManager;
 
 /**
  * URL rewrite adminhtml controller
@@ -56,7 +59,7 @@ abstract class Rewrite extends Action
     protected function _getCategory()
     {
         if (!$this->_category) {
-            $this->_category = $this->_objectManager->create(\Magento\Catalog\Model\Category::class);
+            $this->_category = $this->createEntity(\Magento\Catalog\Model\Category::class, 'Magento_CatalogUrlRewrite');
             $categoryId = (int)$this->getRequest()->getParam('category', 0);
             $urlRewrite = $this->_getUrlRewrite();
             if (!$categoryId && $urlRewrite->getId()) {
@@ -67,7 +70,7 @@ abstract class Rewrite extends Action
                     $categoryId = $metaData['category_id'];
                 }
             }
-            if ($categoryId) {
+            if ($categoryId && $this->_category instanceof AbstractModel) {
                 $this->_category->load($categoryId);
             }
         }
@@ -82,13 +85,13 @@ abstract class Rewrite extends Action
     protected function _getProduct()
     {
         if (!$this->_product) {
-            $this->_product = $this->_objectManager->create(\Magento\Catalog\Model\Product::class);
+            $this->_product = $this->createEntity(\Magento\Catalog\Model\Product::class, 'Magento_CatalogUrlRewrite');
             $productId = (int)$this->getRequest()->getParam('product', 0);
             $urlRewrite = $this->_getUrlRewrite();
             if (!$productId && $urlRewrite->getId() && $urlRewrite->getEntityType() === self::ENTITY_TYPE_PRODUCT) {
                 $productId = $this->_getUrlRewrite()->getEntityId();
             }
-            if ($productId) {
+            if ($productId && $this->_product instanceof AbstractModel) {
                 $this->_product->load($productId);
             }
         }
@@ -103,17 +106,31 @@ abstract class Rewrite extends Action
     protected function _getCmsPage()
     {
         if (!$this->_cmsPage) {
-            $this->_cmsPage = $this->_objectManager->create(\Magento\Cms\Model\Page::class);
+            $this->_cmsPage = $this->createEntity(\Magento\Cms\Model\Page::class, 'Magento_CmsUrlRewrite');
             $cmsPageId = (int)$this->getRequest()->getParam('cms_page', 0);
             $urlRewrite = $this->_getUrlRewrite();
             if (!$cmsPageId && $urlRewrite->getId() && $urlRewrite->getEntityType() === self::ENTITY_TYPE_CMS_PAGE) {
                 $cmsPageId = $this->_getUrlRewrite()->getEntityId();
             }
-            if ($cmsPageId) {
+            if ($cmsPageId && $this->_cmsPage instanceof AbstractModel) {
                 $this->_cmsPage->load($cmsPageId);
             }
         }
         return $this->_cmsPage;
+    }
+
+    /**
+     * Create the model of an entity, or an empty object if the module for its URL rewrites is missing
+     *
+     * @param string $className
+     * @param string $moduleName
+     * @return DataObject
+     */
+    private function createEntity(string $className, string $moduleName): DataObject
+    {
+        return $this->_objectManager->get(ModuleManager::class)->isEnabled($moduleName)
+            ? $this->_objectManager->create($className)
+            : new DataObject();
     }
 
     /**

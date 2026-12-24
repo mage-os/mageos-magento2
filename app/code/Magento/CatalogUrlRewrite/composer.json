@@ -31,7 +31,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\CatalogUrlRewrite\\": ""
+            "Magento\\CatalogUrlRewrite\\": "",
+            "Magento\\UrlRewrite\\": "BackwardCompatibility/UrlRewrite/"
         }
     }
 }

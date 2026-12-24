@@ -6,12 +6,13 @@
 namespace Magento\CmsUrlRewrite\Model;
 
 use Magento\Cms\Api\Data\PageInterface;
+use Magento\UrlRewrite\Model\EntityUrlPathGeneratorInterface;
 
 /**
  * @api
  * @since 100.0.2
  */
-class CmsPageUrlPathGenerator
+class CmsPageUrlPathGenerator implements EntityUrlPathGeneratorInterface
 {
     /**
      * @var \Magento\Framework\Filter\FilterManager
