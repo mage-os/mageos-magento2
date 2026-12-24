@@ -8,6 +8,7 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
         "magento/framework-bulk": "*",
+        "magento/framework-message-queue": "*",
         "magento/module-authorization": "*",
         "magento/module-asynchronous-operations": "*",
         "magento/module-backend": "*",
