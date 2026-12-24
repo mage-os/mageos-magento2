@@ -188,5 +188,8 @@ class Resolver implements ResolverInterface, ResetAfterRequestInterface
         while (!empty($this->emulatedLocales)) {
             $this->revert();
         }
+        // Read the locale again on first use, for the store of the next request
+        $this->locale = null;
+        $this->defaultLocale = null;
     }
 }

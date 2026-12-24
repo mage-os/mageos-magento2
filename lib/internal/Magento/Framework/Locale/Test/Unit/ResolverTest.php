@@ -70,6 +70,20 @@ class ResolverTest extends TestCase
     }
 
     /**
+     * After a reset, the next request must not get the locale of the previous one.
+     */
+    public function testResetStateReadsLocaleAgain(): void
+    {
+        $scopeConfig = $this->createStub(ScopeConfigInterface::class);
+        $scopeConfig->method('getValue')->willReturnOnConsecutiveCalls('de_DE', 'fr_FR');
+        $resolver = $this->createResolver($scopeConfig);
+
+        $this->assertSame('de_DE', $resolver->getLocale());
+        $resolver->_resetState();
+        $this->assertSame('fr_FR', $resolver->getLocale());
+    }
+
+    /**
      * Create the resolver with an available database
      *
      * @param ScopeConfigInterface $scopeConfig
