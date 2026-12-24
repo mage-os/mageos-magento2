@@ -6,7 +6,7 @@
 declare(strict_types=1);
 
 
-namespace Magento\MediaStorage\Test\Unit\App;
+namespace Magento\Catalog\Test\Unit\BackwardCompatibility\MediaStorage\App;
 
 use Exception;
 use LogicException;

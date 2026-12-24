@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\MediaStorage\Test\Unit\Service;
+namespace Magento\Catalog\Test\Unit\BackwardCompatibility\MediaStorage\Service;
 
 use Magento\Catalog\Model\Product\Image\ParamsBuilder;
 use Magento\Catalog\Model\Product\Media\ConfigInterface as MediaConfig;

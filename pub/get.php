@@ -86,6 +86,12 @@ if (file_exists($configCacheFile) && is_readable($configCacheFile)) {
     }
 }
 
+// Only Magento_Catalog can create a missing file
+if (!class_exists(\Magento\MediaStorage\App\Media::class)) {
+    require 'errors/404.php';
+    exit;
+}
+
 // Materialize file in application
 $params = [];
 if (empty($mediaDirectory)) {

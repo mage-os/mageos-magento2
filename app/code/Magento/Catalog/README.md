@@ -71,3 +71,11 @@ This module observes the following events:
    `Magento\Catalog\Observer\CategoryProductIndexer` file.
    - `category_move` event in
    `Magento\Catalog\Observer\FlushCategoryPagesCache`
+
+## Console commands
+
+- `bin/magento catalog:images:resize` - creates resized product images.
+
+## Message queue consumer
+
+- `media.storage.catalog.image.resize` - creates resized product images.
