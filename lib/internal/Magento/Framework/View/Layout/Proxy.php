@@ -128,6 +128,14 @@ class Proxy extends \Magento\Framework\View\Layout implements \Magento\Framework
     /**
      * @inheritDoc
      */
+    public function isBuilding(): bool
+    {
+        return $this->_getSubject()->isBuilding();
+    }
+
+    /**
+     * @inheritDoc
+     */
     public function getUpdate()
     {
         return $this->_getSubject()->getUpdate();
