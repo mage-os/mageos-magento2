@@ -10,15 +10,18 @@ namespace Magento\Framework\Mail\Test\Unit;
 use Magento\Framework\Mail\Address;
 use Magento\Framework\Mail\AddressFactory;
 use Magento\Framework\Mail\EmailMessage;
+use Magento\Framework\Mail\Message;
+use Magento\Framework\Mail\MimeInterface;
 use Magento\Framework\Mail\MimeMessage;
-use Magento\Framework\Mail\MimeMessageInterface;
 use Magento\Framework\Mail\MimeMessageInterfaceFactory;
+use Magento\Framework\Mail\MimePart;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mime\Message as SymfonyMessage;
-use Symfony\Component\Mime\Part\AbstractPart;
+use Symfony\Component\Mime\Part\DataPart;
+use Symfony\Component\Mime\Part\Multipart\MixedPart;
 use Symfony\Component\Mime\Part\TextPart;
 
 /**
@@ -77,6 +80,8 @@ class EmailMessageTest extends TestCase
 
         $this->addressFactory->method('create')
             ->willReturnCallback(fn(array $args): Address => new Address($args['email'], $args['name']));
+        $this->mimeMessageFactory->method('create')
+            ->willReturnCallback(fn(array $args): MimeMessage => new MimeMessage($args['parts']));
     }
 
     /**
@@ -98,7 +103,7 @@ class EmailMessageTest extends TestCase
         $mock->method('getMimeMessage')->willReturn($symfonyMessage);
 
         return new EmailMessage(
-            $mock,
+            $options['mimeMessage'] ?? $mock,
             $options['to'] ?? [new Address(self::EMAIL, self::NAME)],
             $this->mimeMessageFactory,
             $this->addressFactory,
@@ -108,7 +113,7 @@ class EmailMessageTest extends TestCase
             $options['replyTo'] ?? null,
             $options['sender'] ?? null,
             $options['subject'] ?? '',
-            'utf-8',
+            $options['encoding'] ?? 'utf-8',
             $this->logger
         );
     }
@@ -138,17 +143,149 @@ class EmailMessageTest extends TestCase
     }
 
     /**
-     * Test getMessageBody returns MimeMessageInterface created by factory
+     * Test getMessageBody returns the body the email was created with
      *
-     * @covers \Magento\Framework\Mail\EmailMessage::getMessageBody
+     * @param MimePart[] $parts
      * @return void
      */
-    public function testGetMessageBody(): void
+    #[DataProvider('messageBodyDataProvider')]
+    public function testGetMessageBody(array $parts): void
     {
-        $expected = $this->createMock(MimeMessageInterface::class);
-        $this->mimeMessageFactory->expects($this->once())->method('create')->willReturn($expected);
+        $mimeMessage = new MimeMessage($parts);
+        $messageBody = $this->createMessage(['mimeMessage' => $mimeMessage])->getMessageBody();
 
-        $this->assertSame($expected, $this->createMessage()->getMessageBody());
+        $this->assertSame($mimeMessage, $messageBody);
+        $this->assertCount(count($parts), $messageBody->getParts());
+    }
+
+    /**
+     * Data provider for testGetMessageBody
+     *
+     * @return array<string, array{MimePart[]}>
+     */
+    public static function messageBodyDataProvider(): array
+    {
+        $body = new MimePart(self::BODY, MimeInterface::TYPE_HTML);
+        $attachment = new MimePart(
+            '%PDF-1.4 test',
+            'application/pdf',
+            'test.pdf',
+            MimeInterface::DISPOSITION_ATTACHMENT,
+            MimeInterface::ENCODING_BASE64
+        );
+
+        return [
+            'body only' => [[$body]],
+            'body and attachment' => [[$body, $attachment]],
+            'attachment only' => [[$attachment]],
+        ];
+    }
+
+    /**
+     * Test getMessageBody returns the text that replaced the original body
+     *
+     * @param string $method
+     * @param string $contentType
+     * @return void
+     */
+    #[DataProvider('replacedBodyDataProvider')]
+    public function testGetMessageBodyAfterBodyWasReplaced(string $method, string $contentType): void
+    {
+        $message = $this->createMessage(['mimeMessage' => new MimeMessage([new MimePart(self::BODY)])]);
+        $message->$method('New content');
+        $messageBody = $message->getMessageBody();
+
+        $this->assertCount(1, $messageBody->getParts());
+        $this->assertSame('New content', $messageBody->getPartContent(0));
+        $headers = $messageBody->getPartHeadersAsArray(0);
+        $this->assertSame($contentType, $headers['Content-Type']);
+        $this->assertSame(MimeInterface::ENCODING_QUOTED_PRINTABLE, $headers['Content-Transfer-Encoding']);
+        $this->assertSame(MimeInterface::DISPOSITION_INLINE, $headers['Content-Disposition']);
+    }
+
+    /**
+     * Data provider for testGetMessageBodyAfterBodyWasReplaced
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function replacedBodyDataProvider(): array
+    {
+        return [
+            'plain text' => ['setBodyText', 'text/plain; charset=utf-8'],
+            'HTML' => ['setBodyHtml', 'text/html; charset=utf-8'],
+        ];
+    }
+
+    /**
+     * Test getMessageBody keeps all parts of a multipart message that replaced the original body
+     *
+     * @return void
+     */
+    public function testGetMessageBodyAfterBodyWasReplacedWithMultipart(): void
+    {
+        $message = $this->createMessage(['mimeMessage' => new MimeMessage([new MimePart(self::BODY)])]);
+        $message->setBody(
+            new SymfonyMessage(
+                null,
+                new MixedPart(
+                    new TextPart("Gr\xF6\xDFe", 'iso-8859-1', 'html'),
+                    new DataPart('%PDF-1.4 test', 'test.pdf', 'application/pdf')
+                )
+            )
+        );
+        $messageBody = $message->getMessageBody();
+
+        $this->assertCount(2, $messageBody->getParts());
+        $this->assertSame('text/html; charset=iso-8859-1', $messageBody->getPartHeadersAsArray(0)['Content-Type']);
+        $this->assertSame('Gr=F6=DFe', $messageBody->getPartContent(0));
+        $attachmentHeaders = $messageBody->getPartHeadersAsArray(1);
+        $this->assertSame('application/pdf; name=test.pdf', $attachmentHeaders['Content-Type']);
+        $this->assertStringContainsString('filename=test.pdf', $attachmentHeaders['Content-Disposition']);
+        $this->assertSame('%PDF-1.4 test', base64_decode($messageBody->getPartContent(1), true));
+    }
+
+    /**
+     * Test getMessageBody returns the body that replaced the original one while the constructor was running
+     *
+     * The subclass declares the return type setBody() has in Message, as existing subclasses can do.
+     *
+     * @return void
+     */
+    public function testGetMessageBodyAfterBodyWasReplacedInConstructor(): void
+    {
+        $message = new class(
+            new MimeMessage([new MimePart(self::BODY)]),
+            [new Address(self::EMAIL, self::NAME)],
+            $this->mimeMessageFactory,
+            $this->addressFactory,
+            logger: $this->logger
+        ) extends EmailMessage {
+            /**
+             * @inheritDoc
+             */
+            public function setBody($body): Message
+            {
+                return parent::setBody(
+                    new SymfonyMessage(null, new TextPart($body->getBody()->getBody() . ' and footer'))
+                );
+            }
+        };
+
+        $this->assertSame(self::BODY . ' and footer', $message->getSymfonyMessage()->getBody()->getBody());
+        $this->assertSame(self::BODY . ' and footer', $message->getMessageBody()->getPartContent(0));
+    }
+
+    /**
+     * Test getMessageBody follows a body that was changed directly on the Symfony message
+     *
+     * @return void
+     */
+    public function testGetMessageBodyAfterSymfonyBodyWasChanged(): void
+    {
+        $message = $this->createMessage(['mimeMessage' => new MimeMessage([new MimePart(self::BODY)])]);
+        $message->getSymfonyMessage()->setBody(new TextPart('New content'));
+
+        $this->assertSame('New content', $message->getMessageBody()->getPartContent(0));
     }
 
     /**
@@ -232,6 +369,36 @@ class EmailMessageTest extends TestCase
 
         $message = $this->createMessage(['symfonyMessage' => $symfonyMessage]);
         $this->assertSame('quoted-printable', $message->getEncoding());
+    }
+
+    /**
+     * Test getEncoding returns a charset when the message has no Content-Transfer-Encoding header
+     *
+     * @param string $encoding
+     * @param string $expected
+     * @return void
+     */
+    #[DataProvider('encodingDataProvider')]
+    public function testGetEncodingWithoutHeader(string $encoding, string $expected): void
+    {
+        $message = $this->createMessage(
+            ['mimeMessage' => new MimeMessage([new MimePart(self::BODY)]), 'encoding' => $encoding]
+        );
+
+        $this->assertSame($expected, $message->getEncoding());
+    }
+
+    /**
+     * Data provider for testGetEncodingWithoutHeader
+     *
+     * @return array<string, array{string, string}>
+     */
+    public static function encodingDataProvider(): array
+    {
+        return [
+            'given charset' => ['iso-8859-1', 'iso-8859-1'],
+            'empty charset, as TransportBuilder passes it' => ['', 'utf-8'],
+        ];
     }
 
     /**
@@ -381,24 +548,16 @@ class EmailMessageTest extends TestCase
     }
 
     /**
-     * Test getMessageBody returns empty parts array when body is not TextPart
+     * Test getMessageBody returns an empty message when a message without body replaced the original one
      *
-     * @covers \Magento\Framework\Mail\EmailMessage::getMessageBody
      * @return void
      */
-    public function testGetMessageBodyWithNonTextPart(): void
+    public function testGetMessageBodyWithoutBody(): void
     {
-        $nonTextPart = $this->createMock(AbstractPart::class);
-        $symfonyMessage = new SymfonyMessage(null, $nonTextPart);
+        $message = $this->createMessage();
+        $message->setBody(new SymfonyMessage());
 
-        $expected = $this->createMock(MimeMessageInterface::class);
-        $this->mimeMessageFactory->expects($this->once())
-            ->method('create')
-            ->with(['parts' => []])
-            ->willReturn($expected);
-
-        $message = $this->createMessage(['symfonyMessage' => $symfonyMessage]);
-        $this->assertSame($expected, $message->getMessageBody());
+        $this->assertSame([], $message->getMessageBody()->getParts());
     }
 
     /**
