@@ -561,10 +561,43 @@ class ProductsList extends AbstractProduct implements BlockInterface, IdentityIn
                     $identities[] = $product->getIdentities();
                 }
             }
+        } elseif ($cachedIdentities = $this->_cache->load($this->getIdentitiesCacheKey())) {
+            $identities[] = $this->json->unserialize($cachedIdentities);
         }
         $identities = array_merge([], ...$identities);
 
         return $identities ?: [Product::CACHE_TAG];
+    }
+
+    /**
+     * Keep the product identities with the HTML, because the products aren't loaded when the HTML comes from the cache
+     *
+     * @param string $data
+     * @return $this|false
+     */
+    protected function _saveCache($data)
+    {
+        if ($this->getCacheLifetime() && $this->_cacheState->isEnabled(self::CACHE_GROUP)) {
+            $identities = $this->getIdentities();
+            $this->_cache->save(
+                $this->json->serialize($identities),
+                $this->getIdentitiesCacheKey(),
+                array_unique([Product::CACHE_TAG, self::CACHE_GROUP, ...$identities]),
+                $this->getCacheLifetime()
+            );
+        }
+
+        return parent::_saveCache($data);
+    }
+
+    /**
+     * Get the cache key of the product identities
+     *
+     * @return string
+     */
+    private function getIdentitiesCacheKey(): string
+    {
+        return $this->getCacheKey() . '_identities';
     }
 
     /**
