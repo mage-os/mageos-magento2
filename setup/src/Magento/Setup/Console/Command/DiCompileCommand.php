@@ -6,6 +6,7 @@
 
 namespace Magento\Setup\Console\Command;
 
+use Magento\Catalog\Model\Product;
 use Magento\Framework\App\DeploymentConfig;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\Interception\Cache\CompiledConfig;
@@ -313,9 +314,15 @@ class DiCompileCommand extends Command
      */
     private function getExcludedSetupPaths($setupPath)
     {
-        return [
+        $excludedSetupPaths = [
             '#^(?:' . preg_quote($setupPath, '#') . ')(/[\\w]+)*/Test#'
         ];
+        if (!class_exists(Product::class)) {
+            // Performance fixtures and search configuration need the commerce modules
+            $excludedSetupPaths[] = '#^(?:' . preg_quote($setupPath, '#') . ')(/[\\w]+)*/'
+                . '(Fixtures/|Model/(FixtureGenerator/|Customer/|Complex/|Generator\.php|SearchConfig\.php))#';
+        }
+        return $excludedSetupPaths;
     }
 
     /**
