@@ -21,6 +21,9 @@
         <settings>
             <storageConfig>
                 <param name="dataScope" xsi:type="string">filters.store_id</param>
+                <param name="requestConfig" xsi:type="array">
+                    <item name="method" xsi:type="string">POST</item>
+                </param>
             </storageConfig>
             <updateUrl path="mui/index/render"/>
         </settings>
@@ -45,6 +48,26 @@
                     <caption translate="true">All Store Views</caption>
                     <label translate="true">Store View</label>
                     <dataScope>store_id</dataScope>
+                </settings>
+            </filterSelect>
+            <filterSelect name="category_id" provider="${ $.parentName }"
+                          class="Magento\Catalog\Ui\Component\Listing\Filters\Category"
+                          component="Magento_Catalog/js/components/category-filter"
+                          template="ui/grid/filters/elements/ui-select">
+                <argument name="data" xsi:type="array">
+                    <item name="config" xsi:type="array">
+                        <item name="filterOptions" xsi:type="boolean">true</item>
+                        <item name="filterPlaceholder" xsi:type="string" translate="true">Category Name</item>
+                        <item name="levelsVisibility" xsi:type="number">1</item>
+                    </item>
+                </argument>
+                <settings>
+                    <options class="Magento\Catalog\Ui\Component\Product\Form\Categories\Options"/>
+                    <label translate="true">Categories</label>
+                    <dataScope>category_id</dataScope>
+                    <imports>
+                        <link name="visible">ns = ${ $.ns }, index = ${ $.index }:visible</link>
+                    </imports>
                 </settings>
             </filterSelect>
         </filters>
@@ -134,6 +157,12 @@
                 <filter>text</filter>
                 <bodyTmpl>Magento_Catalog/grid/cells/preserved</bodyTmpl>
                 <label translate="true">Name</label>
+            </settings>
+        </column>
+        <column name="category_id" class="Magento\Catalog\Ui\Component\Listing\Columns\Categories" sortOrder="35">
+            <settings>
+                <label translate="true">Categories</label>
+                <sortable>false</sortable>
             </settings>
         </column>
         <column name="type_id" component="Magento_Ui/js/grid/columns/select" sortOrder="40">
