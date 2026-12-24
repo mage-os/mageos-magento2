@@ -354,6 +354,7 @@
             "Magento\\": "app/code/Magento/",
             "Magento\\Backend\\": [
                 "app/code/Magento/Customer/BackwardCompatibility/Backend/",
+                "app/code/Magento/Reports/BackwardCompatibility/Backend/",
                 "app/code/Magento/Sales/BackwardCompatibility/Backend/"
             ],
             "Magento\\Catalog\\": [

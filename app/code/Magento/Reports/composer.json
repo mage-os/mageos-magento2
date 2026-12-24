@@ -13,6 +13,7 @@
         "magento/module-cms": "*",
         "magento/module-config": "*",
         "magento/module-customer": "*",
+        "magento/module-directory": "*",
         "magento/module-downloadable": "*",
         "magento/module-eav": "*",
         "magento/module-quote": "*",
@@ -35,7 +36,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\Reports\\": ""
+            "Magento\\Reports\\": "",
+            "Magento\\Backend\\": "BackwardCompatibility/Backend/"
         }
     }
 }

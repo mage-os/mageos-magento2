@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Backend\Test\Unit\Controller\Adminhtml\Dashboard;
+namespace Magento\Reports\Test\Unit\BackwardCompatibility\Backend\Controller\Adminhtml\Dashboard;
 
 use Magento\Framework\Controller\Result\Raw;
 use Magento\Framework\Controller\Result\RawFactory;

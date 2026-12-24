@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Backend\Test\Unit\Model\Dashboard;
+namespace Magento\Reports\Test\Unit\BackwardCompatibility\Backend\Model\Dashboard;
 
 use Magento\Backend\Helper\Dashboard\Order as OrderHelper;
 use Magento\Backend\Model\Dashboard\Chart;

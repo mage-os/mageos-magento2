@@ -10,13 +10,10 @@
         "magento/module-backup": "*",
         "magento/module-catalog": "*",
         "magento/module-config": "*",
-        "magento/module-customer": "*",
         "magento/module-developer": "*",
         "magento/module-directory": "*",
         "magento/module-eav": "*",
-        "magento/module-reports": "*",
         "magento/module-require-js": "*",
-        "magento/module-sales": "*",
         "magento/module-security": "*",
         "magento/module-store": "*",
         "magento/module-translation": "*",
@@ -24,6 +21,7 @@
         "magento/module-user": "*"
     },
     "suggest": {
+        "magento/module-reports": "*",
         "magento/module-theme": "*"
     },
     "type": "magento2-module",
