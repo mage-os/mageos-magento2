@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Backend\Test\Unit\Model\Session;
+namespace Magento\Sales\Test\Unit\BackwardCompatibility\Backend\Model\Session;
 
 use Magento\Backend\Model\Session\Quote;
 use Magento\Customer\Api\CustomerRepositoryInterface;

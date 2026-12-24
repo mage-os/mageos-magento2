@@ -92,17 +92,10 @@
     <type name="Magento\Backend\Controller\Adminhtml\Index\GlobalSearch">
         <arguments>
             <argument name="searchModules" xsi:type="array">
-                <item name="customers" xsi:type="array">
-                    <item name="class" xsi:type="string">Magento\Backend\Model\Search\Customer</item>
-                    <item name="acl" xsi:type="string">Magento_Customer::customer</item>
-                </item>
-                <item name="sales" xsi:type="array">
-                    <item name="class" xsi:type="string">Magento\Backend\Model\Search\Order</item>
-                    <item name="acl" xsi:type="string">Magento_Sales::sales</item>
-                </item>
                 <item name="config" xsi:type="array">
                     <item name="class" xsi:type="string">Magento\Backend\Model\Search\Config</item>
                     <item name="acl" xsi:type="string">Magento_Config::config</item>
+                    <item name="sortOrder" xsi:type="number">30</item>
                 </item>
             </argument>
         </arguments>
@@ -131,16 +124,6 @@
     <type name="Magento\Framework\App\Request\DataPersistor">
         <arguments>
             <argument name="session" xsi:type="object">Magento\Backend\Model\Session</argument>
-        </arguments>
-    </type>
-    <virtualType name="Magento\Backend\Model\Session\Quote\Storage" type="Magento\Framework\Session\Storage">
-        <arguments>
-            <argument name="namespace" xsi:type="string">adminhtml_quote</argument>
-        </arguments>
-    </virtualType>
-    <type name="Magento\Backend\Model\Session\Quote">
-        <arguments>
-            <argument name="storage" xsi:type="object">Magento\Backend\Model\Session\Quote\Storage</argument>
         </arguments>
     </type>
     <type name="Magento\Framework\Console\CommandListInterface">

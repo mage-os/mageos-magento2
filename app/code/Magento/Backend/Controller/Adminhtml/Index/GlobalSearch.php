@@ -72,7 +72,7 @@ class GlobalSearch extends IndexAction implements HttpGetActionInterface, HttpPo
                 $start = $this->getRequest()->getParam('start', 1);
                 $limit = $this->getRequest()->getParam('limit', 10);
                 $query = $this->getRequest()->getParam('query', '');
-                foreach ($this->_searchModules as $searchConfig) {
+                foreach ($this->getSortedSearchModules() as $searchConfig) {
                     if ($searchConfig['acl'] && !$this->_authorization->isAllowed($searchConfig['acl'])) {
                         continue;
                     }
@@ -97,5 +97,21 @@ class GlobalSearch extends IndexAction implements HttpGetActionInterface, HttpPo
         /** @var \Magento\Framework\Controller\Result\Json $resultJson */
         $resultJson = $this->resultJsonFactory->create();
         return $resultJson->setData($items);
+    }
+
+    /**
+     * Sort the search modules by "sortOrder", followed by those without one
+     *
+     * @return array
+     */
+    private function getSortedSearchModules(): array
+    {
+        $searchModules = $this->_searchModules;
+        uasort(
+            $searchModules,
+            static fn (array $a, array $b): int => ($a['sortOrder'] ?? PHP_INT_MAX) <=> ($b['sortOrder'] ?? PHP_INT_MAX)
+        );
+
+        return $searchModules;
     }
 }
