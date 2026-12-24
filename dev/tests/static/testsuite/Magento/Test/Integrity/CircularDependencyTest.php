@@ -50,8 +50,11 @@ class CircularDependencyTest extends TestCase
 
         $this->assertEmpty(
             $errors,
-            "New circular dependencies between modules. Remove the requirement you added to composer.json, or turn it\n"
-            . "around. One requirement can close several cycles:\n" . implode("\n", $errors)
+            "New circular dependencies between modules. One new requirement in composer.json can close several\n"
+            . "cycles. If it points to a more basic module, such as Magento_Ui, an older requirement causes the\n"
+            . "cycle: add the new one to _files/circular_dependency_test/known_dependencies.php. Otherwise remove\n"
+            . "it or turn it around.\n"
+            . implode("\n", $errors)
         );
     }
 
