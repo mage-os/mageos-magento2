@@ -5,7 +5,6 @@
  */
 namespace Magento\Catalog\Model\Indexer\Product\Category\Action;
 
-use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\Config;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\App\ObjectManager;
@@ -223,7 +222,7 @@ class Rows extends \Magento\Catalog\Model\Indexer\Category\Product\AbstractActio
     private function registerCategories(array $categoryIds)
     {
         if ($categoryIds) {
-            $this->cacheContext->registerEntities(Category::CACHE_TAG, $categoryIds);
+            $this->cacheContext->registerEntities(Product::CACHE_PRODUCT_CATEGORY_TAG, $categoryIds);
         }
     }
 

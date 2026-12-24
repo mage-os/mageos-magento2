@@ -1184,6 +1184,16 @@ class Category extends \Magento\Catalog\Model\AbstractModel implements
             }
         }
 
+        if ($this->dataHasChangedFor(self::KEY_NAME)
+            || $this->dataHasChangedFor('url_key')
+            || $this->dataHasChangedFor(self::KEY_IS_ACTIVE)
+        ) {
+            // The top menu shows subcategories too, but only declares the top-level categories
+            foreach ($this->getPathIds() as $id) {
+                $identities[] = self::CACHE_TAG . '_' . $id;
+            }
+        }
+
         if (!$this->getId() || $this->isDeleted() || $this->dataHasChangedFor(self::KEY_INCLUDE_IN_MENU)) {
             $identities[] = self::CACHE_TAG;
             $identities[] = Product::CACHE_PRODUCT_CATEGORY_TAG . '_' . $this->getId();

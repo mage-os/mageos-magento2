@@ -8,6 +8,7 @@ namespace Magento\CatalogWidget\Block\Product;
 
 use Magento\Bundle\Test\Fixture\Option as BundleOptionFixture;
 use Magento\Bundle\Test\Fixture\Product as BundleProductFixture;
+use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Attribute\Source\Status as ProductStatus;
 use Magento\Catalog\Test\Fixture\MultiselectAttribute as MultiselectAttributeFixture;
 use Magento\Catalog\Test\Fixture\Category as CategoryFixture;
@@ -17,6 +18,10 @@ use Magento\Catalog\Model\ResourceModel\Category\Collection as CategoryCollectio
 use Magento\Catalog\Model\ResourceModel\Eav\Attribute;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\ObjectManagerInterface;
+use Magento\Framework\View\Element\AbstractBlock;
+use Magento\Framework\View\LayoutInterface;
+use Magento\TestFramework\Fixture\AppArea;
+use Magento\TestFramework\Fixture\Cache;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorage;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
@@ -659,5 +664,47 @@ class ProductsListTest extends TestCase
                 ['product31', 'product21', 'product4', 'product2']
             ],
         ];
+    }
+
+    /**
+     * Pages with the widget need the tags of its products, no matter if its HTML is rendered or served from the cache
+     */
+    #[
+        AppArea('frontend'),
+        Cache(AbstractBlock::CACHE_GROUP, true),
+        DataFixture(ProductFixture::class, as: 'product'),
+    ]
+    public function testIdentitiesOfCachedHtmlMatchRenderedHtml(): void
+    {
+        $productTag = Product::CACHE_TAG . '_' . $this->fixtures->get('product')->getId();
+
+        $rendered = $this->renderWidget();
+        $this->assertNotNull($rendered->getProductCollection());
+        $this->assertContains($productTag, $rendered->getIdentities());
+
+        $cached = $this->renderWidget();
+        $this->assertNull($cached->getProductCollection());
+        $this->assertSame($rendered->getIdentities(), $cached->getIdentities());
+    }
+
+    /**
+     * @return ProductsList
+     */
+    private function renderWidget(): ProductsList
+    {
+        $block = $this->objectManager->get(LayoutInterface::class)->createBlock(
+            ProductsList::class,
+            '',
+            [
+                'data' => [
+                    'template' => 'Magento_CatalogWidget::product/widget/content/grid.phtml',
+                    'conditions_encoded' => '^[`1`:^[`type`:`Magento||CatalogWidget||Model||Rule||Condition||Combine`,'
+                        . '`aggregator`:`all`,`value`:`1`,`new_child`:``^]^]'
+                ]
+            ]
+        );
+        $this->assertNotEmpty($block->toHtml());
+
+        return $block;
     }
 }

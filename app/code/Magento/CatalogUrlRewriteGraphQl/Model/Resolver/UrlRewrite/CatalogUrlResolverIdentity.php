@@ -18,6 +18,9 @@ class CatalogUrlResolverIdentity implements IdentityInterface
     private $categoryCacheTag = \Magento\Catalog\Model\Category::CACHE_TAG;
 
     /** @var string */
+    private $categoryProductsCacheTag = \Magento\Catalog\Model\Product::CACHE_PRODUCT_CATEGORY_TAG;
+
+    /** @var string */
     private $productCacheTag = \Magento\Catalog\Model\Product::CACHE_TAG;
 
     /**
@@ -35,6 +38,9 @@ class CatalogUrlResolverIdentity implements IdentityInterface
                 $this->getTagFromEntityType($resolvedData['type']) : '';
             if (!empty($selectedCacheTag)) {
                 $ids = [$selectedCacheTag, sprintf('%s_%s', $selectedCacheTag, $entity_id)];
+                if ($selectedCacheTag === $this->categoryCacheTag) {
+                    $ids[] = sprintf('%s_%s', $this->categoryProductsCacheTag, $entity_id);
+                }
             }
         }
         return $ids;

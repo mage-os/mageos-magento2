@@ -66,7 +66,7 @@ class ActionTest extends \PHPUnit\Framework\TestCase
             $pageCache->save(
                 'test_data',
                 'test_data_category_id_' . $categoryId,
-                [\Magento\Catalog\Model\Category::CACHE_TAG . '_' . $categoryId]
+                [\Magento\Catalog\Model\Product::CACHE_PRODUCT_CATEGORY_TAG . '_' . $categoryId]
             );
             $this->assertEquals('test_data', $pageCache->load('test_data_category_id_' . $categoryId));
         }

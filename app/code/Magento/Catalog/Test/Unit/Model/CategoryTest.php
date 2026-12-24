@@ -601,4 +601,44 @@ class CategoryTest extends TestCase
 
         $this->assertEquals('http://www.example.com/catalog/category/myimage', $result);
     }
+
+    /**
+     * @param array $change
+     * @param bool $isParentPurged
+     * @return void
+     */
+    #[DataProvider('identitiesOfChangedCategoryDataProvider')]
+    public function testIdentitiesOfChangedCategoryIncludeParentsShownInMenu(array $change, bool $isParentPurged): void
+    {
+        $this->category->setData([
+            'path' => '1/2/3/4',
+            'name' => 'Bags',
+            'url_key' => 'bags',
+            'is_active' => '1',
+            'description' => 'All bags'
+        ]);
+        $this->category->setId(4);
+        $this->category->setOrigData();
+        $this->category->addData($change);
+
+        $identities = $this->category->getIdentities();
+
+        $this->assertContains(Category::CACHE_TAG . '_4', $identities);
+        $this->assertSame($isParentPurged, in_array(Category::CACHE_TAG . '_3', $identities, true));
+    }
+
+    /**
+     * @return array
+     */
+    public static function identitiesOfChangedCategoryDataProvider(): array
+    {
+        return [
+            'nothing changed' => [[], false],
+            'description' => [['description' => 'New'], false],
+            'name' => [['name' => 'Backpacks'], true],
+            'name uses default value' => [['name' => null], true],
+            'url key' => [['url_key' => 'backpacks'], true],
+            'disabled' => [['is_active' => '0'], true],
+        ];
+    }
 }

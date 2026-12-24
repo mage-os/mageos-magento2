@@ -6,7 +6,6 @@
 
 namespace Magento\CatalogInventory\Model\Indexer\Stock;
 
-use Magento\Catalog\Model\Category;
 use Magento\CatalogInventory\Api\StockConfigurationInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\App\ObjectManager;
@@ -91,7 +90,7 @@ class CacheCleaner
             $this->eventManager->dispatch('clean_cache_by_tags', ['object' => $this->cacheContext]);
             $categoryIds = $this->getCategoryIdsByProductIds($productIds);
             if ($categoryIds) {
-                $this->cacheContext->registerEntities(Category::CACHE_TAG, array_unique($categoryIds));
+                $this->cacheContext->registerEntities(Product::CACHE_PRODUCT_CATEGORY_TAG, $categoryIds);
                 $this->eventManager->dispatch('clean_cache_by_tags', ['object' => $this->cacheContext]);
             }
         }
@@ -166,19 +165,29 @@ class CacheCleaner
     }
 
     /**
-     * Get category ids for products
+     * Get ids of the categories of the products and of all their parents, which list the products as well
      *
      * @param array $productIds
      * @return array
      */
     private function getCategoryIdsByProductIds(array $productIds): array
     {
-        $categoryProductTable = $this->resource->getTableName('catalog_category_product');
         $select = $this->getConnection()->select()
-            ->from(['catalog_category_product' => $categoryProductTable], ['category_id'])
-            ->where('product_id IN (?)', $productIds, \Zend_Db::INT_TYPE);
+            ->distinct()
+            ->from(['ccp' => $this->resource->getTableName('catalog_category_product')], [])
+            ->join(
+                ['cce' => $this->resource->getTableName('catalog_category_entity')],
+                'cce.entity_id = ccp.category_id',
+                ['path']
+            )
+            ->where('ccp.product_id IN (?)', $productIds, \Zend_Db::INT_TYPE);
 
-        return $this->getConnection()->fetchCol($select);
+        $categoryIds = [];
+        foreach ($this->getConnection()->fetchCol($select) as $path) {
+            $categoryIds[] = array_map('intval', explode('/', $path));
+        }
+
+        return array_values(array_unique(array_merge(...$categoryIds)));
     }
 
     /**

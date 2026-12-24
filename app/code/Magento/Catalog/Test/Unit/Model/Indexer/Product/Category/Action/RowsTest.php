@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace Magento\Catalog\Test\Unit\Model\Indexer\Product\Category\Action;
 
+use Magento\Catalog\Model\Category;
+use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Visibility;
 use Magento\Eav\Model\Entity\Attribute\AbstractAttribute;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
@@ -215,5 +217,41 @@ class RowsTest extends TestCase
 
         $result = $this->rowsModel->execute([1, 2, 3]);
         $this->assertInstanceOf(Rows::class, $result);
+    }
+
+    /**
+     * Listings show the changed products, pages that only link the category don't
+     *
+     * @return void
+     */
+    public function testExecuteRegistersListingsOfCategoriesAndTheirParents(): void
+    {
+        $store = $this->createMock(Store::class);
+        $store->method('getRootCategoryId')->willReturn('2');
+        $store->method('getId')->willReturn(1);
+        $this->storeManager->method('getStores')->willReturn([$store]);
+        $this->config->method('getAttribute')->willReturn($this->createMock(AbstractAttribute::class));
+        $this->connection->method('newTable')->willReturn($this->createMock(Table::class));
+        $this->metadataPool->method('getMetadata')->willReturn($this->createMock(EntityMetadataInterface::class));
+        $this->connection->method('fetchAll')->willReturn([]);
+        $this->connection->method('fetchCol')->willReturn(['4']);
+        $this->connection->method('fetchOne')->willReturn('1/2/3/4');
+        $this->indexer->method('getId')->willReturn(CategoryProductIndexer::INDEXER_ID);
+        $this->indexerRegistry->method('get')->willReturn($this->indexer);
+
+        $registeredEntities = [];
+        $this->cacheContext->method('registerEntities')
+            ->willReturnCallback(function ($cacheTag, $ids) use (&$registeredEntities) {
+                $registeredEntities[$cacheTag] = array_values(array_unique($ids));
+                return $this->cacheContext;
+            });
+
+        $this->rowsModel->execute([5]);
+
+        $this->assertArrayNotHasKey(Category::CACHE_TAG, $registeredEntities);
+        $this->assertEqualsCanonicalizing(
+            ['1', '2', '3', '4'],
+            $registeredEntities[Product::CACHE_PRODUCT_CATEGORY_TAG]
+        );
     }
 }

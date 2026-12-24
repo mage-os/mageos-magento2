@@ -33,6 +33,7 @@ class Identity implements IdentityInterface
         $items = $resolvedData['items'] ?? [];
         foreach ($categories as $category) {
             $ids[] = sprintf('%s_%s', $this->cacheTagCategory, $category);
+            $ids[] = sprintf('%s_%s', Product::CACHE_PRODUCT_CATEGORY_TAG, $category);
         }
         if (!empty($categories)) {
             array_unshift($ids, $this->cacheTagCategory);
