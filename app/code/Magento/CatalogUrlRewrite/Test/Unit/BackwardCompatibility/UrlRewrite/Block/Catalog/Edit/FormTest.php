@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\UrlRewrite\Test\Unit\Block\Catalog\Edit;
+namespace Magento\CatalogUrlRewrite\Test\Unit\BackwardCompatibility\UrlRewrite\Block\Catalog\Edit;
 
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\CategoryFactory;

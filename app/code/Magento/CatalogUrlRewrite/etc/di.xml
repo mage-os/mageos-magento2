@@ -73,4 +73,10 @@
             </argument>
         </arguments>
     </type>
+    <type name="Magento\UrlRewrite\Controller\Adminhtml\Url\Rewrite\Save">
+        <arguments>
+            <argument name="productUrlPathGenerator" xsi:type="object">Magento\CatalogUrlRewrite\Model\ProductUrlPathGenerator</argument>
+            <argument name="categoryUrlPathGenerator" xsi:type="object">Magento\CatalogUrlRewrite\Model\CategoryUrlPathGenerator</argument>
+        </arguments>
+    </type>
 </config>

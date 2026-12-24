@@ -549,10 +549,7 @@ return [
     ],
     'magento/module-url-rewrite' => [
         'magento/module-backend',
-        'magento/module-catalog',
-        'magento/module-catalog-url-rewrite',
-        'magento/module-cms',
-        'magento/module-cms-url-rewrite',
+        'magento/module-directory',
         'magento/module-store',
         'magento/module-ui',
     ],
