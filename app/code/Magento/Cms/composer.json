@@ -8,7 +8,6 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
         "magento/module-backend": "*",
-        "magento/module-catalog": "*",
         "magento/module-email": "*",
         "magento/module-media-gallery-ui-api": "*",
         "magento/module-media-storage": "*",

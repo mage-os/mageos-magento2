@@ -14,6 +14,7 @@ use Magento\Catalog\Model\ProductTypes\ConfigInterface;
 use Magento\Framework\Data\OptionSourceInterface;
 use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 use Magento\Framework\Pricing\PriceInfo\Factory as PriceInfoFactory;
+use Magento\Widget\Model\ProductTypeListInterface;
 
 /**
  * Product type model
@@ -22,7 +23,7 @@ use Magento\Framework\Pricing\PriceInfo\Factory as PriceInfoFactory;
  * @api
  * @since 100.0.2
  */
-class Type implements OptionSourceInterface, ResetAfterRequestInterface
+class Type implements OptionSourceInterface, ResetAfterRequestInterface, ProductTypeListInterface
 {
     public const TYPE_SIMPLE = 'simple';
 
