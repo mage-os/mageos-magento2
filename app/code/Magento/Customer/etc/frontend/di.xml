@@ -30,6 +30,7 @@
         <arguments>
             <argument name="sectionSourceMap" xsi:type="array">
                 <item name="customer" xsi:type="string">Magento\Customer\CustomerData\Customer</item>
+                <item name="messages" xsi:type="string">Magento\Theme\CustomerData\Messages</item>
             </argument>
         </arguments>
     </type>

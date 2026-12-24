@@ -352,6 +352,8 @@
             "Magento\\Framework\\": "lib/internal/Magento/Framework/",
             "Magento\\Setup\\": "setup/src/Magento/Setup/",
             "Magento\\": "app/code/Magento/",
+            "Magento\\Theme\\": "app/code/Magento/Customer/BackwardCompatibility/Theme/",
+            "Magento\\Widget\\": "app/code/Magento/Theme/BackwardCompatibility/Widget/",
             "Magento\\UrlRewrite\\": [
                 "app/code/Magento/CatalogUrlRewrite/BackwardCompatibility/UrlRewrite/",
                 "app/code/Magento/CmsUrlRewrite/BackwardCompatibility/UrlRewrite/"
@@ -366,7 +368,10 @@
                 "app/code/Magento/Eav/BackwardCompatibility/Catalog/",
                 "app/code/Magento/Store/BackwardCompatibility/Catalog/"
             ],
-            "Magento\\Customer\\": "app/code/Magento/Wishlist/BackwardCompatibility/Customer/",
+            "Magento\\Customer\\": [
+                "app/code/Magento/Theme/BackwardCompatibility/Customer/",
+                "app/code/Magento/Wishlist/BackwardCompatibility/Customer/"
+            ],
             "MageOS\\Installer\\": "setup/src/MageOS/Installer/"
         },
         "psr-0": {

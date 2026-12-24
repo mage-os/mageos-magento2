@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Customer\Test\Unit\Block\Account;
+namespace Magento\Theme\Test\Unit\BackwardCompatibility\Customer\Block\Account;
 
 use Magento\Customer\Block\Account\Link as CustomerAccountLink;
 use Magento\Customer\Block\Account\Navigation;

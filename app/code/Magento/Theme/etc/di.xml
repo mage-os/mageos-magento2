@@ -345,4 +345,13 @@
             <argument name="pathValidator" xsi:type="object">Magento\Theme\Model\Config\PathValidator</argument>
         </arguments>
     </type>
+    <type name="Magento\Widget\Model\ResourceModel\Layout\Update">
+        <arguments>
+            <argument name="cache" xsi:type="object">Magento\Framework\App\Cache\Type\Layout</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\View\Model\Layout\Merge">
+        <plugin name="widget-layout-update-plugin"
+                type="Magento\Widget\Model\ResourceModel\Layout\Plugin" sortOrder="10"/>
+    </type>
 </config>
