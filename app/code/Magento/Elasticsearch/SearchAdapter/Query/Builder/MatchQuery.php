@@ -119,6 +119,14 @@ class MatchQuery implements QueryInterface
             }
 
             $matchCondition = $match['matchCondition'] ?? $condition;
+            if ($matchCondition === 'match_phrase_prefix'
+                && is_string($transformedValue)
+                && trim($transformedValue) === ''
+            ) {
+                // An empty prefix would match every document, e.g. when the query had only stopwords
+                $selectQuery['bool'][$queryValue['condition']][] = ['match_none' => new \stdClass()];
+                continue;
+            }
             $fields = [];
             $fields[$resolvedField] = [
                 'query' => $transformedValue,

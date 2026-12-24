@@ -19,6 +19,7 @@ use Magento\Framework\TestFramework\Unit\Helper\ObjectManager as ObjectManagerHe
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Store\Model\StoreManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -215,5 +216,41 @@ class StopwordsTest extends TestCase
             'test query',
             $this->model->process('the test of a query')
         );
+    }
+
+    /**
+     * Stopwords are removed regardless of their case
+     *
+     * @param array $stopwords
+     * @param string $query
+     * @param string $expected
+     */
+    #[DataProvider('caseInsensitiveDataProvider')]
+    public function testProcessIgnoresCase(array $stopwords, string $query, string $expected): void
+    {
+        $this->esConfig->method('getStopwordsInfo')->willReturn(['default' => 'default.csv']);
+        $store = $this->createMock(StoreInterface::class);
+        $store->method('getId')->willReturn(1);
+        $this->storeManager->method('getStore')->willReturn($store);
+        $this->localeResolver->method('getLocale')->willReturn('en_US');
+        $read = $this->createMock(Read::class);
+        $read->method('stat')->willReturn(['mtime' => 0]);
+        $this->readFactory->method('create')->willReturn($read);
+        $this->configCache->method('load')->willReturn('serialized stop words');
+        $this->serializerMock->method('unserialize')->willReturn($stopwords);
+
+        $this->assertSame($expected, $this->model->process($query));
+    }
+
+    /**
+     * @return array
+     */
+    public static function caseInsensitiveDataProvider(): array
+    {
+        return [
+            'capitalized query' => [['a', 'the', 'of'], 'The Test OF A Query', 'Test Query'],
+            'non-ASCII stopwords' => [['für', 'über'], 'Für Kinder ÜBER zehn', 'Kinder zehn'],
+            'uppercase stopword in a custom file' => [['The'], 'the yellow', 'yellow'],
+        ];
     }
 }

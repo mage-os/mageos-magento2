@@ -128,10 +128,12 @@ class Stopwords implements PreprocessorInterface
      */
     public function process($query)
     {
-        $stopwords = $this->getStopwordsList();
-        $queryParts = explode(' ', $query);
-        $query = implode(' ', array_diff($queryParts, $stopwords));
-        return trim($query);
+        $stopwords = array_flip(array_map('mb_strtolower', $this->getStopwordsList()));
+        $queryParts = array_filter(
+            explode(' ', $query),
+            static fn ($part) => !isset($stopwords[mb_strtolower($part)])
+        );
+        return trim(implode(' ', $queryParts));
     }
 
     /**
