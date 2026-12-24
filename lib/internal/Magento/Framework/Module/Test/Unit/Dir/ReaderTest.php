@@ -153,4 +153,27 @@ class ReaderTest extends TestCase
 
         $this->assertEquals($configPath, $model->getComposerJsonFiles()->key());
     }
+
+    /**
+     * Controllers that moved to another module are found under the name they had in the old module
+     */
+    public function testGetActionFilesIncludesControllersMovedFromAnotherModule(): void
+    {
+        $this->_moduleListMock->method('getNames')->willReturn(['Test_Owner']);
+        $this->_model->setModuleDir('Test_Owner', '', __DIR__ . '/_files/Owner');
+        $this->_model->setModuleDir(
+            'Test_Owner',
+            Dir::MODULE_CONTROLLER_DIR,
+            __DIR__ . '/_files/Owner/' . Dir::MODULE_CONTROLLER_DIR
+        );
+
+        $this->assertSame(
+            [
+                'test\\owner\\controller\\index\\index' => 'Test\\Owner\\Controller\\Index\\Index',
+                'test\\old\\controller\\adminhtml\\index\\view' =>
+                    'Test\\Old\\Controller\\Adminhtml\\Index\\View',
+            ],
+            $this->_model->getActionFiles()
+        );
+    }
 }

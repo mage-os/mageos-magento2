@@ -31,4 +31,4 @@ jobs:
 
       - name: Run the dependency tests
         working-directory: dev/tests/static
-        run: ../../../vendor/bin/phpunit -c phpunit.xml.dist --no-extensions --filter 'DependencyTest' testsuite/Magento/Test/Integrity
+        run: ../../../vendor/bin/phpunit -c phpunit.xml.dist --no-extensions --filter 'DependencyTest|MovedClassAutoloadTest' testsuite/Magento/Test/Integrity
