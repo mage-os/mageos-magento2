@@ -10,6 +10,7 @@ namespace Magento\Framework\Mail;
 use Magento\Framework\Mail\Exception\InvalidArgumentException;
 use Symfony\Component\Mime\Message;
 use Symfony\Component\Mime\Part\AbstractMultipartPart;
+use Symfony\Component\Mime\Part\AbstractPart;
 use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\Part\Multipart\AlternativePart;
 use Symfony\Component\Mime\Part\Multipart\MixedPart;
@@ -34,18 +35,25 @@ class MimeMessage implements MimeMessageInterface
     public function __construct(array $parts)
     {
         $headers = null;
-        $body = null;
+        $textParts = [];
         $attachments = [];
 
         foreach ($parts as $part) {
             $mimePart = $part->getMimePart();
             if ($mimePart instanceof DataPart) {
                 $attachments[] = $mimePart;
-            } elseif ($mimePart instanceof TextPart && $body === null) {
-                $headers = $mimePart->getHeaders();
-                $body = $mimePart;
+            } elseif ($mimePart instanceof TextPart) {
+                $textParts[] = $mimePart;
             }
         }
+
+        $textParts = $this->combineAlternatives($textParts);
+        $body = array_shift($textParts);
+        if ($body instanceof TextPart) {
+            $headers = $body->getHeaders();
+        }
+        // Further text parts follow the body
+        $attachments = [...$textParts, ...$attachments];
 
         if ($attachments) {
             try {
@@ -57,6 +65,26 @@ class MimeMessage implements MimeMessageInterface
         }
 
         $this->mimeMessage = new Message($headers, $body);
+    }
+
+    /**
+     * Combine a plain text and an HTML part into alternative versions of the body, with the preferred HTML part last
+     *
+     * @param TextPart[] $textParts
+     * @return AbstractPart[]
+     */
+    private function combineAlternatives(array $textParts): array
+    {
+        $partsBySubtype = [];
+        foreach ($textParts as $textPart) {
+            $partsBySubtype[$textPart->getMediaSubtype()] = $textPart;
+        }
+
+        if (count($textParts) === 2 && isset($partsBySubtype['plain'], $partsBySubtype['html'])) {
+            return [new AlternativePart($partsBySubtype['plain'], $partsBySubtype['html'])];
+        }
+
+        return $textParts;
     }
 
     /**
