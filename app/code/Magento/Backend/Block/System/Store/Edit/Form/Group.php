@@ -13,7 +13,7 @@ namespace Magento\Backend\Block\System\Store\Edit\Form;
 class Group extends \Magento\Backend\Block\System\Store\Edit\AbstractForm
 {
     /**
-     * @var \Magento\Catalog\Model\Config\Source\Category
+     * @var \Magento\Framework\Data\OptionSourceInterface
      */
     protected $_category;
 
@@ -31,7 +31,7 @@ class Group extends \Magento\Backend\Block\System\Store\Edit\AbstractForm
      * @param \Magento\Backend\Block\Template\Context $context
      * @param \Magento\Framework\Registry $registry
      * @param \Magento\Framework\Data\FormFactory $formFactory
-     * @param \Magento\Catalog\Model\Config\Source\Category $category
+     * @param \Magento\Framework\Data\OptionSourceInterface $category
      * @param \Magento\Store\Model\StoreFactory $storeFactory
      * @param \Magento\Store\Model\WebsiteFactory $websiteFactory
      * @param array $data
@@ -40,7 +40,7 @@ class Group extends \Magento\Backend\Block\System\Store\Edit\AbstractForm
         \Magento\Backend\Block\Template\Context $context,
         \Magento\Framework\Registry $registry,
         \Magento\Framework\Data\FormFactory $formFactory,
-        \Magento\Catalog\Model\Config\Source\Category $category,
+        \Magento\Framework\Data\OptionSourceInterface $category,
         \Magento\Store\Model\StoreFactory $storeFactory,
         \Magento\Store\Model\WebsiteFactory $websiteFactory,
         array $data = []
@@ -135,7 +135,7 @@ class Group extends \Magento\Backend\Block\System\Store\Edit\AbstractForm
 
         $fieldset->addField(
             'group_root_category_id',
-            'select',
+            $categories ? 'select' : 'hidden',
             [
                 'name' => 'group[root_category_id]',
                 'label' => __('Root Category'),
