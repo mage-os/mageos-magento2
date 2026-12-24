@@ -101,7 +101,6 @@ abstract class AbstractAggregateCalculator extends AbstractCalculator
 
         $applyTaxAfterDiscount = $this->config->applyTaxAfterDiscount($this->storeId);
         $discountAmount = $item->getDiscountAmount();
-        $discountTaxCompensationAmount = 0;
 
         // Calculate $rowTotal
         $price = $this->calculationTool->round($item->getUnitPrice());
@@ -161,6 +160,7 @@ abstract class AbstractAggregateCalculator extends AbstractCalculator
         $rowTax = array_sum($rowTaxes);
         $rowTaxBeforeDiscount = array_sum($rowTaxesBeforeDiscount);
         $rowTotalInclTax = $rowTotal + $rowTaxBeforeDiscount;
+        $discountTaxCompensationAmount = $this->getExcessDiscountCompensation($item, $rowTotal, $rowTax);
         $priceInclTax = $rowTotalInclTax / $quantity;
 
         if ($round) {

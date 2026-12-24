@@ -235,6 +235,27 @@ abstract class AbstractCalculator
     abstract protected function calculateWithTaxNotInPrice(QuoteDetailsItemInterface $item, $quantity, $round = true);
 
     /**
+     * Get the amount that keeps a row from dropping below zero when the discount is applied on the price including tax
+     *
+     * Such a discount can be as high as the row total including tax. The tax shrinks with the discount though, so the
+     * part of the discount that exceeds the row total and the remaining tax has nothing left to reduce.
+     *
+     * @param QuoteDetailsItemInterface $item
+     * @param float $rowTotal
+     * @param float $rowTax
+     * @return float
+     */
+    protected function getExcessDiscountCompensation(
+        QuoteDetailsItemInterface $item,
+        float $rowTotal,
+        float $rowTax
+    ): float {
+        $excess = (float)$item->getDiscountAmount() - $rowTotal - $rowTax;
+
+        return $excess > 0 && $this->config->discountTax($this->storeId) ? $excess : 0.0;
+    }
+
+    /**
      * Get address rate request
      *
      * Request object contain:
