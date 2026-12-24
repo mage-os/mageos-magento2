@@ -168,6 +168,67 @@ class PriceFilterTest extends AbstractFiltersTest
      * @param array $config
      * @param array $products
      * @param array $expectation
+     * @param string $selectedRange
+     * @return void
+     */
+    #[DataProvider('getFiltersInsideSelectedRangeDataProvider')]
+    public function testGetFiltersInsideSelectedRange(
+        array $config,
+        array $products,
+        array $expectation,
+        string $selectedRange
+    ): void {
+        $this->applyCatalogConfig($config);
+        $this->navigationBlock->getRequest()->setParams($this->getRequestParams($selectedRange));
+        $this->getCategoryFiltersAndAssert(
+            $products,
+            ['is_filterable' => AbstractFilter::ATTRIBUTE_OPTIONS_ONLY_WITH_RESULTS],
+            $expectation,
+            'Category 999'
+        );
+    }
+
+    /**
+     * @return array
+     */
+    public static function getFiltersInsideSelectedRangeDataProvider(): array
+    {
+        $auto = ['catalog/layered_navigation/price_range_calculation' => 'auto'];
+        $manual = [
+            'catalog/layered_navigation/price_range_calculation' => 'manual',
+            'catalog/layered_navigation/price_range_step' => 10,
+            'catalog/layered_navigation/price_range_max_intervals' => 10,
+        ];
+        $lowerLimit = [
+            'products' => ['simple1000' => 12.00, 'simple1001' => 18.00, 'simple1002' => 25.00],
+            'expectation' => [
+                ['label' => '$15.00 - $19.99', 'value' => '15-20,15-30', 'count' => 1],
+                ['label' => '$20.00 and above', 'value' => '20-30,15-30', 'count' => 1],
+            ],
+            'selectedRange' => '15-30',
+        ];
+        $upperLimit = [
+            'products' => ['simple1000' => 12.00, 'simple1001' => 22.00, 'simple1002' => 28.00],
+            'expectation' => [
+                ['label' => '$10.00 - $19.99', 'value' => '10-20,-25', 'count' => 1],
+                ['label' => '$20.00 and above', 'value' => '20-25,-25', 'count' => 1],
+            ],
+            'selectedRange' => '-25',
+        ];
+
+        return [
+            'auto_calculation_with_lower_limit_inside_of_a_range' => ['config' => $auto] + $lowerLimit,
+            'auto_calculation_with_upper_limit_inside_of_a_range' => ['config' => $auto] + $upperLimit,
+            'manual_calculation_with_lower_limit_inside_of_a_range' => ['config' => $manual] + $lowerLimit,
+            'manual_calculation_with_upper_limit_inside_of_a_range' => ['config' => $manual] + $upperLimit,
+        ];
+    }
+
+    /**
+     * @magentoDataFixture Magento/Catalog/_files/category_with_three_products.php
+     * @param array $config
+     * @param array $products
+     * @param array $expectation
      * @param string $filterValue
      * @return void
      */

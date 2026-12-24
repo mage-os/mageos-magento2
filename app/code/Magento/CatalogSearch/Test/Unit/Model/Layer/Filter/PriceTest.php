@@ -288,4 +288,85 @@ class PriceTest extends TestCase
             ->willReturn([]);
         $this->target->getItems();
     }
+
+    /**
+     * @param string $selected
+     * @param array $expected value by label
+     * @return void
+     */
+    #[DataProvider('selectedRangeDataProvider')]
+    public function testGetItemsStaysInsideTheSelectedRange(string $selected, array $expected): void
+    {
+        $this->attribute->method('getAttributeCode')->willReturn('price');
+        $this->fulltextCollection->method('addFieldToFilter')->willReturnSelf();
+        $this->fulltextCollection->method('getFacetedData')->with('price')->willReturn([
+            '50_60' => ['value' => '50_60', 'count' => 10],
+            '60_70' => ['value' => '60_70', 'count' => 20],
+            '70_80' => ['value' => '70_80', 'count' => 15],
+        ]);
+        $this->request->method('getParam')->willReturn($selected);
+
+        $this->target->setCurrencyRate(1);
+        $this->target->setAttributeModel($this->attribute);
+        $this->target->apply($this->request);
+
+        $actual = [];
+        foreach ($this->target->getItems() as $item) {
+            $actual[(string)$item->getLabel()] = $item->getValue();
+        }
+        $this->assertSame($expected, $actual);
+    }
+
+    /**
+     * @return array
+     */
+    public static function selectedRangeDataProvider(): array
+    {
+        return [
+            'nothing selected' => [
+                '',
+                ['$50.00 - $59.99' => '50-60', '$60.00 - $69.99' => '60-70', '$70.00 and above' => '70-80'],
+            ],
+            'both ends inside of a range' => [
+                '55-75.5',
+                [
+                    '$55.00 - $59.99' => '55-60,55-75.5',
+                    '$60.00 - $69.99' => '60-70,55-75.5',
+                    '$70.00 and above' => '70-75.5,55-75.5',
+                ],
+            ],
+            'only a lower limit' => [
+                '55-',
+                [
+                    '$55.00 - $59.99' => '55-60,55-',
+                    '$60.00 - $69.99' => '60-70,55-',
+                    '$70.00 and above' => '70-80,55-',
+                ],
+            ],
+            'only an upper limit' => [
+                '-75',
+                [
+                    '$50.00 - $59.99' => '50-60,-75',
+                    '$60.00 - $69.99' => '60-70,-75',
+                    '$70.00 and above' => '70-75,-75',
+                ],
+            ],
+            'limits equal to those of the ranges' => [
+                '50-80',
+                [
+                    '$50.00 - $59.99' => '50-60,50-80',
+                    '$60.00 - $69.99' => '60-70,50-80',
+                    '$70.00 and above' => '70-80,50-80',
+                ],
+            ],
+            'earlier selection is kept' => [
+                '55-75,50-100',
+                [
+                    '$55.00 - $59.99' => '55-60,55-75,50-100',
+                    '$60.00 - $69.99' => '60-70,55-75,50-100',
+                    '$70.00 and above' => '70-75,55-75,50-100',
+                ],
+            ],
+        ];
+    }
 }
