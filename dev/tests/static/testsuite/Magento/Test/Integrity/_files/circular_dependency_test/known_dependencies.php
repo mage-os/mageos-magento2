@@ -299,13 +299,9 @@ return [
         'magento/module-user',
     ],
     'magento/module-media-storage' => [
-        'magento/module-asynchronous-operations',
-        'magento/module-authorization',
         'magento/module-backend',
-        'magento/module-catalog',
         'magento/module-config',
         'magento/module-store',
-        'magento/module-theme',
     ],
     'magento/module-msrp' => [
         'magento/module-catalog',

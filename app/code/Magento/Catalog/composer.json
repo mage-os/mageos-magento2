@@ -52,7 +52,8 @@
         ],
         "psr-4": {
             "Magento\\Catalog\\": "",
-            "Magento\\Backend\\": "BackwardCompatibility/Backend/"
+            "Magento\\Backend\\": "BackwardCompatibility/Backend/",
+            "Magento\\MediaStorage\\": "BackwardCompatibility/MediaStorage/"
         }
     }
 }
