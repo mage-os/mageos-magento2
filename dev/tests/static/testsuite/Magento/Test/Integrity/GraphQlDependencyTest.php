@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Magento\Test\Integrity;
 
-use Magento\Framework\App\ObjectManager;
+use Magento\Framework\App\Bootstrap;
 use Magento\Framework\App\Utility\AggregateInvoker;
 use Magento\Framework\App\Utility\Files;
 use Magento\Framework\Component\ComponentRegistrar;
@@ -40,7 +40,7 @@ class GraphQlDependencyTest extends TestCase
                 'MAGETWO-43654: The build is running from vendor/magento. DependencyTest is skipped.'
             );
         }
-        $objectManager = ObjectManager::getInstance();
+        $objectManager = Bootstrap::create(BP, $_SERVER)->getObjectManager();
         $this->dependencyProvider = $objectManager->create(GraphQlSchemaDependencyProvider::class);
     }
 
