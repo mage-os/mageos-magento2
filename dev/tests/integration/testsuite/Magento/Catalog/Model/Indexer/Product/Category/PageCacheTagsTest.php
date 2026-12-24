@@ -7,18 +7,21 @@ declare(strict_types=1);
 
 namespace Magento\Catalog\Model\Indexer\Product\Category;
 
+use Magento\Catalog\Api\CategoryRepositoryInterface;
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\Indexer\Product\Category as ProductCategoryIndexer;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Test\Fixture\Category as CategoryFixture;
 use Magento\Catalog\Test\Fixture\Product as ProductFixture;
 use Magento\Framework\Indexer\IndexerRegistry;
+use Magento\Framework\View\LayoutInterface;
 use Magento\PageCache\Model\Cache\Type;
 use Magento\TestFramework\Fixture\AppArea;
 use Magento\TestFramework\Fixture\Cache;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 use Magento\TestFramework\Helper\Bootstrap;
+use Magento\Theme\Block\Html\Topmenu;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -56,5 +59,27 @@ class PageCacheTagsTest extends TestCase
         $this->assertFalse($pageCache->load('parent_listing'));
         $this->assertFalse($pageCache->load('child_listing'));
         $this->assertSame('content', $pageCache->load('page_with_menu'));
+    }
+
+    #[
+        AppArea('adminhtml'),
+        Cache(Type::TYPE_IDENTIFIER, true),
+        DataFixture(CategoryFixture::class, as: 'parent'),
+        DataFixture(CategoryFixture::class, ['parent_id' => '$parent.id$'], 'child')
+    ]
+    public function testRenamedSubcategoryPurgesPagesWithTopMenu(): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $fixtures = DataFixtureStorageManager::getStorage();
+        $pageCache = $objectManager->get(Type::class);
+        $menu = $objectManager->get(LayoutInterface::class)->createBlock(Topmenu::class);
+        $pageCache->save('content', 'page_with_menu', $menu->getIdentities());
+
+        $categoryRepository = $objectManager->get(CategoryRepositoryInterface::class);
+        $category = $categoryRepository->get($fixtures->get('child')->getId());
+        $category->setName('Renamed subcategory');
+        $categoryRepository->save($category);
+
+        $this->assertFalse($pageCache->load('page_with_menu'));
     }
 }
