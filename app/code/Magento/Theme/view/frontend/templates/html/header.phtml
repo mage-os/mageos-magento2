@@ -7,14 +7,46 @@
 /**
  * @var \Magento\Theme\Block\Html\Header $block
  * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
  */
 $welcomeMessage = $block->getWelcome();
+
+// Greeting at first paint, before Knockout binds. The page cache keeps a guest and a logged-in variant:
+// the guest one carries the welcome text in its markup, the logged-in one has a script fill .greet-preview
+// with the customer's name from the customer data cache. The ko if/ifnot blocks stay untouched, as
+// Knockout renders them from their original nodes; the preview hides once Knockout binds.
+/** @var \Magento\Customer\ViewModel\CustomerDataPreview|null $customerDataPreview */
+$customerDataPreview = $block->getShowPart() == 'welcome' ? $block->getData('customer_data_preview') : null;
+$isLoggedIn = $customerDataPreview && $customerDataPreview->isLoggedIn();
+$guestText = $customerDataPreview && $customerDataPreview->showsGuestGreeting()
+    ? (string) __((string) $block->getData('welcome'))
+    : '';
+// A heredoc closed by "JS;", not a nowdoc inside the call: the template minifier keeps only that form intact.
+$previewBody = <<<JS
+        const customer = validity.getSection(validity.read, 'customer', config);
+
+        if (!customer || !customer.fullname || validity.isOtherWebsite(customer, config.websiteId)) {
+            return;
+        }
+
+        document.querySelectorAll('.greet.welcome .greet-preview').forEach(function (preview) {
+            preview.textContent = String(preview.getAttribute('data-greeting')).split('%1').join(customer.fullname);
+            preview.removeAttribute('hidden');
+        });
+JS;
+$previewScript = $isLoggedIn ? $customerDataPreview->getScript($previewBody) : '';
+
 // The logged-in greeting stays an attribute, not a JS literal, so quotes cannot break the binding
 // and inline translation keeps it editable; split/join inserts the name verbatim, "$&" included.
 // htmlspecialchars-only escaping keeps backslashes literal for the inline parser's JSON encoding.
 ?>
 <?php if ($block->getShowPart() == 'welcome'): ?>
     <li class="greet welcome" data-bind="scope: 'customer'">
+        <?php if ($previewScript !== ''): ?>
+            <span class="greet-preview" hidden
+                  data-greeting="<?= $escaper->escapeHtmlAttr(__('Welcome, %1!', '%1'), false) ?>"
+                  data-bind="attr: {hidden: true}"></span>
+        <?php endif; ?>
         <!-- ko if: customer().fullname  -->
         <span class="logged-in"
               data-greeting="<?= $escaper->escapeHtmlAttr(__('Welcome, %1!', '%1'), false) ?>"
@@ -23,10 +55,14 @@ $welcomeMessage = $block->getWelcome();
         <!-- /ko -->
         <!-- ko ifnot: customer().fullname  -->
         <span class="not-logged-in"
-              data-bind="text: '<?= $escaper->escapeHtml($welcomeMessage) ?>'"></span>
+              data-bind="text: '<?= $escaper->escapeHtml($welcomeMessage) ?>'"><?=
+                $escaper->escapeHtml($guestText) ?></span>
         <?= $block->getBlockHtml('header.additional') ?>
         <!-- /ko -->
     </li>
+    <?php if ($previewScript !== ''): ?>
+        <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $previewScript, false) ?>
+    <?php endif; ?>
     <?php // phpcs:ignore Magento2.Legacy.PhtmlTemplate ?>
     <script type="text/x-magento-init">
         {
