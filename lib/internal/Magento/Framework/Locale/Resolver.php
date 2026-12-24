@@ -80,7 +80,11 @@ class Resolver implements ResolverInterface, ResetAfterRequestInterface
         $this->defaultLocalePath = $defaultLocalePath;
         $this->scopeType = $scopeType;
         $this->deploymentConfig = $deploymentConfig ?: ObjectManager::getInstance()->get(DeploymentConfig::class);
-        $this->setLocale($locale);
+        // Without an explicit locale, getLocale() resolves it on first use: reading the store configuration here
+        // would make every class that depends on the resolver impossible to create while there is no store data
+        if ($locale !== null) {
+            $this->setLocale($locale);
+        }
     }
 
     /**
@@ -184,5 +188,8 @@ class Resolver implements ResolverInterface, ResetAfterRequestInterface
         while (!empty($this->emulatedLocales)) {
             $this->revert();
         }
+        // Read the locale again on first use, for the store of the next request
+        $this->locale = null;
+        $this->defaultLocale = null;
     }
 }
