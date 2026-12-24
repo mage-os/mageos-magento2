@@ -6,6 +6,9 @@
 
 namespace Magento\Setup\Module\Di\Compiler;
 
+use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Phrase;
+
 class ArgumentsResolver
 {
     /**
@@ -82,6 +85,7 @@ class ArgumentsResolver
      * @param string $instanceType
      * @param ConstructorArgument[] $constructor
      * @return array|null
+     * @throws LocalizedException
      */
     public function getResolvedConstructorArguments($instanceType, $constructor)
     {
@@ -106,9 +110,48 @@ class ArgumentsResolver
                     $constructorArgument
                 );
             }
+
+            $object = $this->findObjectWithoutExport($argument);
+            if ($object !== null) {
+                throw new LocalizedException(new Phrase(
+                    'Constructor argument "$%argument" of "%class" has an object of "%type" as its default value,'
+                        . ' which the compiled configuration cannot contain.'
+                        . ' Remove the default value or configure the argument in di.xml.',
+                    [
+                        'argument' => $constructorArgument->getName(),
+                        'class' => $instanceType,
+                        'type' => get_class($object),
+                    ]
+                ));
+            }
             $arguments[$constructorArgument->getName()] = $argument;
         }
         return $arguments;
+    }
+
+    /**
+     * Returns the first object that var_export() would write as a call to a missing __set_state() method
+     *
+     * @param array $values
+     * @return object|null
+     */
+    private function findObjectWithoutExport(array $values): ?object
+    {
+        foreach ($values as $value) {
+            if (is_array($value)) {
+                $value = $this->findObjectWithoutExport($value);
+            }
+
+            if (is_object($value)
+                && !$value instanceof \UnitEnum
+                && get_class($value) !== \stdClass::class
+                && !is_callable([get_class($value), '__set_state'])
+            ) {
+                return $value;
+            }
+        }
+
+        return null;
     }
 
     /**
