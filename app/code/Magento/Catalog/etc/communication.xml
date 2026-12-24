@@ -15,4 +15,7 @@
     <topic name="catalog_website_attribute_value_sync" request="Magento\AsynchronousOperations\Api\Data\OperationInterface">
         <handler name="catalog_website_attribute_value_sync" type="Magento\Catalog\Model\Attribute\Backend\WebsiteSpecific\ValueSynchronizer" method="process" />
     </topic>
+    <topic name="media.storage.catalog.image.resize" request="Magento\AsynchronousOperations\Api\Data\OperationInterface">
+        <handler name="media.storage.catalog.image.resize" type="Magento\MediaStorage\Model\ConsumerImageResize" method="process" />
+    </topic>
 </config>

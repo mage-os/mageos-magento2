@@ -15,4 +15,7 @@
     <broker topic="catalog_website_attribute_value_sync" exchange="magento">
         <queue name="catalog_website_attribute_value_sync" consumer="catalog_website_attribute_value_sync" handler="Magento\Catalog\Model\Attribute\Backend\WebsiteSpecific\ValueSynchronizer::process"/>
     </broker>
+    <broker topic="media.storage.catalog.image.resize" exchange="magento">
+        <queue name="media.storage.catalog.image.resize" consumer="media.storage.catalog.image.resize" handler="Magento\MediaStorage\Model\ConsumerImageResize::process" />
+    </broker>
 </config>
