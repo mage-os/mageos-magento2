@@ -29,7 +29,7 @@ class TypeDataExtractorPool
      */
     public function __construct(
         ObjectManagerInterface $objectManager,
-        array $extractors
+        array $extractors = []
     ) {
         foreach ($extractors as $key => $extractorItem) {
             if (!($extractorItem instanceof TypeDataExtractorInterface)) {

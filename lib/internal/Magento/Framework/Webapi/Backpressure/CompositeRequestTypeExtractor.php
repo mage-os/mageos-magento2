@@ -21,7 +21,7 @@ class CompositeRequestTypeExtractor implements BackpressureRequestTypeExtractorI
     /**
      * @param BackpressureRequestTypeExtractorInterface[] $extractors
      */
-    public function __construct(array $extractors)
+    public function __construct(array $extractors = [])
     {
         $this->extractors = $extractors;
     }

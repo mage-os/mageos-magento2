@@ -181,4 +181,20 @@ class IndexerShowDimensionsModeCommandTest extends AbstractIndexerCommandCommonS
             ],
         ];
     }
+
+    /**
+     * Indexers with dimensions come from other modules, which may not be installed
+     *
+     * @return void
+     */
+    public function testExecuteWithoutIndexers(): void
+    {
+        $this->configureAdminArea();
+        $commandTester = new CommandTester(
+            new IndexerShowDimensionsModeCommand($this->objectManagerFactory, $this->configReaderMock)
+        );
+
+        $this->assertSame(0, $commandTester->execute([]));
+        $this->assertSame('', $commandTester->getDisplay());
+    }
 }
