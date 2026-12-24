@@ -134,7 +134,8 @@ class CacheCleanerTest extends TestCase
     public function testClean($stockStatusBefore, $stockStatusAfter, $qtyAfter, $stockThresholdQty): void
     {
         $productId = 123;
-        $categoryId = 3;
+        $this->selectMock->method('distinct')->willReturnSelf();
+        $this->selectMock->method('join')->willReturnSelf();
         $this->selectMock->expects($this->any())
             ->method('from')
             ->willReturnSelf();
@@ -169,13 +170,13 @@ class CacheCleanerTest extends TestCase
                     return $this->selectMock;
                 } elseif ($arg1 == 'website_id = ?') {
                     return $this->selectMock;
-                } elseif ($arg1 == 'product_id IN (?)' && $arg2 == [123] && $arg3 == \Zend_Db::INT_TYPE) {
+                } elseif ($arg1 == 'ccp.product_id IN (?)' && $arg2 == [123] && $arg3 == \Zend_Db::INT_TYPE) {
                     return $this->selectMock;
                 }
             });
         $this->connectionMock->expects($this->exactly(1))
             ->method('fetchCol')
-            ->willReturn([$categoryId]);
+            ->willReturn(['1/2/3', '1/2/3/4']);
         $this->stockConfigurationMock->method('getStockThresholdQty')->willReturn($stockThresholdQty);
         $registeredEntities = [];
         $this->cacheContextMock->expects($this->exactly(2))
@@ -193,7 +194,7 @@ class CacheCleanerTest extends TestCase
         $this->unit->clean([], $callback);
 
         $this->assertSame(
-            [Product::CACHE_TAG => [$productId], Product::CACHE_PRODUCT_CATEGORY_TAG => [$categoryId]],
+            [Product::CACHE_TAG => [$productId], Product::CACHE_PRODUCT_CATEGORY_TAG => [1, 2, 3, 4]],
             $registeredEntities
         );
     }
