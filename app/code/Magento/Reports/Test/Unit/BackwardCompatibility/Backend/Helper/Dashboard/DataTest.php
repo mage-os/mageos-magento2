@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Backend\Test\Unit\Helper\Dashboard;
+namespace Magento\Reports\Test\Unit\BackwardCompatibility\Backend\Helper\Dashboard;
 
 use Magento\Backend\Helper\Dashboard\Data as HelperData;
 use Magento\Framework\App\DeploymentConfig;

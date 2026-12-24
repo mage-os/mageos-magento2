@@ -9,6 +9,7 @@
     <acl>
         <resources>
             <resource id="Magento_Backend::admin">
+                <resource id="Magento_Backend::dashboard" title="Dashboard" translate="title" sortOrder="0" />
                 <resource id="Magento_Reports::report" title="Reports" translate="title" sortOrder="70">
                     <resource id="Magento_Reports::report_marketing" title="Marketing" translate="title" sortOrder="10">
                         <resource id="Magento_Reports::shopcart" title="Shopping Cart" translate="title" sortOrder="10">

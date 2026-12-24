@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Backend\Test\Unit\Model\Dashboard\Chart;
+namespace Magento\Reports\Test\Unit\BackwardCompatibility\Backend\Model\Dashboard\Chart;
 
 use Magento\Backend\Model\Dashboard\Chart\Date;
 use Magento\Framework\App\Config\ScopeConfigInterface;

@@ -495,13 +495,6 @@
                     <validate>validate-digits validate-digits-range digits-range-60-31536000</validate>
                 </field>
             </group>
-            <group id="dashboard" translate="label" sortOrder="40" showInDefault="1">
-                <label>Dashboard</label>
-                <field id="enable_charts" translate="label" type="select" sortOrder="1" showInDefault="1" canRestore="1">
-                    <label>Enable Charts</label>
-                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                </field>
-            </group>
             <group id="grid" translate="label" type="text" sortOrder="45" showInDefault="1">
                 <label>Admin Grids</label>
                 <field id="limit_total_number_of_products" translate="label comment"

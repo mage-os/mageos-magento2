@@ -8,6 +8,20 @@
 declare(strict_types=1);
 
 return [
+    // The dashboard belongs to Reports. Its layouts and templates stay in Backend, where themes override them by path
+    'app/code/Magento/Backend/view/adminhtml/layout/adminhtml_dashboard_customersmost.xml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/layout/adminhtml_dashboard_customersnewest.xml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/layout/adminhtml_dashboard_index.xml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/layout/adminhtml_dashboard_productsviewed.xml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/templates/dashboard/chart.phtml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/templates/dashboard/chart/disabled.phtml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/templates/dashboard/chart/period.phtml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/templates/dashboard/graph.phtml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/templates/dashboard/totalbar.phtml' => ['Magento\Reports'],
+    // These load the script of the admin order form, but only in grids that belong to that form
+    'app/code/Magento/Backend/view/adminhtml/templates/dashboard/grid.phtml' => ['Magento\Sales'],
+    'app/code/Magento/Backend/view/adminhtml/templates/widget/grid.phtml' => ['Magento\Sales'],
+    'app/code/Magento/Backend/view/adminhtml/templates/widget/grid/extended.phtml' => ['Magento\Sales'],
     // Stores the class name as frontend model of attributes with the "media_image" input, which only Catalog offers
     'app/code/Magento/Eav/Model/Entity/Attribute.php' => ['Magento\Catalog'],
     // Creates the block for {{block id="..."}} in email templates, which needs a CMS block in Magento_Cms anyway

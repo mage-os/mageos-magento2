@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Backend\Test\Unit\Controller\Adminhtml\Dashboard;
+namespace Magento\Reports\Test\Unit\BackwardCompatibility\Backend\Controller\Adminhtml\Dashboard;
 
 use Magento\Backend\Block\Dashboard\Tab\Customers\Newest;
 use Magento\Backend\Controller\Adminhtml\Dashboard\CustomersNewest;
