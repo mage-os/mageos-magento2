@@ -20,7 +20,7 @@ class ThemeConfigurer
      */
     public function __construct(
         private readonly ProcessRunner $processRunner,
-        private readonly ThemeRegistry $themeRegistry = new ThemeRegistry()
+        private readonly ThemeRegistry $themeRegistry
     ) {
     }
 
