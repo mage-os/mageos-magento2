@@ -632,4 +632,8 @@
             </argument>
         </arguments>
     </type>
+    <preference for="Magento\Integration\Api\CustomerTokenServiceInterface" type="Magento\Integration\Model\CustomerTokenService" />
+    <type name="Magento\Customer\Model\Customer">
+        <plugin name="revokeTokensFromInactiveCustomers" type="Magento\Integration\Plugin\Model\CustomerUser" />
+    </type>
 </config>

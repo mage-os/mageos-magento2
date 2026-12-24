@@ -44,7 +44,9 @@
         "psr-4": {
             "Magento\\Customer\\": "",
             "Magento\\Backend\\": "BackwardCompatibility/Backend/",
-            "Magento\\Theme\\": "BackwardCompatibility/Theme/"
+            "Magento\\Theme\\": "BackwardCompatibility/Theme/",
+            "Magento\\Integration\\": "BackwardCompatibility/Integration/",
+            "Magento\\Store\\": "BackwardCompatibility/Store/"
         }
     }
 }

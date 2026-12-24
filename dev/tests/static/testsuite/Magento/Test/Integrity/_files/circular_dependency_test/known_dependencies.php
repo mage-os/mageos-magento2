@@ -181,7 +181,6 @@ return [
         'magento/module-deploy',
         'magento/module-directory',
         'magento/module-email',
-        'magento/module-encryption-key',
         'magento/module-media-storage',
         'magento/module-store',
     ],
@@ -294,7 +293,6 @@ return [
     'magento/module-integration' => [
         'magento/module-authorization',
         'magento/module-backend',
-        'magento/module-customer',
         'magento/module-security',
         'magento/module-store',
         'magento/module-ui',
@@ -502,7 +500,6 @@ return [
         'magento/module-authorization',
         'magento/module-backend',
         'magento/module-config',
-        'magento/module-customer',
         'magento/module-directory',
         'magento/module-media-storage',
         'magento/module-ui',

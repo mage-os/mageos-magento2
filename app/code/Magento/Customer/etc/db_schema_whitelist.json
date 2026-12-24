@@ -369,5 +369,10 @@
         "constraint": {
             "PRIMARY": true
         }
+    },
+    "oauth_token": {
+        "constraint": {
+            "OAUTH_TOKEN_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true
+        }
     }
 }
