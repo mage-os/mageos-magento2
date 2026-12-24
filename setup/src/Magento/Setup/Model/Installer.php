@@ -49,6 +49,7 @@ use Magento\Framework\Setup\UpgradeSchemaInterface;
 use Magento\Framework\Validation\ValidationException;
 use Magento\Indexer\Model\Indexer\Collection;
 use Magento\RemoteStorage\Driver\DriverException;
+use Magento\Search\Model\SearchEngine\Validator;
 use Magento\Setup\Console\Command\InstallCommand;
 use Magento\Setup\Controller\ResponseTypeInterface;
 use Magento\Setup\Exception;
@@ -1256,6 +1257,9 @@ class Installer
      */
     public function installSearchConfiguration($data)
     {
+        if (!class_exists(Validator::class)) {
+            return; // the code base does not contain Magento_Search
+        }
         /** @var SearchConfig $searchConfig */
         $searchConfig = $this->objectManagerProvider->get()->get(SearchConfig::class);
         $searchConfig->saveConfiguration($data);

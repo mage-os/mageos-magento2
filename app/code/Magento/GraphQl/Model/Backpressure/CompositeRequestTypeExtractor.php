@@ -23,7 +23,7 @@ class CompositeRequestTypeExtractor implements RequestTypeExtractorInterface
     /**
      * @param RequestTypeExtractorInterface[] $extractors
      */
-    public function __construct(array $extractors)
+    public function __construct(array $extractors = [])
     {
         $this->extractors = $extractors;
     }

@@ -6,6 +6,7 @@
         "magento/module-backend": "*",
         "magento/module-config": "*",
         "magento/module-integration": "*",
+        "magento/module-reports": "*",
         "magento/module-store": "*",
         "magento/framework": "*"
     },

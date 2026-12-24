@@ -24,7 +24,7 @@ class CompositeLimitConfigManager implements LimitConfigManagerInterface
     /**
      * @param LimitConfigManagerInterface[] $configs
      */
-    public function __construct(array $configs)
+    public function __construct(array $configs = [])
     {
         $this->configs = $configs;
     }
