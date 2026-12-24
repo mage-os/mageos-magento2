@@ -126,6 +126,9 @@ class Adapter implements AdapterInterface
             $rawResponse ??= $client->query($query);
         } catch (Missing404Exception|BadRequest400Exception $e) {
             $this->logger->critical($e);
+            if ($e instanceof BadRequest400Exception && !$this->isRejectedQuery($e)) {
+                throw new ClientException("Could not perform search query.", $e->getCode(), $e);
+            }
             throw new EmptyRequestDataException("Could not perform search query.");
         } catch (\Exception $e) {
             $this->logger->critical($e);
@@ -147,6 +150,22 @@ class Adapter implements AdapterInterface
             ]
         );
         return $queryResponse;
+    }
+
+    /**
+     * Check whether OpenSearch answered that the query itself is invalid
+     *
+     * The client also throws BadRequest400Exception for the 4xx statuses that have no exception of their own, such
+     * as 429 from an overloaded cluster. Only the response body in the message still tells them apart.
+     *
+     * @param BadRequest400Exception $exception
+     * @return bool
+     */
+    private function isRejectedQuery(BadRequest400Exception $exception): bool
+    {
+        $response = json_decode($exception->getMessage(), true);
+
+        return is_array($response) && ($response['status'] ?? null) === 400;
     }
 
     /**
