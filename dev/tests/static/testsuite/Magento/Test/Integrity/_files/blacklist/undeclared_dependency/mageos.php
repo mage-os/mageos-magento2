@@ -6,6 +6,20 @@
  * Black list for the @see \Magento\Test\Integrity\DependencyTest::testUndeclared()
  */
 return [
+    // The dashboard belongs to Reports. Its layouts and templates stay in Backend, where themes override them by path
+    'app/code/Magento/Backend/view/adminhtml/layout/adminhtml_dashboard_customersmost.xml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/layout/adminhtml_dashboard_customersnewest.xml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/layout/adminhtml_dashboard_index.xml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/layout/adminhtml_dashboard_productsviewed.xml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/templates/dashboard/chart.phtml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/templates/dashboard/chart/disabled.phtml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/templates/dashboard/chart/period.phtml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/templates/dashboard/graph.phtml' => ['Magento\Reports'],
+    'app/code/Magento/Backend/view/adminhtml/templates/dashboard/totalbar.phtml' => ['Magento\Reports'],
+    // These load the script of the admin order form, but only in grids that belong to that form
+    'app/code/Magento/Backend/view/adminhtml/templates/dashboard/grid.phtml' => ['Magento\Sales'],
+    'app/code/Magento/Backend/view/adminhtml/templates/widget/grid.phtml' => ['Magento\Sales'],
+    'app/code/Magento/Backend/view/adminhtml/templates/widget/grid/extended.phtml' => ['Magento\Sales'],
     // Dashboard::getWishlistUrl() only builds a link to the wish list page, so Customer works without Magento_Wishlist
     'app/code/Magento/Customer/Block/Account/Dashboard.php' => ['Magento\Wishlist'],
     // Stores the class name as frontend model of attributes with the "media_image" input, which only Catalog offers

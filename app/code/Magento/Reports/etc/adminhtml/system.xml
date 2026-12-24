@@ -7,6 +7,15 @@
 -->
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
     <system>
+        <section id="admin">
+            <group id="dashboard" translate="label" sortOrder="40" showInDefault="1">
+                <label>Dashboard</label>
+                <field id="enable_charts" translate="label" type="select" sortOrder="1" showInDefault="1" canRestore="1">
+                    <label>Enable Charts</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+        </section>
         <section id="catalog">
             <group id="recently_products" translate="label" type="text" sortOrder="350" showInDefault="1" showInWebsite="1">
                 <label>Recently Viewed/Compared Products</label>

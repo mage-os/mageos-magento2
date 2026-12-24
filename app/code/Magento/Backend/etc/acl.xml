@@ -10,7 +10,6 @@
         <resources>
             <resource id="Magento_Backend::all" title="Allow everything" translate="title" sortOrder="10" />
             <resource id="Magento_Backend::admin" title="Magento Admin" translate="title" sortOrder="20">
-                <resource id="Magento_Backend::dashboard" title="Dashboard" translate="title" sortOrder="0" />
                 <resource id="Magento_Backend::global_search" title="Global Search" translate="title" sortOrder="100" />
                 <resource id="Magento_Backend::myaccount" title="My Account" translate="title" sortOrder="50" />
                 <resource id="Magento_Backend::marketing" title="Marketing" translate="title" sortOrder="50">
