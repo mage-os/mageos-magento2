@@ -8,7 +8,6 @@ declare(strict_types=1);
 namespace Magento\CatalogInventory\Test\Unit\Model\Indexer\Stock;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\Product;
 use Magento\CatalogInventory\Api\StockConfigurationInterface;
 use Magento\CatalogInventory\Model\Configuration;
@@ -178,14 +177,12 @@ class CacheCleanerTest extends TestCase
             ->method('fetchCol')
             ->willReturn([$categoryId]);
         $this->stockConfigurationMock->method('getStockThresholdQty')->willReturn($stockThresholdQty);
+        $registeredEntities = [];
         $this->cacheContextMock->expects($this->exactly(2))
             ->method('registerEntities')
-            ->willReturnCallback(function ($arg1, $arg2) use ($productId, $categoryId) {
-                if ($arg1 == Product::CACHE_TAG && $arg2 == [$productId]) {
-                    return null;
-                } elseif ($arg1 == Category::CACHE_TAG && $arg2 == [$categoryId]) {
-                    return null;
-                }
+            ->willReturnCallback(function ($cacheTag, $ids) use (&$registeredEntities) {
+                $registeredEntities[$cacheTag] = $ids;
+                return $this->cacheContextMock;
             });
         $this->eventManagerMock->expects($this->exactly(2))
             ->method('dispatch')
@@ -194,6 +191,11 @@ class CacheCleanerTest extends TestCase
         $callback = function () {
         };
         $this->unit->clean([], $callback);
+
+        $this->assertSame(
+            [Product::CACHE_TAG => [$productId], Product::CACHE_PRODUCT_CATEGORY_TAG => [$categoryId]],
+            $registeredEntities
+        );
     }
 
     /**

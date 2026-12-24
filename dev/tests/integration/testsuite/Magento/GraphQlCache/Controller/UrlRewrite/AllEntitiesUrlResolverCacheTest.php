@@ -72,7 +72,11 @@ class AllEntitiesUrlResolverCacheTest extends AbstractGraphqlCacheTest
 
     private function assertCacheTags(string $entityId, string $entityCacheTag, HttpResponse $response)
     {
-        $expectedCacheTags  = [$entityCacheTag, $entityCacheTag . '_' . $entityId, 'FPC'];
+        $expectedCacheTags  = [$entityCacheTag, $entityCacheTag . '_' . $entityId];
+        if ($entityCacheTag === 'cat_c') {
+            $expectedCacheTags[] = 'cat_c_p_' . $entityId;
+        }
+        $expectedCacheTags[] = 'FPC';
         $rawActualCacheTags = $response->getHeader('X-Magento-Tags')->getFieldValue();
         $actualCacheTags    = explode(',', $rawActualCacheTags);
         $this->assertEquals($expectedCacheTags, $actualCacheTags);
