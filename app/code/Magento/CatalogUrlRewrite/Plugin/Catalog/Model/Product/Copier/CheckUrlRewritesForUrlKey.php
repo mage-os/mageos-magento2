@@ -48,24 +48,20 @@ class CheckUrlRewritesForUrlKey
             return false;
         }
 
-        $requestPaths = $this->getRequestPaths($duplicate);
-        if (!$requestPaths) {
-            return true;
+        $storeIdsByPath = [];
+        foreach ($this->getRequestPaths($duplicate) as $storeId => $requestPath) {
+            $storeIdsByPath[$requestPath][] = $storeId;
         }
 
-        $urlRewrites = $this->urlFinder->findAllByData(
-            [
-                UrlRewrite::REQUEST_PATH => array_values(array_unique($requestPaths)),
-                UrlRewrite::STORE_ID => array_keys($requestPaths),
-            ]
-        );
-        foreach ($urlRewrites as $urlRewrite) {
-            $requestPath = $requestPaths[(int)$urlRewrite->getStoreId()] ?? null;
-            if ($requestPath !== null
-                && mb_strtolower($requestPath) === mb_strtolower($urlRewrite->getRequestPath())
-                && !$this->isOwnRewrite($urlRewrite, $duplicate)
-            ) {
-                return false;
+        // The database decides which paths are equal: its collation also ignores accents and trailing spaces.
+        foreach ($storeIdsByPath as $requestPath => $storeIds) {
+            $urlRewrites = $this->urlFinder->findAllByData(
+                [UrlRewrite::REQUEST_PATH => (string)$requestPath, UrlRewrite::STORE_ID => $storeIds]
+            );
+            foreach ($urlRewrites as $urlRewrite) {
+                if (!$this->isOwnRewrite($urlRewrite, $duplicate)) {
+                    return false;
+                }
             }
         }
 

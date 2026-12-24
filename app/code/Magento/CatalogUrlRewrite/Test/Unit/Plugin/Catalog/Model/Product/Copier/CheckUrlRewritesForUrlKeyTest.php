@@ -49,7 +49,7 @@ class CheckUrlRewritesForUrlKeyTest extends TestCase
                 . ($arguments[1] === 2 ? '.htm' : '.html'));
         $this->urlFinder = $this->createMock(UrlFinderInterface::class);
         $getStoresList = $this->createStub(GetStoresListByWebsiteIds::class);
-        $getStoresList->method('execute')->willReturnMap([[[1], ['1', '2']]]);
+        $getStoresList->method('execute')->willReturnMap([[[1], ['1', '2', '3']]]);
         $this->plugin = new CheckUrlRewritesForUrlKey(
             $this->productUrlPathGenerator,
             $this->urlFinder,
@@ -73,8 +73,7 @@ class CheckUrlRewritesForUrlKeyTest extends TestCase
     /**
      * @param int $storeId
      * @param int|null $duplicateId
-     * @param array $expectedFilter
-     * @param array $rewrites
+     * @param array $lookups Expected filters with the rewrites each of them finds
      * @param bool $expected
      * @return void
      */
@@ -82,15 +81,18 @@ class CheckUrlRewritesForUrlKeyTest extends TestCase
     public function testChecksRequestPathsPerStore(
         int $storeId,
         ?int $duplicateId,
-        array $expectedFilter,
-        array $rewrites,
+        array $lookups,
         bool $expected
     ): void {
         $serializer = $this->createStub(Json::class);
-        $this->urlFinder->expects($this->once())
-            ->method('findAllByData')
-            ->with($expectedFilter)
-            ->willReturn(array_map(static fn (array $data) => new UrlRewrite($data, $serializer), $rewrites));
+        $filters = [];
+        $this->urlFinder->method('findAllByData')
+            ->willReturnCallback(static function (array $filter) use (&$filters, $lookups, $serializer): array {
+                $rewrites = $lookups[count($filters)][1] ?? [];
+                $filters[] = $filter;
+
+                return array_map(static fn (array $data) => new UrlRewrite($data, $serializer), $rewrites);
+            });
 
         $this->assertSame(
             $expected,
@@ -100,6 +102,7 @@ class CheckUrlRewritesForUrlKeyTest extends TestCase
                 $this->createDuplicate($storeId, $duplicateId)
             )
         );
+        $this->assertSame(array_column($lookups, 0), $filters);
     }
 
     /**
@@ -107,64 +110,45 @@ class CheckUrlRewritesForUrlKeyTest extends TestCase
      */
     public static function rewritesDataProvider(): array
     {
-        $allStores = [
-            UrlRewrite::REQUEST_PATH => ['key-1.html', 'key-1.htm'],
-            UrlRewrite::STORE_ID => [1, 2],
-        ];
-        $secondStore = [
-            UrlRewrite::REQUEST_PATH => ['key-1.htm'],
-            UrlRewrite::STORE_ID => [2],
-        ];
+        $html = [UrlRewrite::REQUEST_PATH => 'key-1.html', UrlRewrite::STORE_ID => [1, 3]];
+        $htm = [UrlRewrite::REQUEST_PATH => 'key-1.htm', UrlRewrite::STORE_ID => [2]];
 
         return [
-            'no rewrites' => [0, null, $allStores, [], true],
+            'no rewrites, one lookup per suffix' => [0, null, [[$html, []], [$htm, []]], true],
             'custom redirect in a store' => [
                 0,
                 null,
-                $allStores,
-                [self::rewrite('key-1.html', 1, 'custom', 0)],
+                [[$html, [self::rewrite('key-1.html', 1, 'custom', 0)]]],
                 false,
             ],
-            'custom redirect differing only in case' => [
+            'path that only the database treats as equal' => [
                 0,
                 null,
-                $allStores,
-                [self::rewrite('Key-1.HTML', 1, 'custom', 0)],
+                [[$html, [self::rewrite('kéy-1.HTML ', 1, 'custom', 0)]]],
                 false,
             ],
             'category with the same path' => [
                 0,
                 null,
-                $allStores,
-                [self::rewrite('key-1.htm', 2, 'category', 5)],
+                [[$html, []], [$htm, [self::rewrite('key-1.htm', 2, 'category', 5)]]],
                 false,
             ],
             'historical redirect of another product' => [
                 0,
                 null,
-                $allStores,
-                [self::rewrite('key-1.html', 1, 'product', 7)],
+                [[$html, [self::rewrite('key-1.html', 3, 'product', 7)]]],
                 false,
-            ],
-            'path of one store used in a store with another suffix' => [
-                0,
-                null,
-                $allStores,
-                [self::rewrite('key-1.html', 2, 'product', 7)],
-                true,
             ],
             'store scope checks only that store' => [
                 2,
                 10,
-                $secondStore,
-                [self::rewrite('key-1.htm', 2, 'cms-page', 3)],
+                [[$htm, [self::rewrite('key-1.htm', 2, 'cms-page', 3)]]],
                 false,
             ],
             'own rewrite of the duplicate' => [
                 2,
                 10,
-                $secondStore,
-                [self::rewrite('key-1.htm', 2, 'product', 10)],
+                [[$htm, [self::rewrite('key-1.htm', 2, 'product', 10)]]],
                 true,
             ],
         ];
@@ -197,7 +181,7 @@ class CheckUrlRewritesForUrlKeyTest extends TestCase
         $duplicate->expects($this->never())->method('getExtensionAttributes');
         $this->urlFinder->expects($this->once())
             ->method('findAllByData')
-            ->with([UrlRewrite::REQUEST_PATH => ['key-1.htm'], UrlRewrite::STORE_ID => [2]])
+            ->with([UrlRewrite::REQUEST_PATH => 'key-1.htm', UrlRewrite::STORE_ID => [2]])
             ->willReturn([]);
 
         $this->assertTrue(
