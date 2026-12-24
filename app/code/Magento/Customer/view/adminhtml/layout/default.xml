@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage-OS. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="global.search">
+            <arguments>
+                <argument name="preview_links" xsi:type="array">
+                    <item name="customers" xsi:type="array">
+                        <item name="id" xsi:type="string">searchPreviewCustomers</item>
+                        <item name="label" xsi:type="string">Customers</item>
+                        <item name="path" xsi:type="string">customer/index/index/</item>
+                        <item name="sort_order" xsi:type="number">30</item>
+                    </item>
+                </argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>

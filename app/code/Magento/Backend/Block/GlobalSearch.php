@@ -35,4 +35,23 @@ class GlobalSearch extends \Magento\Backend\Block\Template
             ]
         ];
     }
+
+    /**
+     * Get the links that open a grid with the search term
+     *
+     * Modules add them to the "preview_links" argument of this block in default.xml.
+     *
+     * @return array<string, array{id: string, label: string, path: string, sort_order?: int}>
+     */
+    public function getPreviewLinks(): array
+    {
+        $links = $this->getData('preview_links') ?? [];
+        uasort(
+            $links,
+            static fn (array $a, array $b): int =>
+                ($a['sort_order'] ?? PHP_INT_MAX) <=> ($b['sort_order'] ?? PHP_INT_MAX)
+        );
+
+        return $links;
+    }
 }

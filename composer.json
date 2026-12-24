@@ -352,6 +352,10 @@
             "Magento\\Framework\\": "lib/internal/Magento/Framework/",
             "Magento\\Setup\\": "setup/src/Magento/Setup/",
             "Magento\\": "app/code/Magento/",
+            "Magento\\Backend\\": [
+                "app/code/Magento/Customer/BackwardCompatibility/Backend/",
+                "app/code/Magento/Sales/BackwardCompatibility/Backend/"
+            ],
             "Magento\\Catalog\\": [
                 "app/code/Magento/Eav/BackwardCompatibility/Catalog/",
                 "app/code/Magento/Store/BackwardCompatibility/Catalog/"
