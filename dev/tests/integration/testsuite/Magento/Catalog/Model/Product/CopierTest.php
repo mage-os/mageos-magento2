@@ -61,6 +61,7 @@ class CopierTest extends TestCase
     /**
      * @param string $entityType
      * @param int $redirectType
+     * @param string $requestPath
      * @return void
      */
     #[
@@ -69,8 +70,11 @@ class CopierTest extends TestCase
         DataFixture(ProductFixture::class, ['sku' => 'copier-rewrite-src', 'url_key' => 'copier-rewrite-src']),
         DataProvider('takenRequestPathDataProvider'),
     ]
-    public function testCopySkipsUrlKeyTakenByUrlRewrite(string $entityType, int $redirectType): void
-    {
+    public function testCopySkipsUrlKeyTakenByUrlRewrite(
+        string $entityType,
+        int $redirectType,
+        string $requestPath = 'copier-rewrite-src-1.html'
+    ): void {
         $objectManager = Bootstrap::getObjectManager();
         $productRepository = $objectManager->get(ProductRepositoryInterface::class);
         $productResource = $objectManager->get(ProductResource::class);
@@ -81,7 +85,7 @@ class CopierTest extends TestCase
             [
                 'entity_type' => $entityType,
                 'entity_id' => 0,
-                'request_path' => 'copier-rewrite-src-1.html',
+                'request_path' => $requestPath,
                 'target_path' => 'copier-rewrite-target.html',
                 'redirect_type' => $redirectType,
                 'store_id' => Store::DISTRO_STORE_ID,
@@ -112,6 +116,9 @@ class CopierTest extends TestCase
             'historical product redirect' => ['product', 301],
             'category path' => ['category', 0],
             'cms page' => ['cms-page', 0],
+            'path in another case' => ['custom', 301, 'Copier-Rewrite-Src-1.HTML'],
+            'path with an accent' => ['custom', 301, 'copiér-rewrite-src-1.html'],
+            'path with a trailing space' => ['custom', 301, 'copier-rewrite-src-1.html '],
         ];
     }
 
