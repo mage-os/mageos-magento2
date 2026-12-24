@@ -33,6 +33,16 @@ class Save extends \Magento\Sales\Controller\Adminhtml\Order\Create implements H
             );
             return $this->resultRedirectFactory->create()->setPath($path);
         }
+        if ($this->isFormReplaced()) {
+            $this->messageManager->addErrorMessage(
+                __(
+                    'Your order was not submitted because another order form was opened in a different tab. '
+                    . 'This page no longer shows the order you entered. '
+                    . 'Check it before you submit again, or start a new order from the Orders page.'
+                )
+            );
+            return $this->resultRedirectFactory->create()->setPath($path);
+        }
 
         try {
             // check if the creation of a new customer is allowed

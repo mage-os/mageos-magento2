@@ -250,6 +250,55 @@ class SaveTest extends AbstractBackendController
     }
 
     /**
+     * A form must not create an order from the quote of a form that was opened later in another tab
+     */
+    #[
+        DbIsolation(true),
+        DataFixture('Magento/Sales/_files/guest_quote_with_addresses.php'),
+    ]
+    public function testSubmitOfReplacedFormIsRejected(): void
+    {
+        $this->prepareRequest();
+        $session = $this->_objectManager->get(Quote::class);
+        $quoteId = $session->getQuoteId();
+        $this->dispatch('backend/sales/order_create/save/order_form_token/' . str_repeat('0', 32));
+
+        $this->assertSessionMessages(
+            $this->equalTo([
+                (string)__(
+                    'Your order was not submitted because another order form was opened in a different tab. '
+                    . 'This page no longer shows the order you entered. '
+                    . 'Check it before you submit again, or start a new order from the Orders page.'
+                )
+            ]),
+            MessageInterface::TYPE_ERROR
+        );
+        $this->assertRedirect($this->stringContains('sales/order_create/'));
+        $this->assertFalse($this->getOrderId());
+        $this->assertEquals($quoteId, $session->getQuoteId());
+    }
+
+    /**
+     * The form that was opened last can be submitted
+     */
+    #[
+        DbIsolation(true),
+        DataFixture('Magento/Sales/_files/guest_quote_with_addresses.php'),
+    ]
+    public function testSubmitOfCurrentFormIsAccepted(): void
+    {
+        $this->prepareRequest();
+        $token = $this->_objectManager->get(Quote::class)->getFormToken();
+        $this->dispatch('backend/sales/order_create/save/order_form_token/' . $token);
+
+        $this->assertSessionMessages(
+            $this->equalTo([(string)__('You created the order.')]),
+            MessageInterface::TYPE_SUCCESS
+        );
+        $this->assertRedirect($this->stringContains('sales/order/view/'));
+    }
+
+    /**
      * Gets quote by reserved order id.
      *
      * @param string $reservedOrderId
