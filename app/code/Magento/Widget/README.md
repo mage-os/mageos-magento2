@@ -6,7 +6,6 @@ This module allows Magento application to be extended with custom widget blocks.
 
 Before installing this module, note that this module is dependent on the following modules:
 
-- Magento_Catalog
 - Magento_Cms
 - Magento_Store
 

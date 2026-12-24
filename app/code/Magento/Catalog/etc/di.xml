@@ -158,6 +158,7 @@
             <argument name="catalogProductStatus" xsi:type="object">Magento\Catalog\Model\Product\Attribute\Source\Status\Proxy</argument>
             <argument name="productLink" xsi:type="object">Magento\Catalog\Model\Product\Link\Proxy</argument>
         </arguments>
+        <plugin name="cms" type="Magento\Cms\Model\Plugin\Product" sortOrder="100"/>
     </type>
     <type name="Magento\Catalog\Model\ResourceModel\Product\Collection">
         <arguments>
@@ -1429,6 +1430,13 @@
             <argument name="appState" xsi:type="object">Magento\Framework\App\State\Proxy</argument>
             <argument name="imageResize" xsi:type="object">Magento\MediaStorage\Service\ImageResize\Proxy</argument>
             <argument name="imageResizeScheduler" xsi:type="object">Magento\MediaStorage\Service\ImageResizeScheduler\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Widget\Model\ProductTypeList">
+        <arguments>
+            <argument name="lists" xsi:type="array">
+                <item name="catalog" xsi:type="object">Magento\Catalog\Model\Product\Type</item>
+            </argument>
         </arguments>
     </type>
 </config>

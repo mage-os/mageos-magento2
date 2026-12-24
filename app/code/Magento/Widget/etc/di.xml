@@ -43,6 +43,12 @@
     <type name="Magento\Widget\Model\Widget\Instance">
         <arguments>
             <argument name="xmlValidatorFactory" xsi:type="object">WidgetXmlValidatorFactory</argument>
+            <argument name="productType" xsi:type="object">Magento\Widget\Model\ProductTypeList</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Widget\Block\Adminhtml\Widget\Instance\Edit\Tab\Main\Layout">
+        <arguments>
+            <argument name="productType" xsi:type="object">Magento\Widget\Model\ProductTypeList</argument>
         </arguments>
     </type>
 </config>
