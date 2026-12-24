@@ -259,14 +259,12 @@ return [
     ],
     'magento/module-eav' => [
         'magento/module-backend',
-        'magento/module-catalog',
         'magento/module-config',
         'magento/module-media-storage',
         'magento/module-store',
     ],
     'magento/module-email' => [
         'magento/module-backend',
-        'magento/module-cms',
         'magento/module-config',
         'magento/module-media-storage',
         'magento/module-store',
@@ -348,7 +346,6 @@ return [
     ],
     'magento/module-page-cache' => [
         'magento/module-backend',
-        'magento/module-catalog',
         'magento/module-config',
         'magento/module-store',
     ],
@@ -508,7 +505,6 @@ return [
     'magento/module-store' => [
         'magento/module-authorization',
         'magento/module-backend',
-        'magento/module-catalog',
         'magento/module-config',
         'magento/module-customer',
         'magento/module-directory',
@@ -533,7 +529,6 @@ return [
     ],
     'magento/module-theme' => [
         'magento/module-backend',
-        'magento/module-cms',
         'magento/module-config',
         'magento/module-csp',
         'magento/module-customer',

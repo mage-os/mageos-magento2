@@ -6,7 +6,7 @@
 
 namespace Magento\Eav\Block\Adminhtml\Attribute\Edit\Main;
 
-use Magento\Catalog\Model\ResourceModel\Eav\Attribute;
+use Magento\Eav\Model\Entity\Attribute;
 
 /**
  * Product attribute add/edit form main tab

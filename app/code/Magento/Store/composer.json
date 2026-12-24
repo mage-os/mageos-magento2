@@ -7,7 +7,6 @@
     "require": {
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
-        "magento/module-catalog": "*",
         "magento/module-config": "*",
         "magento/module-directory": "*",
         "magento/module-media-storage": "*",
@@ -17,6 +16,7 @@
         "magento/module-backend": "*"
     },
     "suggest": {
+        "magento/module-catalog": "*",
         "magento/module-deploy": "*"
     },
     "type": "magento2-module",
@@ -29,7 +29,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\Store\\": ""
+            "Magento\\Store\\": "",
+            "Magento\\Catalog\\": "BackwardCompatibility/Catalog/"
         }
     }
 }
