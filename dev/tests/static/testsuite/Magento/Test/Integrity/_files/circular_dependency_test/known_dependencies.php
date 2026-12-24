@@ -4,7 +4,8 @@
  * See COPYING.txt for license details.
  *
  * Requirements in composer.json that are part of a circular dependency, keyed by the requiring module.
- * Don't add entries. Remove them when a module no longer needs the other one.
+ * Only add an entry if the required module is the more basic one, so that an older requirement causes the cycle.
+ * Remove entries when a module no longer needs the other one.
  *
  * @see \Magento\Test\Integrity\CircularDependencyTest
  */
