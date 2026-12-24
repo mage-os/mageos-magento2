@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Widget\Test\Unit\Model\ResourceModel\Layout\Link;
+namespace Magento\Theme\Test\Unit\BackwardCompatibility\Widget\Model\ResourceModel\Layout\Link;
 
 use Magento\Framework\Data\Collection\Db\FetchStrategyInterface;
 use Magento\Framework\Data\Collection\EntityFactory;
@@ -13,7 +13,7 @@ use Magento\Framework\DB\Select;
 use Magento\Framework\Event\ManagerInterface;
 use Magento\Framework\Stdlib\DateTime;
 use Magento\Widget\Model\ResourceModel\Layout\Link\Collection;
-use Magento\Widget\Test\Unit\Model\ResourceModel\Layout\AbstractTestCase;
+use Magento\Theme\Test\Unit\BackwardCompatibility\Widget\Model\ResourceModel\Layout\AbstractTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\LoggerInterface;

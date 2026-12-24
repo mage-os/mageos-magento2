@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Widget\Test\Unit\Model\ResourceModel\Layout;
+namespace Magento\Theme\Test\Unit\BackwardCompatibility\Widget\Model\ResourceModel\Layout;
 
 use Magento\Framework\DB\Adapter\Pdo\Mysql;
 use Magento\Framework\DB\Select;
