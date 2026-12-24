@@ -352,6 +352,9 @@
             "Magento\\Framework\\": "lib/internal/Magento/Framework/",
             "Magento\\Setup\\": "setup/src/Magento/Setup/",
             "Magento\\": "app/code/Magento/",
+            "Magento\\Store\\": "app/code/Magento/Customer/BackwardCompatibility/Store/",
+            "Magento\\Integration\\": "app/code/Magento/Customer/BackwardCompatibility/Integration/",
+            "Magento\\Config\\": "app/code/Magento/EncryptionKey/BackwardCompatibility/Config/",
             "Magento\\Theme\\": "app/code/Magento/Customer/BackwardCompatibility/Theme/",
             "Magento\\Widget\\": "app/code/Magento/Theme/BackwardCompatibility/Widget/",
             "Magento\\UrlRewrite\\": [

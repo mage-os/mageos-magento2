@@ -20,7 +20,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\EncryptionKey\\": ""
+            "Magento\\EncryptionKey\\": "",
+            "Magento\\Config\\": "BackwardCompatibility/Config/"
         }
     }
 }
