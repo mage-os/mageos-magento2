@@ -1863,7 +1863,6 @@
             </argument>
         </arguments>
     </type>
-    <preference for="Magento\Framework\HTTP\AsyncClientInterface" type="Magento\Framework\HTTP\AsyncClient\GuzzleAsyncClient" />
     <!-- Limits in seconds, Guzzle has none by default. An override replaces the whole config, so set both -->
     <virtualType name="Magento\Framework\HTTP\AsyncClient\GuzzleClient" type="GuzzleHttp\Client">
         <arguments>
@@ -1878,6 +1877,7 @@
             <argument name="client" xsi:type="object">Magento\Framework\HTTP\AsyncClient\GuzzleClient</argument>
         </arguments>
     </type>
+    <preference for="Magento\Framework\HTTP\AsyncClientInterface" type="Magento\Framework\HTTP\AsyncClient\GuzzleAsyncClient" />
     <preference for="Magento\Framework\MessageQueue\PoisonPill\PoisonPillCompareInterface" type="Magento\Framework\MessageQueue\PoisonPill\PoisonPillCompare"/>
     <preference for="Magento\Framework\MessageQueue\PoisonPill\PoisonPillPutInterface" type="Magento\Framework\MessageQueue\PoisonPill\PoisonPillPut"/>
     <preference for="Magento\Framework\MessageQueue\PoisonPill\PoisonPillReadInterface" type="Magento\Framework\MessageQueue\PoisonPill\PoisonPillRead"/>
