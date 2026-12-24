@@ -315,8 +315,11 @@ class ConsumerTest extends TestCase
                 $callback($envelope);
             });
 
+        $queue->expects($this->once())->method('reject')->with($envelope, false, 'Broken message')
+            ->willThrowException(new \RuntimeException('Queue not available'));
+
         $messageStateResetter->expects($this->once())->method('resetState')->with($this->configuration);
-        $this->expectException(\Error::class);
+        $this->expectExceptionObject(new \RuntimeException('Queue not available'));
 
         $this->consumer->process();
     }
