@@ -23,13 +23,11 @@ return [
     'magento/module-backend' => [
         'magento/module-backup',
         'magento/module-catalog',
-        'magento/module-cms',
         'magento/module-config',
         'magento/module-customer',
         'magento/module-developer',
         'magento/module-directory',
         'magento/module-eav',
-        'magento/module-quote',
         'magento/module-reports',
         'magento/module-sales',
         'magento/module-security',

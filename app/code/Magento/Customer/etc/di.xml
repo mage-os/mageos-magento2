@@ -621,4 +621,15 @@
     <type name="Magento\Framework\Webapi\ErrorProcessor">
         <plugin name="processValidatorException" type="Magento\Customer\Model\Plugin\Webapi\ErrorProcessorPlugin" sortOrder="10"/>
     </type>
+    <type name="Magento\Backend\Controller\Adminhtml\Index\GlobalSearch">
+        <arguments>
+            <argument name="searchModules" xsi:type="array">
+                <item name="customers" xsi:type="array">
+                    <item name="class" xsi:type="string">Magento\Backend\Model\Search\Customer</item>
+                    <item name="acl" xsi:type="string">Magento_Customer::customer</item>
+                    <item name="sortOrder" xsi:type="number">10</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
 </config>

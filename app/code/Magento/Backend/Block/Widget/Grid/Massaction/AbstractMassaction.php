@@ -16,14 +16,13 @@ use Magento\Framework\Data\Collection\AbstractDb;
 use Magento\Framework\DataObject;
 use Magento\Framework\DB\Select;
 use Magento\Framework\Json\EncoderInterface;
-use Magento\Quote\Model\Quote;
 
 /**
  * Grid widget massaction block
  *
  * phpcs:disable Magento2.Classes.AbstractApi
  * @api
- * @method Quote setHideFormElement(boolean $value) Hide Form element to prevent IE errors
+ * @method $this setHideFormElement(boolean $value) Hide Form element to prevent IE errors
  * @method boolean getHideFormElement()
  * @deprecated 100.2.0 in favour of UI component implementation
  * @since 100.0.2

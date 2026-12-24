@@ -7,9 +7,11 @@
 // phpcs:disable PHPCompatibility.Miscellaneous.RemovedAlternativePHPTags.MaybeASPOpenTagFound
 
 use Magento\Backend\Block\GlobalSearch;
+use Magento\Framework\Escaper;
 use Magento\Framework\Json\Helper\Data;
 
 /** @var $block GlobalSearch */
+/** @var Escaper $escaper */
 /** @var Data $helper */
 $helper = $this->helper(Data::class);
 
@@ -33,18 +35,13 @@ $helper = $this->helper(Data::class);
     </form>
     <script data-template="search-suggest" type="text/x-magento-template">
         <ul class="search-global-menu">
+        <?php foreach ($block->getPreviewLinks() as $link): ?>
         <li class="item">
-            <a id="searchPreviewProducts" href="<?= $block->escapeUrl($block->getUrl('catalog/product/index/')) ?>?search=<%- data.term%>" class="title">"<%- data.term%>" in Products</a>
+            <a id="<?= $escaper->escapeHtmlAttr($link['id']) ?>"
+               href="<?= $escaper->escapeUrl($block->getUrl($link['path'])) ?>?search=<%- data.term%>"
+               class="title">"<%- data.term%>" in <?= $escaper->escapeHtml($link['label']) ?></a>
         </li>
-        <li class="item">
-            <a id="searchPreviewOrders" href="<?= $block->escapeUrl($block->getUrl('sales/order/index/')) ?>?search=<%- data.term%>" class="title">"<%- data.term%>" in Orders</a>
-        </li>
-        <li class="item">
-            <a id="searchPreviewCustomers" href="<?= $block->escapeUrl($block->getUrl('customer/index/index/')) ?>?search=<%- data.term%>" class="title">"<%- data.term%>" in Customers</a>
-        </li>
-        <li class="item">
-            <a id="searchPreviewPages" href="<?= $block->escapeUrl($block->getUrl('cms/page/index/')) ?>?search=<%- data.term%>" class="title">"<%- data.term%>" in Pages</a>
-        </li>
+        <?php endforeach; ?>
             <% if (data.items.length) { %>
             <% _.each(data.items, function(value){ %>
             <li class="item"
