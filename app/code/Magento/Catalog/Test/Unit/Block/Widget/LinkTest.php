@@ -325,4 +325,31 @@ class LinkTest extends TestCase
 
         $this->block->getHref();
     }
+
+    /**
+     * @param string|null $idPath
+     * @param string[] $expectedIdentities
+     */
+    #[DataProvider('getIdentitiesDataProvider')]
+    public function testGetIdentities(?string $idPath, array $expectedIdentities): void
+    {
+        $this->block->setData('id_path', $idPath);
+
+        $this->assertSame($expectedIdentities, $this->block->getIdentities());
+    }
+
+    /**
+     * @return array
+     */
+    public static function getIdentitiesDataProvider(): array
+    {
+        return [
+            'product' => ['product/5', ['cat_p_5']],
+            'product with category' => ['product/5/3', ['cat_p_5']],
+            'category' => ['category/3', ['cat_c_3']],
+            'other entity' => ['cms-page/2', []],
+            'incomplete path' => ['product', []],
+            'no path' => [null, []],
+        ];
+    }
 }
