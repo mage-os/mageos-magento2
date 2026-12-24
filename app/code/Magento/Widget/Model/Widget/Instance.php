@@ -5,7 +5,6 @@
  */
 namespace Magento\Widget\Model\Widget;
 
-use Magento\Catalog\Model\Product\Type;
 use Magento\Framework\App\Cache\TypeListInterface;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\ObjectManager;
@@ -28,6 +27,7 @@ use Magento\Framework\View\Model\Layout\Update\ValidatorFactory;
 use Magento\Widget\Helper\Conditions;
 use Magento\Widget\Model\Config\Reader;
 use Magento\Widget\Model\NamespaceResolver;
+use Magento\Widget\Model\ProductTypeListInterface;
 use Magento\Widget\Model\Widget;
 
 /**
@@ -121,7 +121,7 @@ class Instance extends \Magento\Framework\Model\AbstractModel
     protected $_relatedCacheTypes;
 
     /**
-     * @var Type
+     * @var ProductTypeListInterface
      * @since 101.0.4
      */
     protected $_productType;
@@ -168,7 +168,7 @@ class Instance extends \Magento\Framework\Model\AbstractModel
      * @param Escaper $escaper
      * @param \Magento\Framework\View\FileSystem $viewFileSystem
      * @param TypeListInterface $cacheTypeList
-     * @param Type $productType
+     * @param ProductTypeListInterface $productType
      * @param Reader $reader
      * @param Widget $widgetModel
      * @param NamespaceResolver $namespaceResolver
@@ -190,7 +190,7 @@ class Instance extends \Magento\Framework\Model\AbstractModel
         Escaper $escaper,
         \Magento\Framework\View\FileSystem $viewFileSystem,
         TypeListInterface $cacheTypeList,
-        Type $productType,
+        ProductTypeListInterface $productType,
         Reader $reader,
         Widget $widgetModel,
         NamespaceResolver $namespaceResolver,

@@ -61,4 +61,9 @@
             <table name="catalog_product_link" entity_column="product_id" />
         </subscriptions>
     </view>
+    <view id="cms_page_grid" class="Magento\Catalog\Model\Indexer\Category\Flat" group="indexer">
+        <subscriptions>
+            <table name="cms_page" entity_column="page_id" />
+        </subscriptions>
+    </view>
 </config>
