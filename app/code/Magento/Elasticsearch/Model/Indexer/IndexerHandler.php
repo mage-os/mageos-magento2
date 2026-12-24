@@ -5,7 +5,7 @@
  */
 namespace Magento\Elasticsearch\Model\Indexer;
 
-use Magento\Catalog\Model\Category;
+use Magento\Catalog\Model\Product;
 use Magento\CatalogSearch\Model\Indexer\Fulltext;
 use Magento\CatalogSearch\Model\Indexer\Fulltext\Processor;
 use Magento\Elasticsearch\Model\Adapter\Elasticsearch as ElasticsearchAdapter;
@@ -202,7 +202,7 @@ class IndexerHandler implements IndexerInterface, StackedActionsIndexerInterface
         }
         if (!empty($categoryIds)) {
             $categoryIds = array_unique($categoryIds);
-            $this->cacheContext->registerEntities(Category::CACHE_TAG, $categoryIds);
+            $this->cacheContext->registerEntities(Product::CACHE_PRODUCT_CATEGORY_TAG, $categoryIds);
         }
     }
 

@@ -162,7 +162,7 @@ QUERY;
 
         $response = $this->dispatchGraphQlGETRequest(['query' => $query]);
         $actualCacheTags = explode(',', $response->getHeader('X-Magento-Tags')->getFieldValue());
-        $expectedCacheTags = ['cat_c', 'cat_c_333'];
+        $expectedCacheTags = ['cat_c', 'cat_c_333', 'cat_c_p_333'];
 
         foreach ($expectedCacheTags as $cacheTag) {
             $this->assertContains($cacheTag, $actualCacheTags);
