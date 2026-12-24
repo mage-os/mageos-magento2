@@ -8,7 +8,6 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
         "magento/module-backend": "*",
-        "magento/module-cms": "*",
         "magento/module-config": "*",
         "magento/module-store": "*",
         "magento/module-theme": "*",
@@ -18,6 +17,7 @@
         "magento/module-ui": "*"
     },
     "suggest": {
+        "magento/module-cms": "*",
         "magento/module-theme": "*"
     },
     "type": "magento2-module",

@@ -8,10 +8,12 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
         "magento/module-backend": "*",
-        "magento/module-catalog": "*",
         "magento/module-config": "*",
         "magento/module-media-storage": "*",
         "magento/module-store": "*"
+    },
+    "suggest": {
+        "magento/module-catalog": "*"
     },
     "type": "magento2-module",
     "license": [
@@ -23,7 +25,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\Eav\\": ""
+            "Magento\\Eav\\": "",
+            "Magento\\Catalog\\": "BackwardCompatibility/Catalog/"
         }
     }
 }
