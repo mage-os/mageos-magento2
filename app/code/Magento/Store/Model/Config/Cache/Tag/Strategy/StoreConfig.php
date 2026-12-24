@@ -9,6 +9,7 @@ namespace Magento\Store\Model\Config\Cache\Tag\Strategy;
 
 use Magento\Framework\App\Cache\Tag\StrategyInterface;
 use Magento\Framework\App\Config\ValueInterface;
+use Magento\Framework\DataObject\IdentityInterface;
 
 /**
  * Produce cache tags for store config.
@@ -38,10 +39,13 @@ class StoreConfig implements StrategyInterface
             throw new \InvalidArgumentException('Provided argument is not an object');
         }
 
+        // This strategy replaces the default one, which returns the identities of the object.
+        $tags = $object instanceof IdentityInterface ? $object->getIdentities() : [];
+
         if ($object instanceof ValueInterface && $object->isValueChanged()) {
-            return $this->tagGenerator->generateTags($object);
+            $tags = array_merge($tags, $this->tagGenerator->generateTags($object));
         }
 
-        return [];
+        return $tags;
     }
 }

@@ -14,6 +14,7 @@ use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\Model\Context;
 use Magento\Framework\Model\ResourceModel\AbstractResource;
 use Magento\Framework\Registry;
+use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreResolver;
 use Magento\Store\Model\StoreManagerInterface;
 
@@ -90,8 +91,25 @@ class Value extends ConfigValue implements IdentityInterface
      */
     public function getIdentities()
     {
-        return [
-            self::CACHE_TAG . '_' . $this->storeManager->getStore()->getId(),
-        ];
+        $identities = [];
+        foreach ($this->getAffectedStoreIds() as $storeId) {
+            $identities[] = self::CACHE_TAG . '_' . $storeId;
+        }
+
+        return $identities;
+    }
+
+    /**
+     * Get IDs of the stores that the value applies to
+     *
+     * @return int[]|string[]
+     */
+    private function getAffectedStoreIds(): array
+    {
+        return match ($this->getScope()) {
+            ScopeInterface::SCOPE_STORES => [$this->getScopeId()],
+            ScopeInterface::SCOPE_WEBSITES => $this->storeManager->getWebsite($this->getScopeId())->getStoreIds(),
+            default => array_keys($this->storeManager->getStores()),
+        };
     }
 }

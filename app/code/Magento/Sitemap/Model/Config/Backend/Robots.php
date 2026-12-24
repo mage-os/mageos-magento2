@@ -16,6 +16,7 @@ use Magento\Framework\Model\Context;
 use Magento\Framework\Model\ResourceModel\AbstractResource;
 use Magento\Framework\Registry;
 use Magento\Robots\Model\Config\Value as RobotsValue;
+use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
 
 /**
@@ -77,8 +78,25 @@ class Robots extends Value implements IdentityInterface
      */
     public function getIdentities()
     {
-        return [
-            RobotsValue::CACHE_TAG . '_' . $this->storeManager->getStore()->getId(),
-        ];
+        $identities = [];
+        foreach ($this->getAffectedStoreIds() as $storeId) {
+            $identities[] = RobotsValue::CACHE_TAG . '_' . $storeId;
+        }
+
+        return $identities;
+    }
+
+    /**
+     * Get IDs of the stores that the value applies to
+     *
+     * @return int[]|string[]
+     */
+    private function getAffectedStoreIds(): array
+    {
+        return match ($this->getScope()) {
+            ScopeInterface::SCOPE_STORES => [$this->getScopeId()],
+            ScopeInterface::SCOPE_WEBSITES => $this->storeManager->getWebsite($this->getScopeId())->getStoreIds(),
+            default => array_keys($this->storeManager->getStores()),
+        };
     }
 }
