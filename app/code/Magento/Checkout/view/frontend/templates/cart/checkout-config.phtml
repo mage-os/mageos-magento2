@@ -1,0 +1,38 @@
+<?php
+/**
+ * Copyright © Mage-OS. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+declare(strict_types=1);
+
+/**
+ * Defines window.checkoutConfig for the cart totals when the "Estimate Shipping and Tax" block does not do it.
+ *
+ * @var \Magento\Checkout\Block\Cart\Shipping $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+
+$layout = $block->getLayout();
+$shippingBlockName = (string)$block->getData('shipping_block_name');
+$isShippingBlockDisplayed = false;
+if ($layout->isBlock($shippingBlockName)) {
+    $display = $layout->getElementProperty($shippingBlockName, 'display');
+    $isShippingBlockDisplayed = $display === '' || $display === false || $display === null
+        || filter_var($display, FILTER_VALIDATE_BOOLEAN);
+}
+?>
+<?php if (!$isShippingBlockDisplayed): ?>
+    <?php
+    $scriptString = 'window.checkoutConfig = ' . /* @noEscape */ $block->getSerializedCheckoutConfig() . ';'
+        . 'window.customerData = window.checkoutConfig.customerData;'
+        . 'window.isCustomerLoggedIn = window.checkoutConfig.isCustomerLoggedIn;'
+        . "require(['mage/url', 'Magento_Ui/js/block-loader'], function (url, blockLoader) {"
+        . 'blockLoader("'
+        . $escaper->escapeJs($escaper->escapeUrl($block->getViewFileUrl('images/loader-1.gif')))
+        . '");'
+        . "return url.setBaseUrl('" . $escaper->escapeJs($escaper->escapeUrl($block->getBaseUrl())) . "');"
+        . '});';
+    ?>
+    <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>
+<?php endif; ?>
