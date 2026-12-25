@@ -170,24 +170,6 @@ class Helper extends \Magento\Framework\DB\Helper
     }
 
     /**
-     * Full server version string; MySQL keeps SHOW VARIABLES, other adapters use getServerVersion()
-     *
-     * @return string
-     */
-    private function getServerVersionString(): string
-    {
-        $connection = $this->getConnection();
-        if ($connection instanceof \Magento\Framework\DB\Adapter\Pdo\Mysql) {
-            $versionRow = $connection->fetchRow('SHOW VARIABLES LIKE \'version\'');
-            return (string)($versionRow['Value'] ?? '');
-        }
-        if (method_exists($connection, 'getServerVersion')) {
-            return (string)($connection->getServerVersion() ?? 'unknown');
-        }
-        return 'unknown';
-    }
-
-    /**
      * Returns SQL header data, move from original resource model
      *
      * @return string
@@ -196,7 +178,7 @@ class Helper extends \Magento\Framework\DB\Helper
     {
         $dbConfig = $this->getConnection()->getConfig();
 
-        $versionRow = ['Value' => $this->getServerVersionString()];
+        $versionRow = $this->getConnection()->fetchRow('SHOW VARIABLES LIKE \'version\'');
         $hostName = !empty($dbConfig['unix_socket'])
             ? $dbConfig['unix_socket']
             : (!empty($dbConfig['host']) ? $dbConfig['host'] : 'localhost');
