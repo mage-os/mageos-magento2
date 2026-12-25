@@ -6,33 +6,31 @@
 declare(strict_types=1);
 
 /**
- * Defines window.checkoutConfig for the cart totals when the "Estimate Shipping and Tax" block does not do it.
+ * Defines window.checkoutConfig, which the shopping cart components read when they are loaded.
  *
  * @var \Magento\Checkout\Block\Cart\Shipping $block
  * @var \Magento\Framework\Escaper $escaper
  * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
  */
 
-$layout = $block->getLayout();
-$shippingBlockName = (string)$block->getData('shipping_block_name');
-$isShippingBlockDisplayed = false;
-if ($layout->isBlock($shippingBlockName)) {
-    $display = $layout->getElementProperty($shippingBlockName, 'display');
-    $isShippingBlockDisplayed = $display === '' || $display === false || $display === null
-        || filter_var($display, FILTER_VALIDATE_BOOLEAN);
-}
+$serializedCheckoutConfig = $block->getSerializedCheckoutConfig();
+$loaderImageUrl = $escaper->escapeJs($escaper->escapeUrl($block->getViewFileUrl('images/loader-1.gif')));
+$baseUrl = $escaper->escapeJs($escaper->escapeUrl($block->getBaseUrl()));
+
+$scriptString = <<<script
+
+            window.checkoutConfig = {$serializedCheckoutConfig};
+            window.customerData = window.checkoutConfig.customerData;
+            window.isCustomerLoggedIn = window.checkoutConfig.isCustomerLoggedIn;
+            require([
+                'mage/url',
+                'Magento_Ui/js/block-loader'
+            ], function(url, blockLoader) {
+                blockLoader(
+                    "{$loaderImageUrl}"
+                );
+                return url.setBaseUrl('{$baseUrl}');
+            })
+script;
 ?>
-<?php if (!$isShippingBlockDisplayed): ?>
-    <?php
-    $scriptString = 'window.checkoutConfig = ' . /* @noEscape */ $block->getSerializedCheckoutConfig() . ';'
-        . 'window.customerData = window.checkoutConfig.customerData;'
-        . 'window.isCustomerLoggedIn = window.checkoutConfig.isCustomerLoggedIn;'
-        . "require(['mage/url', 'Magento_Ui/js/block-loader'], function (url, blockLoader) {"
-        . 'blockLoader("'
-        . $escaper->escapeJs($escaper->escapeUrl($block->getViewFileUrl('images/loader-1.gif')))
-        . '");'
-        . "return url.setBaseUrl('" . $escaper->escapeJs($escaper->escapeUrl($block->getBaseUrl())) . "');"
-        . '});';
-    ?>
-    <?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>
-<?php endif; ?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>
