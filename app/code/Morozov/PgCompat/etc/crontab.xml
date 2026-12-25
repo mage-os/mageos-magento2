@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="postgento_maintain_database" instance="Morozov\PgCompat\Cron\MaintainDatabase" method="execute">
+            <schedule>30 3 * * *</schedule>
+        </job>
+    </group>
+</config>
