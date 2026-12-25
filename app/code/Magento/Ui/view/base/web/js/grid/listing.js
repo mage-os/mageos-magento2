@@ -12,8 +12,9 @@ define([
     'Magento_Ui/js/lib/spinner',
     'rjsResolver',
     'uiLayout',
-    'uiCollection'
-], function (ko, _, loader, resolver, layout, Collection) {
+    'uiCollection',
+    'uiRegistry'
+], function (ko, _, loader, resolver, layout, Collection, registry) {
     'use strict';
 
     return Collection.extend({
@@ -86,7 +87,8 @@ define([
             this._super()
                 .initDnd()
                 .initEditor()
-                .initResize();
+                .initResize()
+                .initLoader();
 
             return this;
         },
@@ -115,6 +117,24 @@ define([
             if (this.dndConfig.enabled) {
                 layout([this.dndConfig]);
             }
+
+            return this;
+        },
+
+        /**
+         * Hides the loading mask when the data provider has already loaded
+         * its data. The mask starts visible and is hidden on the provider's
+         * 'reloaded' event, which fires before this component exists when
+         * the data arrives first, for example on a slow connection.
+         *
+         * @returns {Listing} Chainable.
+         */
+        initLoader: function () {
+            registry.get(this.provider, function (provider) {
+                if (!provider.firstLoad) {
+                    this.onDataReloaded();
+                }
+            }.bind(this));
 
             return this;
         },
