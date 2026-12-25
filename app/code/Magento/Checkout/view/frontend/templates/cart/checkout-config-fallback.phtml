@@ -1,0 +1,20 @@
+<?php
+/**
+ * Copyright © Mage-OS. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+declare(strict_types=1);
+
+/**
+ * Defines window.checkoutConfig when the "Estimate Shipping and Tax" block, which normally does it, is not displayed.
+ *
+ * @var \Magento\Checkout\Block\Cart\Shipping $block
+ * @var \Magento\Checkout\ViewModel\Cart\BlockVisibility $blockVisibility
+ */
+
+$blockVisibility = $block->getData('block_visibility');
+$shippingBlockName = (string)$block->getData('shipping_block_name');
+?>
+<?php if (!$blockVisibility->isDisplayed($shippingBlockName)): ?>
+    <?= /* @noEscape */ $block->fetchView($block->getTemplateFile('Magento_Checkout::cart/checkout-config.phtml')) ?>
+<?php endif; ?>
