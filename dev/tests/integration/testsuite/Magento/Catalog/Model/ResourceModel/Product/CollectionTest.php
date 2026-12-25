@@ -318,7 +318,8 @@ class CollectionTest extends \PHPUnit\Framework\TestCase
             . ' LEFT JOIN `' . $urlRewriteTable . '` AS `alias` ON (alias.entity_id =e.entity_id)'
             . ' AND (alias.entity_type = \'product\')';
 
-        self::assertStringContainsString($expected, str_replace(PHP_EOL, '', $sql));
+        $quote = $this->collection->getConnection()->getQuoteIdentifierSymbol();
+        self::assertStringContainsString(str_replace('`', $quote, $expected), str_replace(PHP_EOL, '', $sql));
     }
 
     /**

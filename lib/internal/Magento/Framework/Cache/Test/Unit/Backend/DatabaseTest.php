@@ -273,7 +273,7 @@ class DatabaseTest extends TestCase
     protected function getSaveAdapterMock($result): Mysql
     {
         $connectionMock = $this->getMockBuilder(Mysql::class)
-            ->onlyMethods(['quoteIdentifier', 'query'])
+            ->onlyMethods(['quoteIdentifier', 'query', 'insertOnDuplicate'])
             ->disableOriginalConstructor()
             ->getMock();
 
@@ -290,6 +290,17 @@ class DatabaseTest extends TestCase
         $connectionMock->expects($this->any())
             ->method('query')
             ->willReturn($dbStatementMock);
+
+        $connectionMock->expects($this->any())
+            ->method('insertOnDuplicate')
+            ->with(
+                'data_table',
+                $this->callback(static function (array $row): bool {
+                    return $row['id'] === 4 && $row['data'] === 'data';
+                }),
+                ['data', 'update_time', 'expire_time']
+            )
+            ->willReturn($result);
 
         return $connectionMock;
     }

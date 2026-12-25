@@ -96,9 +96,12 @@ class AreBundleOptionsSalable
             . " AND child_status_store.store_id = {$storeId}",
             []
         );
+        $childStatus = $connection->getIfNullSql('child_status_store.value', 'child_status_global.value');
+        // No ELSE branch: a null status stays null, matching MAX(IFNULL(...) != disabled).
         $isOptionSalableExpr = new \Zend_Db_Expr(
             sprintf(
-                'MAX(IFNULL(child_status_store.value, child_status_global.value) != %s)',
+                'MAX(CASE WHEN %1$s != %2$s THEN 1 WHEN %1$s = %2$s THEN 0 END)',
+                $childStatus,
                 ProductStatus::STATUS_DISABLED
             )
         );
@@ -110,13 +113,13 @@ class AreBundleOptionsSalable
 
         $hasMinRequiredQuantity = $connection->getCheckSql(
             'required = 1 AND manage_stock = 1 AND selection_can_change_qty = 0',
-            '(qty >= bundle_selections.selection_qty OR backorders > 0) AND is_in_stock = 1',
+            $this->toNumber('(qty >= bundle_selections.selection_qty OR backorders > 0) AND is_in_stock = 1'),
             '1'
         );
 
         $requiredInStock = $connection->getCheckSql(
             'required = 1 AND manage_stock = 1 AND selection_can_change_qty = 1',
-            '(qty >= 0 OR backorders > 0) AND is_in_stock = 1',
+            $this->toNumber('(qty >= 0 OR backorders > 0) AND is_in_stock = 1'),
             '1'
         );
 
@@ -130,13 +133,26 @@ class AreBundleOptionsSalable
 
         $select = $connection->select()->from(
             $optionsSaleabilitySelect,
-            [new \Zend_Db_Expr(
+            [$connection->getCheckSql(
                 '(MAX(is_salable) = 1 AND MAX(is_required_and_unsalable) = 0)' .
-                'AND MIN(required_in_stock) = 1 AND MIN(has_min_required_quantity) = 1'
+                'AND MIN(required_in_stock) = 1 AND MIN(has_min_required_quantity) = 1',
+                '1',
+                '0'
             )]
         );
 
         $isSalable = $connection->fetchOne($select);
         return (bool) $isSalable;
+    }
+
+    /**
+     * Turn a condition into 1, 0 or null; not every database treats a condition as a number
+     *
+     * @param string $condition
+     * @return string
+     */
+    private function toNumber(string $condition): string
+    {
+        return sprintf('CASE WHEN %1$s THEN 1 WHEN NOT (%1$s) THEN 0 END', $condition);
     }
 }
