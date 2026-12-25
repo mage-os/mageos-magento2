@@ -44,7 +44,8 @@
             <argument name="data" xsi:type="object">Magento\Framework\GraphQl\Config\Data</argument>
         </arguments>
     </type>
-    <virtualType name="Magento\Framework\GraphQl\Config\Data" type="Magento\Framework\Config\Data">
+    <virtualType name="Magento\Framework\GraphQl\Config\Data"
+                 type="Magento\Framework\GraphQlSchemaStitching\Config\Data">
         <arguments>
             <argument name="reader" xsi:type="object">Magento\Framework\GraphQlSchemaStitching\Reader</argument>
             <argument name="cacheId" xsi:type="string">Magento_Framework_GraphQlSchemaStitching_Config_Data</argument>

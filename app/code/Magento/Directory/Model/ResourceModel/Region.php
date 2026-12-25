@@ -6,6 +6,9 @@
 
 namespace Magento\Directory\Model\ResourceModel;
 
+use Magento\Directory\Model\Region\IsoCode;
+use Magento\Framework\App\ObjectManager;
+
 /**
  * Region Resource Model
  *
@@ -27,17 +30,25 @@ class Region extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
     protected $_localeResolver;
 
     /**
+     * @var IsoCode
+     */
+    private IsoCode $isoCode;
+
+    /**
      * @param \Magento\Framework\Model\ResourceModel\Db\Context $context
      * @param \Magento\Framework\Locale\ResolverInterface $localeResolver
      * @param string $connectionName
+     * @param IsoCode|null $isoCode
      */
     public function __construct(
         \Magento\Framework\Model\ResourceModel\Db\Context $context,
         \Magento\Framework\Locale\ResolverInterface $localeResolver,
-        $connectionName = null
+        $connectionName = null,
+        ?IsoCode $isoCode = null
     ) {
         parent::__construct($context, $connectionName);
         $this->_localeResolver = $localeResolver;
+        $this->isoCode = $isoCode ?? ObjectManager::getInstance()->get(IsoCode::class);
     }
 
     /**
@@ -95,7 +106,7 @@ class Region extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
      * Load object by country id and code or default name
      *
      * @param \Magento\Framework\Model\AbstractModel $object
-     * @param int $countryId
+     * @param string $countryId
      * @param string $value
      * @param string $field
      * @return $this
@@ -114,12 +125,14 @@ class Region extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
         )->where(
             'region.country_id = ?',
             $countryId
-        )->where(
-            "region.{$field} = ?",
-            $value
         );
 
-        $data = $connection->fetchRow($select);
+        $codes = $field === 'code' ? $this->isoCode->getCandidates((string)$countryId, $value) : [];
+        if (count($codes) > 1) {
+            $data = $this->fetchRegionByCodes($select, $codes);
+        } else {
+            $data = $connection->fetchRow($select->where("region.{$field} = ?", $value));
+        }
         if ($data) {
             $object->setData($data);
         }
@@ -127,6 +140,86 @@ class Region extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
         $this->_afterLoad($object);
 
         return $this;
+    }
+
+    /**
+     * Read candidates in one pass. Let the database compare the requested code using the column collation.
+     *
+     * @param \Magento\Framework\DB\Select $select
+     * @param string[] $codes Requested code followed by its aliases
+     * @return array|null
+     */
+    private function fetchRegionByCodes(\Magento\Framework\DB\Select $select, array $codes): ?array
+    {
+        $connection = $this->getConnection();
+        $exact = $connection->quoteInto('region.code = ?', $codes[0]);
+        $select->columns(['is_exact' => $connection->getCheckSql($exact, 1, 0)])
+            ->where('region.code IN (?)', $codes);
+        $rows = $connection->fetchAll($select);
+        foreach ($rows as $row) {
+            if ($row['is_exact'] || count($rows) === 1) {
+                unset($row['is_exact']);
+                return $row;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Match literal codes first. An alias is valid only if exactly one row in the country could match it.
+     *
+     * @param string $countryId
+     * @param string $code
+     * @return array
+     * @internal
+     */
+    public function getCodeCondition(string $countryId, string $code): array
+    {
+        return $this->buildCodeCondition($countryId, $code, false);
+    }
+
+    /**
+     * Return the conditions for the code and default name columns, preserving literal name matches.
+     *
+     * @param string $countryId
+     * @param string $value
+     * @return array
+     * @internal
+     */
+    public function getCodeOrNameConditions(string $countryId, string $value): array
+    {
+        return [$this->buildCodeCondition($countryId, $value, true), $value];
+    }
+
+    /**
+     * Allow a collection to match an alias only when it identifies a single row in the entire country.
+     *
+     * @param string $countryId
+     * @param string $code
+     * @param bool $matchName
+     * @return array
+     */
+    private function buildCodeCondition(string $countryId, string $code, bool $matchName): array
+    {
+        $codes = $this->isoCode->getCandidates($countryId, $code);
+        if (count($codes) === 1) {
+            return ['eq' => $code];
+        }
+
+        $connection = $this->getConnection();
+        $matches = $connection->quoteInto('code IN (?)', $codes);
+        $uniqueCode = $connection->select()
+            ->from($this->getMainTable(), ['MIN(code)'])
+            ->where('country_id = ?', $countryId)
+            ->having('COUNT(*) = 1');
+        if ($matchName) {
+            // Count competing names before pagination, but never expand a name-only hit to its code.
+            $matches .= $connection->quoteInto(' OR default_name = ?', $code);
+            $uniqueCode->having('MIN(code) IN (?)', $codes);
+        }
+        $uniqueCode->where($matches);
+
+        return [['eq' => $code], ['eq' => $uniqueCode]];
     }
 
     /**

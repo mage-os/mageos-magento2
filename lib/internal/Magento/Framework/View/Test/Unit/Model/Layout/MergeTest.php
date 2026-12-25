@@ -15,13 +15,18 @@ use Magento\Framework\Serialize\SerializerInterface;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\Framework\Url\ScopeInterface;
 use Magento\Framework\View\Design\ThemeInterface;
+use Magento\Framework\View\EntitySpecificHandlesList;
 use Magento\Framework\View\Layout\LayoutCacheKeyInterface;
 use Magento\Framework\View\Model\Layout\Merge;
 use Magento\Framework\View\Model\Layout\Update\Validator;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
+/**
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ */
 class MergeTest extends TestCase
 {
     /**
@@ -167,5 +172,233 @@ class MergeTest extends TestCase
         $this->cache->expects($this->never())->method('save');
 
         $this->model->load();
+    }
+
+    /**
+     * Entity-specific handles with no DB content must be excluded from the cache key.
+     */
+    public function testGetCacheIdExcludesEntitySpecificHandlesWithNoDbContent()
+    {
+        $this->theme->method('getArea')->willReturn('frontend');
+        $this->theme->method('getId')->willReturn(1);
+        $this->scope->method('getId')->willReturn(1);
+        $this->mockFileLayout('<layouts><handle id="default"/></layouts>');
+
+        $buildModel = function (array $pageHandles, array $entityHandles): Merge {
+            $entitySpecificHandlesList = $this->createMock(EntitySpecificHandlesList::class);
+            $entitySpecificHandlesList->method('getHandles')->willReturn($entityHandles);
+            $model = $this->objectManagerHelper->getObject(
+                Merge::class,
+                [
+                    'scope' => $this->scope,
+                    'cache' => $this->cache,
+                    'layoutValidator' => $this->layoutValidator,
+                    'logger' => $this->logger,
+                    'appState' => $this->appState,
+                    'layoutCacheKey' => $this->layoutCacheKeyMock,
+                    'serializer' => $this->serializer,
+                    'theme' => $this->theme,
+                    'entitySpecificHandlesList' => $entitySpecificHandlesList,
+                ]
+            );
+            $model->addHandle($pageHandles);
+            return $model;
+        };
+
+        $productA = $buildModel(
+            ['default', 'catalog_product_view', 'catalog_product_view_id_1', 'catalog_product_view_sku_sku-a'],
+            ['catalog_product_view_id_1', 'catalog_product_view_sku_sku-a']
+        );
+        $productB = $buildModel(
+            ['default', 'catalog_product_view', 'catalog_product_view_id_2', 'catalog_product_view_sku_sku-b'],
+            ['catalog_product_view_id_2', 'catalog_product_view_sku_sku-b']
+        );
+
+        $this->assertSame($productA->getCacheId(), $productB->getCacheId());
+    }
+
+    /**
+     * When EntitySpecificHandlesList returns no handles, all handles remain in the cache key.
+     */
+    public function testGetCacheIdWithEmptyEntitySpecificHandlesListPreservesAllHandles()
+    {
+        $this->theme->method('getArea')->willReturn('frontend');
+        $this->theme->method('getId')->willReturn(1);
+        $this->scope->method('getId')->willReturn(1);
+
+        $buildModel = function (array $handles): Merge {
+            $model = $this->objectManagerHelper->getObject(
+                Merge::class,
+                [
+                    'scope' => $this->scope,
+                    'cache' => $this->cache,
+                    'layoutValidator' => $this->layoutValidator,
+                    'logger' => $this->logger,
+                    'appState' => $this->appState,
+                    'layoutCacheKey' => $this->layoutCacheKeyMock,
+                    'serializer' => $this->serializer,
+                    'theme' => $this->theme,
+                    'entitySpecificHandlesList' => $this->createMock(EntitySpecificHandlesList::class),
+                ]
+            );
+            $model->addHandle($handles);
+            return $model;
+        };
+
+        $productA = $buildModel(['default', 'catalog_product_view', 'catalog_product_view_id_1']);
+        $productB = $buildModel(['default', 'catalog_product_view', 'catalog_product_view_id_2']);
+
+        $this->assertNotSame($productA->getCacheId(), $productB->getCacheId());
+    }
+
+    /**
+     * Entity-specific handles declared in layout files must remain in the cache key.
+     *
+     * @param string $fileHandle
+     */
+    #[DataProvider('fileDeclaredEntityHandleDataProvider')]
+    public function testGetCacheIdKeepsEntitySpecificHandlesDeclaredInFiles(string $fileHandle): void
+    {
+        $this->theme->method('getArea')->willReturn('frontend');
+        $this->theme->method('getId')->willReturn(1);
+        $this->scope->method('getId')->willReturn(1);
+        $this->mockFileLayout('<layouts><handle id="' . $fileHandle . '"><body/></handle></layouts>');
+
+        $handles = ['default', 'catalog_product_view'];
+        $entitySpecificHandlesList = $this->createMock(EntitySpecificHandlesList::class);
+        $entitySpecificHandlesList->method('getHandles')->willReturn([$fileHandle, 'catalog_product_view_id_2']);
+        $arguments = [
+            'scope' => $this->scope,
+            'cache' => $this->cache,
+            'layoutCacheKey' => $this->layoutCacheKeyMock,
+            'serializer' => $this->serializer,
+            'theme' => $this->theme,
+            'entitySpecificHandlesList' => $entitySpecificHandlesList,
+        ];
+        $customized = $this->objectManagerHelper->getObject(Merge::class, $arguments);
+        $customized->addHandle([...$handles, $fileHandle]);
+        $plain = $this->objectManagerHelper->getObject(Merge::class, $arguments);
+        $plain->addHandle([...$handles, 'catalog_product_view_id_2']);
+
+        $this->assertNotSame($customized->getCacheId(), $plain->getCacheId());
+    }
+
+    /**
+     * @return array
+     */
+    public static function fileDeclaredEntityHandleDataProvider(): array
+    {
+        return [
+            'theme file for one product' => ['catalog_product_view_id_1'],
+            'selectable custom layout update' => ['catalog_product_view_selectable_sku-a_Custom'],
+        ];
+    }
+
+    /**
+     * Layout XML added with addUpdate() is cached with the merged layout, so it must not end up in a shared entry.
+     */
+    public function testGetCacheIdIsNotSharedWhenLayoutXmlIsAddedDirectly(): void
+    {
+        $this->theme->method('getArea')->willReturn('frontend');
+        $this->theme->method('getId')->willReturn(1);
+        $this->scope->method('getId')->willReturn(1);
+        $this->mockFileLayout('<layouts><handle id="default"/></layouts>');
+
+        $entityHandles = ['cms_page_view_id_a', 'cms_page_view_id_b', 'cms_page_view_id_c'];
+        $entitySpecificHandlesList = $this->createMock(EntitySpecificHandlesList::class);
+        $entitySpecificHandlesList->method('getHandles')->willReturn($entityHandles);
+        $cacheIds = [];
+        foreach ($entityHandles as $handle) {
+            $model = $this->objectManagerHelper->getObject(
+                Merge::class,
+                [
+                    'scope' => $this->scope,
+                    'cache' => $this->cache,
+                    'layoutCacheKey' => $this->layoutCacheKeyMock,
+                    'serializer' => $this->serializer,
+                    'theme' => $this->theme,
+                    'entitySpecificHandlesList' => $entitySpecificHandlesList,
+                ]
+            );
+            if ($handle === 'cms_page_view_id_a') {
+                $model->addUpdate('<referenceContainer name="sidebar.main" remove="true"/>');
+            }
+            $model->load(['default', 'cms_page_view', $handle]);
+            $cacheIds[] = $model->getCacheId();
+        }
+
+        $this->assertNotSame($cacheIds[0], $cacheIds[1]);
+        $this->assertSame($cacheIds[1], $cacheIds[2]);
+    }
+
+    /**
+     * The layout XML of the files is large, so it must only be read when the list of its handles isn't cached.
+     */
+    public function testGetCacheIdReadsFileLayoutOnlyToBuildHandleList(): void
+    {
+        $this->theme->method('getArea')->willReturn('frontend');
+        $this->theme->method('getId')->willReturn(1);
+        $this->scope->method('getId')->willReturn(1);
+        $this->serializer->method('serialize')->willReturnCallback('json_encode');
+        $this->serializer->method('unserialize')->willReturnCallback(fn (string $data) => json_decode($data, true));
+        $storage = ['LAYOUT_frontend_STORE1_1' => '<layouts><handle id="catalog_product_view_id_1"/></layouts>'];
+        $loaded = [];
+        $this->cache->method('load')->willReturnCallback(
+            function (string $cacheId) use (&$storage, &$loaded) {
+                $loaded[] = $cacheId;
+                return $storage[$cacheId] ?? false;
+            }
+        );
+        $this->cache->method('save')->willReturnCallback(
+            function (string $data, string $cacheId) use (&$storage): bool {
+                $storage[$cacheId] = $data;
+                return true;
+            }
+        );
+
+        $entityHandles = ['catalog_product_view_id_1', 'catalog_product_view_id_2'];
+        $entitySpecificHandlesList = $this->createMock(EntitySpecificHandlesList::class);
+        $entitySpecificHandlesList->method('getHandles')->willReturn($entityHandles);
+        $getCacheId = function () use ($entityHandles, $entitySpecificHandlesList): string {
+            $model = $this->objectManagerHelper->getObject(
+                Merge::class,
+                [
+                    'scope' => $this->scope,
+                    'cache' => $this->cache,
+                    'layoutCacheKey' => $this->layoutCacheKeyMock,
+                    'serializer' => $this->serializer,
+                    'theme' => $this->theme,
+                    'entitySpecificHandlesList' => $entitySpecificHandlesList,
+                ]
+            );
+            $model->addHandle($entityHandles);
+            return $model->getCacheId();
+        };
+
+        $coldCacheId = $getCacheId();
+        $this->assertSame(['LAYOUT_frontend_STORE1_1_file_handles', 'LAYOUT_frontend_STORE1_1'], $loaded);
+
+        $loaded = [];
+        $this->assertSame($coldCacheId, $getCacheId());
+        $this->assertSame(['LAYOUT_frontend_STORE1_1_file_handles'], $loaded);
+    }
+
+    /**
+     * Provide the merged layout updates of the files, and a merged layout for any handles
+     *
+     * @param string $xml
+     * @return void
+     */
+    private function mockFileLayout(string $xml): void
+    {
+        $this->cache->method('load')->willReturnCallback(
+            fn (string $cacheId) => match (true) {
+                str_ends_with($cacheId, '_file_handles') => false,
+                str_ends_with($cacheId, Merge::PAGE_LAYOUT_CACHE_SUFFIX) => '{"pageLayout":"","layout":"<body/>"}',
+                default => $xml,
+            }
+        );
+        $this->serializer->method('unserialize')->willReturnCallback(fn (string $data) => json_decode($data, true));
+        $this->serializer->method('serialize')->willReturnCallback('json_encode');
     }
 }

@@ -173,18 +173,30 @@ class BatchIteratorTest extends TestCase
     }
 
     /**
-     * MAX() over zero rows is SQL NULL. Keep the previous minValue so the next
-     * WHERE rangeField > ? bind stays an integer (0), not null/''.
+     * MAX() over zero rows is SQL NULL. The iterator must keep its position instead of starting over.
      */
-    public function testEmptyBatchDoesNotBindNullMinValue(): void
+    public function testEmptyBatchKeepsMinValue(): void
     {
-        $filed = $this->correlationName . '.' . $this->rangeField;
-        $this->connectionMock->method('fetchRow')->willReturn(['max' => null, 'cnt' => 0]);
-        $this->selectMock->expects($this->exactly(2))->method('where')->with($filed . ' > ?', 0);
+        $this->connectionMock->method('fetchRow')->willReturnOnConsecutiveCalls(
+            ['max' => 10, 'cnt' => 10],
+            ['max' => null, 'cnt' => 0],
+            ['max' => null, 'cnt' => 0]
+        );
+        $minValues = [];
+        $this->selectMock->method('where')->willReturnCallback(
+            function ($condition, $value) use (&$minValues) {
+                $minValues[] = $value;
+                return $this->selectMock;
+            }
+        );
 
         $this->model->current();
-        $this->assertFalse($this->model->valid());
         $this->model->next();
+        $this->assertFalse($this->model->valid());
+        $this->model->current();
+
+        $this->assertSame([0, 10, 10], $minValues);
+        $this->assertFalse($this->model->valid());
     }
 
     /**

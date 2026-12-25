@@ -38,7 +38,28 @@ class AdminTest extends \PHPUnit\Framework\TestCase
     public function testEscapeHtmlWithLinks(string $data, string $expected, $allowedTags = null): void
     {
         $actual = $this->helper->escapeHtmlWithLinks($data, $allowedTags);
-        $this->assertEquals($expected, $actual);
+        $this->assertEquals(
+            $this->normalizeLibxmlUriEscaping($expected),
+            $this->normalizeLibxmlUriEscaping($actual)
+        );
+    }
+
+    /**
+     * Undo the URI escaping that only some libxml2 versions apply.
+     *
+     * The Escaper serializes allowed tags with DOMDocument::saveHTML(). For
+     * URI attributes such as href, libxml2 up to 2.10 percent-encodes "[",
+     * "]" and "\" (baz[name] becomes baz%5Bname%5D); 2.11 and later leave
+     * them as they are. Which one applies depends on the libxml2 PHP was
+     * built against, not on Magento, so compare both outputs in one form.
+     * Spaces are encoded as %20 by every version and are left alone.
+     *
+     * @param string $html
+     * @return string
+     */
+    private function normalizeLibxmlUriEscaping(string $html): string
+    {
+        return str_ireplace(['%5B', '%5D', '%5C'], ['[', ']', '\\'], $html);
     }
 
     /**

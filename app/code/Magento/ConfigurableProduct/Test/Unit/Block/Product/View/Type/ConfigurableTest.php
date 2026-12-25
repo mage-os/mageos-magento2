@@ -20,6 +20,7 @@ use Magento\Customer\Helper\Session\CurrentCustomer;
 use Magento\Customer\Model\Session;
 use Magento\Directory\Model\Currency;
 use Magento\Framework\App\State;
+use Magento\Framework\DataObject;
 use Magento\Framework\Json\EncoderInterface;
 use Magento\Framework\Locale\Format;
 use Magento\Framework\Pricing\Amount\AmountInterface;
@@ -290,7 +291,12 @@ class ConfigurableTest extends TestCase
         $productMock->method('isSaleable')->willReturn(true);
         $productMock->method('getId')->willReturn($productId);
         $productMock->method('getStatus')->willReturn(Status::STATUS_ENABLED);
+        $productMock->method('getName')->willReturn('Variant name');
 
+        $this->helper->method('getGalleryImages')->with($productMock)->willReturn([
+            new DataObject(['file' => '/labelled.jpg', 'label' => 'Image label']),
+            new DataObject(['file' => '/unlabelled.jpg', 'label' => null]),
+        ]);
         $this->helper->expects($this->any())
             ->method('getOptions')
             ->with($productMock, [$productMock])
@@ -399,13 +405,38 @@ class ConfigurableTest extends TestCase
             ],
             'productId' => $productId,
             'chooseText' => __('Choose an Option...'),
-            'images' => [],
+            'images' => [
+                $productId => [
+                    $this->getExpectedImage('Image label'),
+                    $this->getExpectedImage('Variant name'),
+                ],
+            ],
             'index' => [],
             'salable' => [],
             'canDisplayShowOutOfStockStatus' => false
         ];
 
         return $expectedArray;
+    }
+
+    /**
+     * Retrieve expected data of a gallery image
+     *
+     * @param string $caption
+     * @return array
+     */
+    private function getExpectedImage(string $caption): array
+    {
+        return [
+            'thumb' => null,
+            'img' => null,
+            'full' => null,
+            'caption' => $caption,
+            'position' => null,
+            'isMain' => false,
+            'type' => '',
+            'videoUrl' => null,
+        ];
     }
 
     /**

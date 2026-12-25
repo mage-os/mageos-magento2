@@ -75,6 +75,10 @@ class Table extends \Magento\Eav\Model\Entity\Attribute\Source\AbstractSource im
             $this->_optionsDefault = [];
         }
         $attributeId = $this->getAttribute()->getId();
+        if (!$attributeId) {
+            // An attribute that is not saved yet has no stored options
+            return $withEmpty ? $this->addEmptyOption([]) : [];
+        }
         if (!isset($this->_options[$storeId][$attributeId])) {
             if (!$attributeId) {
                 $this->_options[$storeId][$attributeId] = [];

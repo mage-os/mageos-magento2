@@ -15,6 +15,20 @@
     Letting us know what has changed and why it needed changing will help us validate this pull request.
 -->
 
+### Release note
+<!---
+    One or two sentences for the changelog at https://mage-os.org/product/changelog, written for merchants and
+    developers rather than for reviewers: what changes for them once they upgrade.
+    Leave this empty to use the pull request title.
+-->
+
+### Upgrade impact
+<!---
+    Anything merchants or developers have to do, or will notice, after upgrading: changed behavior, new required
+    configuration, a changed or removed public API, or a database schema change.
+    Write "None" if there is nothing.
+-->
+
 ### Related Pull Requests
 <!-- related pull request placeholder -->
 

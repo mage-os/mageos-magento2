@@ -72,6 +72,7 @@
             <argument name="environment" xsi:type="array">
                 <item name="system/smtp/host" xsi:type="string">1</item>
                 <item name="system/smtp/port" xsi:type="string">1</item>
+                <item name="system/smtp/local_domain" xsi:type="string">1</item>
             </argument>
         </arguments>
     </type>
@@ -97,6 +98,17 @@
         <arguments>
             <argument name="commands" xsi:type="array">
                 <item name="emailTemplateCheck" xsi:type="object">Magento\Email\Console\Command\DatabaseTemplateCompatibilityCommand</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Email\Model\Template\Filter\BlockDirectivePolicy">
+        <arguments>
+            <argument name="restrictedPatterns" xsi:type="array">
+                <item name="block_adminhtml" xsi:type="string">\Block\Adminhtml\</item>
+                <item name="block_backend" xsi:type="string">\Block\Backend\</item>
+                <item name="block_system_config" xsi:type="string">\Block\System\Config\</item>
+                <item name="magento_backend_block" xsi:type="string">^Magento\Backend\Block\</item>
+                <item name="magento_user_block" xsi:type="string">^Magento\User\Block\</item>
             </argument>
         </arguments>
     </type>

@@ -80,7 +80,7 @@
         "php-db/phpdb": "^0.4",
         "phpseclib/mcrypt_compat": "^2.0",
         "phpseclib/phpseclib": "^3.0",
-        "predis/predis": "^2.0",
+        "predis/predis": "^3.8",
         "psr/log": "^2 || ^3",
         "ramsey/uuid": "^4.2",
         "spomky-labs/aes-key-wrap": "^7.0",
@@ -103,6 +103,7 @@
         "dealerdirect/phpcodesniffer-composer-installer": "^0.7 || ^1.0",
         "dg/bypass-finals": "^1.4",
         "friendsofphp/php-cs-fixer": "^3.22",
+        "inchoo/magento-bricklayer": "^1.18",
         "magento/magento-coding-standard": "*",
         "magento/magento2-functional-testing-framework": "^6.0",
         "pdepend/pdepend": "^3@dev",
@@ -112,6 +113,7 @@
         "symfony/finder": "^7.4"
     },
     "suggest": {
+        "ext-igbinary": "Faster and smaller cache entries, including the GraphQL schema",
         "ext-pcntl": "Need for run processes in parallel mode"
     },
     "replace": {
@@ -350,6 +352,7 @@
             "Magento\\Framework\\": "lib/internal/Magento/Framework/",
             "Magento\\Setup\\": "setup/src/Magento/Setup/",
             "Magento\\": "app/code/Magento/",
+            "Magento\\Customer\\": "app/code/Magento/Wishlist/BackwardCompatibility/Customer/",
             "MageOS\\Installer\\": "setup/src/MageOS/Installer/"
         },
         "psr-0": {

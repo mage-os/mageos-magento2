@@ -9,23 +9,28 @@ namespace Magento\Framework\MessageQueue\Test\Unit;
 
 use Magento\Framework\App\DeploymentConfig;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\Exception\NotFoundException;
 use Magento\Framework\MessageQueue\CallbackInvoker;
 use Magento\Framework\MessageQueue\Consumer;
 use Magento\Framework\MessageQueue\Consumer\ConfigInterface;
 use Magento\Framework\MessageQueue\ConsumerConfigurationInterface;
 use Magento\Framework\MessageQueue\EnvelopeInterface;
+use Magento\Framework\MessageQueue\LockInterface;
 use Magento\Framework\MessageQueue\MessageController;
 use Magento\Framework\MessageQueue\MessageEncoder;
+use Magento\Framework\MessageQueue\MessageStateResetter;
 use Magento\Framework\MessageQueue\PoisonPill\PoisonPillCompareInterface;
 use Magento\Framework\MessageQueue\PoisonPill\PoisonPillReadInterface;
 use Magento\Framework\MessageQueue\QueueInterface;
 use Magento\Framework\MessageQueue\QueueRepository;
 use Magento\Framework\Phrase;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use Throwable;
 
 /**
  * Unit test for Consumer class.
@@ -203,6 +208,60 @@ class ConsumerTest extends TestCase
     }
 
     /**
+     * A message whose handler throws an exception or a PHP error is rejected and its lock is released.
+     *
+     * @param Throwable $failure
+     * @return void
+     */
+    #[DataProvider('handlerFailureDataProvider')]
+    public function testProcessRejectsMessageWhenHandlerFails(Throwable $failure): void
+    {
+        $topicName = 'topic.name';
+        $consumerName = 'consumer.name';
+        $this->poisonPillRead->method('getLatestVersion')->willReturn('version-1');
+        $this->poisonPillCompare->method('isLatestVersion')->willReturn(true);
+        $queue = $this->createMock(QueueInterface::class);
+        $this->configuration->method('getQueue')->willReturn($queue);
+        $this->configuration->method('getConsumerName')->willReturn($consumerName);
+        $this->configuration->method('getTopicNames')->willReturn([$topicName]);
+        $this->configuration->method('getHandlers')->with($topicName)->willReturn([
+            static function () use ($failure): void {
+                throw $failure;
+            }
+        ]);
+        $this->communicationConfig->method('getTopic')->with($topicName)->willReturn(['is_synchronous' => false]);
+        $this->messageEncoder->method('decode')->willReturn('bad');
+        $envelope = $this->createStub(EnvelopeInterface::class);
+        $envelope->method('getProperties')->willReturn(['topic_name' => $topicName]);
+        $envelope->method('getBody')->willReturn('"bad"');
+        $queue->expects($this->once())->method('dequeue')->willReturn($envelope);
+        $lock = $this->createStub(LockInterface::class);
+        $lock->method('getId')->willReturn(7);
+        $this->messageController->expects($this->once())->method('lock')->with($envelope, $consumerName)
+            ->willReturn($lock);
+        $connection = $this->createMock(AdapterInterface::class);
+        $this->resource->method('getConnection')->willReturn($connection);
+        $this->resource->method('getTableName')->with('queue_lock')->willReturn('queue_lock');
+
+        $queue->expects($this->once())->method('reject')->with($envelope, false, $failure->getMessage());
+        $queue->expects($this->never())->method('acknowledge');
+        $connection->expects($this->once())->method('delete')->with('queue_lock', ['id = ?' => 7]);
+
+        $this->consumer->process(1);
+    }
+
+    /**
+     * @return array
+     */
+    public static function handlerFailureDataProvider(): array
+    {
+        return [
+            'exception' => [new \RuntimeException('Handler threw an exception')],
+            'error' => [new \TypeError('Handler threw a TypeError')],
+        ];
+    }
+
+    /**
      * Test for process method with 'getMaxIdleTime' and 'getSleep' consumer configurations
      *
      * @return void
@@ -221,5 +280,55 @@ class ConsumerTest extends TestCase
         $this->configuration->expects($this->once())->method('getMaxIdleTime')->willReturn('2');
         $this->configuration->expects($this->once())->method('getSleep')->willReturn('2');
         $this->consumer->process($numberOfMessages);
+    }
+
+    public function testProcessResetsStateAfterEachInvokedMessage(): void
+    {
+        $messageStateResetter = $this->mockMessageStateResetter();
+        $this->poisonPillRead->method('getLatestVersion')->willReturn('version-1');
+        $this->poisonPillCompare->method('isLatestVersion')->willReturn(true);
+        $this->deploymentConfig->method('get')->willReturn(1);
+        $queue = $this->createMock(QueueInterface::class);
+        $this->configuration->method('getQueue')->willReturn($queue);
+        $this->configuration->method('getConsumerName')->willReturn('consumer.name');
+        $envelope = $this->createStub(EnvelopeInterface::class);
+        $envelope->method('getProperties')->willReturn(['topic_name' => 'topic.name']);
+        $queue->expects($this->exactly(2))->method('dequeue')->willReturn($envelope);
+        $this->communicationConfig->method('getTopic')->willReturn(['is_synchronous' => true]);
+        $this->messageController->method('lock')
+            ->willThrowException(new NotFoundException(new Phrase('Not found')));
+
+        $messageStateResetter->expects($this->exactly(2))->method('resetState')->with($this->configuration);
+
+        $this->consumer->process(2);
+    }
+
+    public function testProcessResetsStateAfterSubscribedMessageEvenWhenCallbackFails(): void
+    {
+        $messageStateResetter = $this->mockMessageStateResetter();
+        $queue = $this->createMock(QueueInterface::class);
+        $this->configuration->method('getQueue')->willReturn($queue);
+        $envelope = $this->createStub(EnvelopeInterface::class);
+        $envelope->method('getProperties')->willThrowException(new \Error('Broken message'));
+        $queue->expects($this->once())->method('subscribe')
+            ->willReturnCallback(static function (\Closure $callback) use ($envelope): void {
+                $callback($envelope);
+            });
+
+        $messageStateResetter->expects($this->once())->method('resetState')->with($this->configuration);
+        $this->expectException(\Error::class);
+
+        $this->consumer->process();
+    }
+
+    private function mockMessageStateResetter(): MessageStateResetter&MockObject
+    {
+        $messageStateResetter = $this->createMock(MessageStateResetter::class);
+        (new ObjectManager($this))->setBackwardCompatibleProperty(
+            $this->consumer,
+            'messageStateResetter',
+            $messageStateResetter
+        );
+        return $messageStateResetter;
     }
 }

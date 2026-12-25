@@ -1,6 +1,6 @@
 # Change log
 
-Please find Mage-OS release notes at: https://mage-os.org/releases/
+Please find Mage-OS release notes at: https://mage-os.org/product/releases/
 
 You can find detailed Mage-OS change logs (beyond changes to Magento) on GitHub at: https://github.com/mage-os/mageos-magento2/releases
 

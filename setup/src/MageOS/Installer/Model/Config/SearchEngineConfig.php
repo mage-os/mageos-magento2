@@ -13,6 +13,7 @@ use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\error;
 use function Laravel\Prompts\info;
 use function Laravel\Prompts\note;
+use function Laravel\Prompts\password;
 use function Laravel\Prompts\select;
 use function Laravel\Prompts\spin;
 use function Laravel\Prompts\text;
@@ -38,7 +39,15 @@ class SearchEngineConfig
     /**
      * Collect search engine configuration
      *
-     * @return array{engine: string, host: string, port: int, prefix: string}
+     * @return array{
+     *     engine: string,
+     *     host: string,
+     *     port: int,
+     *     prefix: string,
+     *     enableAuth: bool,
+     *     username: string,
+     *     password: string
+     * }
      */
     public function collect(): array
     {
@@ -51,10 +60,19 @@ class SearchEngineConfig
                 callback: fn () => $this->searchEngineDetector->detect()
             );
 
+            if ($detected && $detected['engine'] === null) {
+                warning(sprintf(
+                    'Found a search engine%s on %s:%d, but Mage-OS supports only OpenSearch and Elasticsearch 8.',
+                    $detected['version'] ? ' (version ' . $detected['version'] . ')' : '',
+                    $detected['host'],
+                    $detected['port']
+                ));
+                $detected = null;
+            }
+
             if ($detected) {
                 $engineName = match ($detected['engine']) {
-                    'elasticsearch8' => 'Elasticsearch 8',
-                    'elasticsearch7' => 'Elasticsearch 7',
+                    'elasticsearch8' => 'Elasticsearch 8 (deprecated)',
                     'opensearch' => 'OpenSearch',
                     default => $detected['engine']
                 };
@@ -81,6 +99,7 @@ class SearchEngineConfig
                         'port' => $detected['port'],
                         'prefix' => $prefix
                     ];
+                    $config = array_merge($config, $this->collectAuthenticationConfig());
 
                     // Test connection
                     if ($this->testConnection($config)) {
@@ -114,15 +133,14 @@ class SearchEngineConfig
      */
     private function collectManualConfig(?array $detected): array
     {
-        $defaultEngine = $detected['engine'] ?? 'elasticsearch8';
+        $defaultEngine = $detected['engine'] ?? 'opensearch';
         $defaultHost = $detected ? sprintf('%s:%d', $detected['host'], $detected['port']) : 'localhost:9200';
 
         $engine = select(
             label: 'Search engine',
             options: [
-                'elasticsearch8' => 'Elasticsearch 8',
-                'elasticsearch7' => 'Elasticsearch 7',
-                'opensearch' => 'OpenSearch'
+                'opensearch' => 'OpenSearch',
+                'elasticsearch8' => 'Elasticsearch 8 (deprecated)'
             ],
             default: $defaultEngine,
             hint: 'Select the search engine you are using'
@@ -151,7 +169,44 @@ class SearchEngineConfig
             'engine' => $engine,
             'host' => $host,
             'port' => $port,
-            'prefix' => $prefix
+            'prefix' => $prefix,
+            ...$this->collectAuthenticationConfig()
+        ];
+    }
+
+    /**
+     * Collect optional HTTP authentication configuration
+     *
+     * @return array{enableAuth: bool, username: string, password: string}
+     */
+    private function collectAuthenticationConfig(): array
+    {
+        $enableAuth = confirm(
+            label: 'Enable HTTP authentication?',
+            default: false,
+            hint: 'Required when the search engine is protected with a username and password'
+        );
+
+        if (!$enableAuth) {
+            return [
+                'enableAuth' => false,
+                'username' => '',
+                'password' => ''
+            ];
+        }
+
+        return [
+            'enableAuth' => true,
+            'username' => text(
+                label: 'Search engine username',
+                placeholder: 'admin',
+                required: true
+            ),
+            'password' => password(
+                label: 'Search engine password',
+                hint: 'Password for the search engine user',
+                required: true
+            )
         ];
     }
 
@@ -168,7 +223,9 @@ class SearchEngineConfig
             callback: fn () => $this->searchEngineValidator->testConnection(
                 $config['engine'],
                 $config['host'],
-                $config['port']
+                $config['port'],
+                $config['enableAuth'] ? $config['username'] : '',
+                $config['enableAuth'] ? $config['password'] : ''
             )
         );
 

@@ -45,6 +45,11 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
     private $allowedCountriesReader;
 
     /**
+     * @var string|null
+     */
+    private ?string $countryId = null;
+
+    /**
      * @param \Magento\Framework\Data\Collection\EntityFactory $entityFactory
      * @param \Psr\Log\LoggerInterface $logger
      * @param \Magento\Framework\Data\Collection\Db\FetchStrategyInterface $fetchStrategy
@@ -91,6 +96,7 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
     protected function _initSelect()
     {
         parent::_initSelect();
+        $this->countryId = null;
         $locale = $this->_localeResolver->getLocale();
 
         $this->addBindParam(':region_locale', $locale);
@@ -107,7 +113,8 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
      * Return Allowed Countries reader
      *
      * @return \Magento\Directory\Model\AllowedCountries
-     * @deprecated 100.1.4
+     * @deprecated 100.1.4 Use the allowed countries service directly.
+     * @see AllowedCountries::getAllowedCountries()
      */
     private function getAllowedCountriesReader()
     {
@@ -120,6 +127,7 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
 
     /**
      * Set allowed countries filter based on the given store.
+     *
      * This is a convenience method for collection filtering based on store configuration settings.
      *
      * @param null|int|string|\Magento\Store\Model\Store $store
@@ -147,6 +155,7 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
     public function addCountryFilter($countryId)
     {
         if (!empty($countryId)) {
+            $this->countryId = is_string($countryId) ? $countryId : null;
             if (is_array($countryId)) {
                 $this->addFieldToFilter('main_table.country_id', ['in' => $countryId]);
             } else {
@@ -184,11 +193,7 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
     public function addRegionCodeFilter($regionCode)
     {
         if (!empty($regionCode)) {
-            if (is_array($regionCode)) {
-                $this->addFieldToFilter('main_table.code', ['in' => $regionCode]);
-            } else {
-                $this->addFieldToFilter('main_table.code', $regionCode);
-            }
+            $this->addFieldToFilter('main_table.code', $this->getRegionCondition($regionCode));
         }
         return $this;
     }
@@ -220,13 +225,33 @@ class Collection extends \Magento\Framework\Model\ResourceModel\Db\Collection\Ab
     public function addRegionCodeOrNameFilter($region)
     {
         if (!empty($region)) {
-            $condition = is_array($region) ? ['in' => $region] : $region;
             $this->addFieldToFilter(
                 ['main_table.code', 'main_table.default_name'],
-                [$condition, $condition]
+                $this->getRegionCondition($region, true)
             );
         }
         return $this;
+    }
+
+    /**
+     * Expand a single code only after the collection has been scoped to one country.
+     *
+     * @param string|array $code
+     * @param bool $matchName
+     * @return array
+     */
+    private function getRegionCondition($code, bool $matchName = false): array
+    {
+        if (is_array($code) || $this->countryId === null) {
+            $condition = is_array($code) ? ['in' => $code] : ['eq' => $code];
+            return $matchName ? [$condition, $condition] : $condition;
+        }
+
+        /** @var \Magento\Directory\Model\ResourceModel\Region $resource */
+        $resource = $this->getResource();
+        return $matchName
+            ? $resource->getCodeOrNameConditions($this->countryId, $code)
+            : $resource->getCodeCondition($this->countryId, $code);
     }
 
     /**
