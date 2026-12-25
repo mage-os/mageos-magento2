@@ -70,7 +70,7 @@ class JoinMinimalPosition
                     []
                 );
             }
-            $positions[] = $connection->getIfNullSql($table . '.position', '~0');
+            $positions[] = $connection->getIfNullSql($table . '.position', '18446744073709551615');
         }
 
         // Ensures that position attribute is registered in _joinFields

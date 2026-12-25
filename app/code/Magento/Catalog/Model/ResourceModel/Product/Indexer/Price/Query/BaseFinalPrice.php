@@ -144,7 +144,7 @@ class BaseFinalPrice
         $specialTo = $this->joinAttributeProcessor->process($select, 'special_to_date');
         $currentDate = 'cwd.website_date';
 
-        $maxUnsignedBigint = '~0';
+        $maxUnsignedBigint = '18446744073709551615';
         $specialFromDate = $connection->getDatePartSql($specialFrom);
         $specialToDate = $connection->getDatePartSql($specialTo);
         $specialFromExpr = "{$specialFrom} IS NULL OR {$specialFromDate} <= {$currentDate}";
@@ -257,7 +257,7 @@ class BaseFinalPrice
      */
     private function getTotalTierPriceExpression(\Zend_Db_Expr $priceExpression)
     {
-        $maxUnsignedBigint = '~0';
+        $maxUnsignedBigint = '18446744073709551615';
 
         return $this->getConnection()->getCheckSql(
             implode(
