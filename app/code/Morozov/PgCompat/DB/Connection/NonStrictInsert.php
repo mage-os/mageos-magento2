@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+// phpcs:disable Magento2.SQL.RawQuery -- the SQL itself is the purpose of this class
+
 namespace Morozov\PgCompat\DB\Connection;
 
 use Morozov\PgCompat\DB\Dialect\PgIdentifier;
@@ -30,9 +33,16 @@ class NonStrictInsert
 
     private const UPDATE_MARK = ' /* non-strict update */';
 
+    /**
+     * @var bool
+     */
     private bool $hasText = false;
 
     /**
+     * Fit the values into their columns as MySQL does without strict mode
+     *
+     * @param string $sql
+     * @param \PDO $connection
      * @param bool $hasText Whether some number columns get their value from a text
      * @return string|null The statement with adjusted values, or null when MySQL would reject it too
      */
@@ -84,6 +94,13 @@ class NonStrictInsert
         );
     }
 
+    /**
+     * Fit the values of an update into their columns
+     *
+     * @param string $sql
+     * @param \PDO $connection
+     * @return string|null
+     */
     private function adjustUpdate(string $sql, \PDO $connection): ?string
     {
         if (str_contains($sql, self::UPDATE_MARK)
@@ -111,6 +128,14 @@ class NonStrictInsert
         return $m[0] . implode(', ', $set) . substr($sql, $offset) . self::UPDATE_MARK;
     }
 
+    /**
+     * Build the expression that fits a value into a type
+     *
+     * @param string $expression
+     * @param string $type
+     * @param bool $required
+     * @return string
+     */
     private function value(string $expression, string $type, bool $required): string
     {
         $limit = $this->limit($type);
@@ -137,6 +162,9 @@ class NonStrictInsert
 
     /**
      * As in MySQL, a text gives the number it starts with, or 0.
+     *
+     * @param string $expression
+     * @return string
      */
     private function number(string $expression): string
     {
@@ -147,6 +175,12 @@ class NonStrictInsert
             . "$expression::text from '^\s*[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?')::numeric, 0) END)";
     }
 
+    /**
+     * Get the largest number that a type can hold
+     *
+     * @param string $type
+     * @return string|null
+     */
     private function limit(string $type): ?string
     {
         if (preg_match('/^numeric\((\d+),(\d+)\)$/', $type, $m)) {
@@ -157,6 +191,10 @@ class NonStrictInsert
     }
 
     /**
+     * Get the types of the table columns
+     *
+     * @param \PDO $connection
+     * @param string $table
      * @return array<string, array{0: string, 1: bool}> Type and whether the column is NOT NULL, by column name
      */
     private function columns(\PDO $connection, string $table): array

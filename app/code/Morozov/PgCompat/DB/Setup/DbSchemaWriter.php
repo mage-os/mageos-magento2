@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+// phpcs:disable Magento2.SQL.RawQuery -- the SQL itself is the purpose of this class
+
 namespace Morozov\PgCompat\DB\Setup;
 
 use Magento\Framework\App\ResourceConnection;
@@ -19,12 +22,21 @@ use Morozov\PgCompat\DB\Dialect\OnUpdateTimestamp;
 
 class DbSchemaWriter implements DbSchemaWriterInterface
 {
+    /**
+     * @var mixed
+     */
     private $statementDirectives = [
         self::ALTER_TYPE => 'ALTER TABLE %s %s',
         self::CREATE_TYPE => 'CREATE TABLE %s %s',
         self::DROP_TYPE => 'DROP TABLE IF EXISTS %s CASCADE',
     ];
 
+    /**
+     * @param ResourceConnection $resourceConnection
+     * @param StatementFactory $statementFactory
+     * @param DryRunLogger $dryRunLogger
+     * @param MysqlToPostgres $translator
+     */
     public function __construct(
         private readonly ResourceConnection $resourceConnection,
         private readonly StatementFactory $statementFactory,
@@ -33,6 +45,9 @@ class DbSchemaWriter implements DbSchemaWriterInterface
     ) {
     }
 
+    /**
+     * @inheritdoc
+     */
     public function createTable($tableName, $resource, array $definition, array $options)
     {
         $tableParts = [];
@@ -67,6 +82,9 @@ class DbSchemaWriter implements DbSchemaWriterInterface
         return $statement;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function dropTable($tableName, $resource)
     {
         return $this->statementFactory->create(
@@ -78,6 +96,9 @@ class DbSchemaWriter implements DbSchemaWriterInterface
         );
     }
 
+    /**
+     * @inheritdoc
+     */
     public function addElement($elementName, $resource, $tableName, $elementDefinition, $elementType)
     {
         $translated = $this->translator->translateFragment($elementDefinition, $tableName);
@@ -113,6 +134,9 @@ class DbSchemaWriter implements DbSchemaWriterInterface
         return $statement;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function modifyTableOption($tableName, $resource, $optionName, $optionValue)
     {
         return $this->statementFactory->create(
@@ -124,6 +148,9 @@ class DbSchemaWriter implements DbSchemaWriterInterface
         );
     }
 
+    /**
+     * @inheritdoc
+     */
     public function modifyColumn($columnName, $resource, $tableName, $columnDefinition)
     {
         $translated = $this->translator->translateFragment($columnDefinition, $tableName);
@@ -140,6 +167,9 @@ class DbSchemaWriter implements DbSchemaWriterInterface
 
     /**
      * MySQL replaces the whole column definition at once; Postgres changes type, NOT NULL and default separately.
+     *
+     * @param string $definition
+     * @return string
      */
     private function alterColumnSql(string $definition): string
     {
@@ -157,6 +187,14 @@ class DbSchemaWriter implements DbSchemaWriterInterface
         return implode(', ', $sql);
     }
 
+    /**
+     * Create the triggers of a column with ON UPDATE CURRENT_TIMESTAMP
+     *
+     * @param Statement $statement
+     * @param string $tableName
+     * @param string $definition
+     * @return void
+     */
     private function addOnUpdateTimestamp(Statement $statement, string $tableName, string $definition): void
     {
         if (!preg_match('/^\s*[`"]([^`"]+)[`"]\s.*\bON UPDATE CURRENT_TIMESTAMP\b/is', $definition, $m)) {
@@ -170,6 +208,9 @@ class DbSchemaWriter implements DbSchemaWriterInterface
         });
     }
 
+    /**
+     * @inheritdoc
+     */
     public function dropElement($resource, $elementName, $tableName, $type)
     {
         $adapter = $this->resourceConnection->getConnection($resource);
@@ -197,6 +238,9 @@ class DbSchemaWriter implements DbSchemaWriterInterface
         return $statement;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function resetAutoIncrement($tableName, $resource)
     {
         $adapter = $this->resourceConnection->getConnection($resource);
@@ -220,6 +264,9 @@ class DbSchemaWriter implements DbSchemaWriterInterface
         );
     }
 
+    /**
+     * @inheritdoc
+     */
     public function compile(StatementAggregator $statementAggregator, $dryRun)
     {
         foreach ($statementAggregator->getStatementsBank() as $statementBank) {
@@ -233,12 +280,18 @@ class DbSchemaWriter implements DbSchemaWriterInterface
             foreach ($statementBank as $statement) {
                 $this->execute($statement);
                 foreach ($statement->getTriggers() as $trigger) {
-                    call_user_func($trigger);
+                    $trigger();
                 }
             }
         }
     }
 
+    /**
+     * Run a statement
+     *
+     * @param Statement $statement
+     * @return void
+     */
     private function execute(Statement $statement): void
     {
         $sql = trim($statement->getStatement());
@@ -274,6 +327,10 @@ class DbSchemaWriter implements DbSchemaWriterInterface
      * DROP CONSTRAINT, Postgres' ALTER TABLE ADD CONSTRAINT has no IF NOT EXISTS form
      * (an already-applied constraint has to be tolerated by catching the "already
      * exists" error instead of preventing it at the SQL level).
+     *
+     * @param mixed $adapter
+     * @param string $sql
+     * @return void
      */
     private function queryIdempotently($adapter, string $sql): void
     {
@@ -287,6 +344,12 @@ class DbSchemaWriter implements DbSchemaWriterInterface
         }
     }
 
+    /**
+     * Check whether an error says that the object already exists
+     *
+     * @param \Throwable $e
+     * @return bool
+     */
     private function isAlreadyExists(\Throwable $e): bool
     {
         for ($current = $e; $current !== null; $current = $current->getPrevious()) {
@@ -299,6 +362,13 @@ class DbSchemaWriter implements DbSchemaWriterInterface
         return false;
     }
 
+    /**
+     * Build the SQL of a statement
+     *
+     * @param Statement $statement
+     * @param string $quotedTable
+     * @return string
+     */
     private function render(Statement $statement, string $quotedTable): string
     {
         $directive = $this->statementDirectives[$statement->getType()] ?? '%s %s';

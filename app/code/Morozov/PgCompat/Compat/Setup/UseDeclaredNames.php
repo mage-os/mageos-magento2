@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+
 namespace Morozov\PgCompat\Compat\Setup;
 
 use Magento\Framework\Setup\Declaration\Schema\Diff\Diff;
@@ -16,6 +18,10 @@ use Morozov\PgCompat\DB\Setup\DeclaredNames;
  */
 class UseDeclaredNames
 {
+    /**
+     * @param EngineResolver $engineResolver
+     * @param DeclaredNames $declaredNames
+     */
     public function __construct(
         private readonly EngineResolver $engineResolver,
         private readonly DeclaredNames $declaredNames
@@ -23,6 +29,13 @@ class UseDeclaredNames
     }
 
     /**
+     * Give existing indexes and keys their declared names before the comparison
+     *
+     * @param TableDiff $subject
+     * @param ElementInterface $declaredTable
+     * @param ElementInterface $generatedTable
+     * @param Diff $diff
+     * @return array
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function beforeDiff(

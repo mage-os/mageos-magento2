@@ -16,7 +16,11 @@ use Morozov\PgCompat\DB\Adapter\Pdo\Postgres;
 class ReadValuesAsText
 {
     /**
-     * @param array<string, Select[]> $selects Type => selects
+     * Read attribute values of all types as text, so that they fit into one UNION
+     *
+     * @param Helper $subject
+     * @param array $selects Lists of selects by type
+     * @return void
      */
     public function beforeGetLoadAttributesSelectGroups(Helper $subject, $selects): void
     {
@@ -28,6 +32,13 @@ class ReadValuesAsText
         }
     }
 
+    /**
+     * Cast the value column of a select to text
+     *
+     * @param Select $select
+     * @param Postgres $connection
+     * @return void
+     */
     private function castValue(Select $select, Postgres $connection): void
     {
         $from = $select->getPart(Select::FROM);

@@ -9,6 +9,9 @@ use PHPUnit\Framework\TestCase;
 
 class GroupedColumnAggregatorTest extends TestCase
 {
+    /**
+     * @var GroupedColumnAggregator
+     */
     private GroupedColumnAggregator $aggregator;
 
     protected function setUp(): void

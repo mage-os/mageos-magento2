@@ -11,6 +11,9 @@ use PHPUnit\Framework\TestCase;
 
 class MysqlToPostgresTest extends TestCase
 {
+    /**
+     * @var MysqlToPostgres
+     */
     private MysqlToPostgres $translator;
 
     protected function setUp(): void

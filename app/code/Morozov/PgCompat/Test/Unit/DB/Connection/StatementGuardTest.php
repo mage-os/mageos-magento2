@@ -9,8 +9,17 @@ use PHPUnit\Framework\TestCase;
 
 class StatementGuardTest extends TestCase
 {
+    /**
+     * @var array
+     */
     private array $sent = [];
+    /**
+     * @var \PDO
+     */
     private \PDO $connection;
+    /**
+     * @var StatementGuard
+     */
     private StatementGuard $guard;
 
     protected function setUp(): void

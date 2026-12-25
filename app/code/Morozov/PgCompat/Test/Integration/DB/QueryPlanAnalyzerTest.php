@@ -18,7 +18,13 @@ use PHPUnit\Framework\TestCase;
  */
 class QueryPlanAnalyzerTest extends TestCase
 {
+    /**
+     * @var Postgres
+     */
     private Postgres $connection;
+    /**
+     * @var QueryAnalyzerInterface
+     */
     private QueryAnalyzerInterface $analyzer;
 
     protected function setUp(): void

@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.Commenting.ClassPropertyPHPDocFormatting -- the rule does not know combined types
+// phpcs:disable Generic.Files.LineLength -- SQL is easier to compare in one line
+
 namespace Morozov\PgCompat\Test\Unit\DB\Adapter\Pdo;
 
 use Magento\Framework\DB\Adapter\AdapterInterface;
@@ -41,12 +44,24 @@ use Psr\Log\LoggerInterface as PsrLogger;
 
 class PostgresAdapterTest extends TestCase
 {
+    /**
+     * @var \PDO&MockObject
+     */
     private \PDO&MockObject $pdo;
 
+    /**
+     * @var CompatBootstrap
+     */
     private CompatBootstrap $bootstrap;
 
+    /**
+     * @var PsrLogger&MockObject
+     */
     private PsrLogger&MockObject $sqlLogger;
 
+    /**
+     * @var TableTuning&MockObject
+     */
     private TableTuning&MockObject $tableTuning;
 
     protected function setUp(): void

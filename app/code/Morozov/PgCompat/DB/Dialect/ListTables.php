@@ -20,6 +20,12 @@ class ListTables
     {
     }
 
+    /**
+     * Check whether a table is shown as a sorted list
+     *
+     * @param string $table
+     * @return bool
+     */
     public function contains(string $table): bool
     {
         foreach ($this->endings as $ending) {

@@ -27,13 +27,20 @@ use Magento\Framework\DB\Ddl\Table;
  */
 class ColumnDefinitionBuilder
 {
+    /**
+     * @param TypeMapper $types
+     */
     public function __construct(private readonly TypeMapper $types)
     {
     }
 
     /**
+     * Build the definition of a column
+     *
+     * @param string $ddlType
      * @param array $options Upper-cased column options (TYPE/LENGTH/PRECISION/SCALE/
      *                        UNSIGNED/NULLABLE/DEFAULT/IDENTITY/AUTO_INCREMENT/COMMENT)
+     * @return string
      */
     public function build(string $ddlType, array $options): string
     {
@@ -74,6 +81,9 @@ class ColumnDefinitionBuilder
 
     /**
      * Whether the column asks MySQL for ON UPDATE CURRENT_TIMESTAMP. Expects upper-cased options.
+     *
+     * @param array $options
+     * @return bool
      */
     public function isUpdatedAutomatically(array $options): bool
     {
@@ -86,6 +96,10 @@ class ColumnDefinitionBuilder
 
     /**
      * Public for the same reason as {@see explicitDefault()}.
+     *
+     * @param mixed $default
+     * @param bool $nullable
+     * @return string
      */
     public function timestampDefault($default, bool $nullable): string
     {
@@ -106,6 +120,9 @@ class ColumnDefinitionBuilder
      * declarative-schema Definition processors (which build their DDL from a different
      * DTO shape but need the exact same default-value quoting rules) can reuse it
      * instead of re-deriving the same policy.
+     *
+     * @param mixed $default
+     * @return string
      */
     public function explicitDefault($default): string
     {
@@ -123,6 +140,9 @@ class ColumnDefinitionBuilder
 
     /**
      * Public for the same reason as {@see explicitDefault()}.
+     *
+     * @param string $pgType
+     * @return string
      */
     public function implicitNotNullDefault(string $pgType): string
     {

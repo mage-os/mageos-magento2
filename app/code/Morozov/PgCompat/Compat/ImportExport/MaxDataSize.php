@@ -12,11 +12,19 @@ use Morozov\PgCompat\DB\EngineResolver;
  */
 class MaxDataSize
 {
+    /**
+     * @param EngineResolver $engineResolver
+     */
     public function __construct(private readonly EngineResolver $engineResolver)
     {
     }
 
     /**
+     * Use the default size, because Postgres has no max_allowed_packet
+     *
+     * @param Helper $subject
+     * @param callable $proceed
+     * @return mixed
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function aroundGetMaxDataSize(Helper $subject, callable $proceed)

@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+// phpcs:disable Magento2.SQL.RawQuery -- the SQL itself is the purpose of this class
+
 namespace Morozov\PgCompat\DB\Adapter\Pdo;
 
 use Magento\Framework\Cache\FrontendInterface;
@@ -85,21 +88,76 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     public const DDL_CACHE_PREFIX = DdlCache::PREFIX;
     public const DDL_CACHE_TAG = DdlCache::TAG;
 
+    /**
+     * @var bool
+     */
     private bool $syncingIdentity = false;
 
+    /**
+     * @var int
+     */
     private int $transactionLevel = 0;
 
+    /**
+     * @var bool
+     */
     private bool $isRolledBack = false;
 
+    /**
+     * @var mixed
+     */
     protected $_defaultStmtClass = \Morozov\PgCompat\DB\Statement\Postgres::class;
 
+    /**
+     * @var SchemaListener|null
+     */
     private ?SchemaListener $schemaListener = null;
 
+    /**
+     * @var QueryGenerator|null
+     */
     private ?QueryGenerator $queryGenerator = null;
 
-    /** MySQL returns the id of the first row after an insert of several rows */
+    /**
+     * MySQL returns the id of the first row after an insert of several rows
+     *
+     * @var string|null
+     */
     private ?string $firstInsertedId = null;
 
+    /**
+     * @param StringUtils $string
+     * @param LoggerInterface $logger
+     * @param SelectFactory $selectFactory
+     * @param ConnectionFactory $connectionFactory
+     * @param ExceptionMapper $exceptionMapper
+     * @param IdentitySynchronizer $identitySynchronizer
+     * @param BindCoercer $bindCoercer
+     * @param SchemaIntrospector $schemaIntrospector
+     * @param ColumnDefinitionBuilder $columnBuilder
+     * @param UpsertBuilder $upsertBuilder
+     * @param NameResolver $names
+     * @param TypeMapper $types
+     * @param \Psr\Log\LoggerInterface $sqlLogger
+     * @param QueryRewriter $queryRewriter
+     * @param SqlExpressions $sqlExpressions
+     * @param CompatBootstrap $compatBootstrap
+     * @param DdlCache $ddlCache
+     * @param TableSql $tableSql
+     * @param TableTuning $tableTuning
+     * @param ListTables $listTables
+     * @param SelectWriteSql $selectWriteSql
+     * @param RepeatedRows $repeatedRows
+     * @param NumberComparison $numberComparison
+     * @param MixedCaseAliases $mixedCaseAliases
+     * @param NonStrictInsert $nonStrictInsert
+     * @param RejectedSyntax $rejectedSyntax
+     * @param OtherUniqueKey $otherUniqueKey
+     * @param LongIdList $longIdList
+     * @param StatementGuard $statementGuard
+     * @param PlanCache $planCache
+     * @param array $config
+     */
     public function __construct(
         private readonly StringUtils $string,
         private readonly LoggerInterface $logger,
@@ -144,6 +202,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     // Connection / quoting
     // -----------------------------------------------------------------
 
+    /**
+     * @inheritdoc
+     */
     protected function _connect()
     {
         if ($this->_connection) {
@@ -158,6 +219,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         $this->compatBootstrap->ensure($this->_connection, fn (string $table) => $this->resetDdlCache($table));
     }
 
+    /**
+     * @inheritdoc
+     */
     protected function _dsn()
     {
         return $this->connectionFactory->dsn($this->connectionFactory->normalize($this->_config));
@@ -169,6 +233,8 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
      * operators; quoting a scalar as an "unknown"-typed literal lets Postgres infer
      * its actual type from context (the compared column) instead, matching the
      * leniency core's generated SQL assumes.
+     *
+     * @param mixed $value
      */
     protected function _quote($value)
     {
@@ -178,6 +244,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return parent::_quote($value);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function quoteInto($text, $value, $type = null, $count = null)
     {
         if (is_array($value) && empty($value)) {
@@ -197,6 +266,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return parent::quoteInto($text, $value, $type, $count);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function select()
     {
         return $this->selectFactory->create($this);
@@ -212,6 +284,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     // remaining exceptions (SHOW TABLES/TRIGGERS, ON DUPLICATE KEY).
     // -----------------------------------------------------------------
 
+    /**
+     * @inheritdoc
+     */
     public function query($sql, $bind = [])
     {
         $this->_connect();
@@ -269,6 +344,7 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
             if ($isGuarded) {
                 try {
                     $this->statementGuard->failed($this->_connection);
+                    // phpcs:ignore Magento2.CodeAnalysis.EmptyBlock -- the first error is the one to report
                 } catch (\Exception $ignored) {
                 }
             }
@@ -287,6 +363,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     /**
      * Runs a SELECT with the plan of an earlier one that had other values.
      *
+     * @param string $sql
+     * @param mixed $bind
+     * @param bool $isGuarded
      * @return \Zend_Db_Statement_Interface|null Null when the statement has to run as it is
      */
     private function queryWithPlan(string $sql, $bind, bool $isGuarded): ?\Zend_Db_Statement_Interface
@@ -319,6 +398,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     /**
      * Rewrites a statement that MySQL accepts and Postgres has just rejected.
      *
+     * @param string $sql
+     * @param mixed $bind
+     * @param string $error
      * @return array{0: string, 1: mixed}|null The statement and its bind, or null when the error is a real one
      */
     private function repair(string $sql, $bind, string $error): ?array
@@ -358,12 +440,23 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     /**
      * Deprecated alias for query() on Magento's Mysql adapter. Core still calls it
      * (e.g. CatalogRule IndexerTableSwapper restoring triggers after a rename).
+     *
+     * @param mixed $sql
+     * @param mixed $bind
+     * @return mixed
      */
     public function multiQuery($sql, $bind = [])
     {
         return $this->query($sql, $bind);
     }
 
+    /**
+     * Log a rejected query, except for failures that core expects
+     *
+     * @param string $sql
+     * @param \Exception $mapped
+     * @return void
+     */
     private function logQueryFailure(string $sql, \Exception $mapped): void
     {
         $expected = $mapped instanceof DeadlockException
@@ -379,6 +472,12 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         }
     }
 
+    /**
+     * Move the sequence after an insert with an explicit id
+     *
+     * @param string $sql
+     * @return void
+     */
     private function syncIdentityAfterSql(string $sql): void
     {
         if ($this->syncingIdentity) {
@@ -392,6 +491,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         }
     }
 
+    /**
+     * @inheritdoc
+     */
     public function lastInsertId($tableName = null, $primaryKey = null)
     {
         $this->_connect();
@@ -401,6 +503,12 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this->identitySynchronizer->resolveLastInsertId($this->_connection, $this, $tableName, $primaryKey);
     }
 
+    /**
+     * Copy the indexes after CREATE TABLE LIKE
+     *
+     * @param string $sql
+     * @return void
+     */
     private function copyIndexesAfterTableLike(string $sql): void
     {
         if (stripos($sql, 'TEMPORARY') !== false) {
@@ -416,6 +524,13 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         $this->copyTableIndexesAndConstraints($m[2], $m[1]);
     }
 
+    /**
+     * Copy the indexes and constraints of one table to another
+     *
+     * @param string $from
+     * @param string $to
+     * @return void
+     */
     private function copyTableIndexesAndConstraints(string $from, string $to): void
     {
         $toIdent = $this->quoteIdentifier($to);
@@ -460,6 +575,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     // inside an open transaction).
     // -----------------------------------------------------------------
 
+    /**
+     * @inheritdoc
+     */
     public function beginTransaction()
     {
         if ($this->isRolledBack) {
@@ -479,6 +597,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function commit()
     {
         if ($this->transactionLevel === 1 && !$this->isRolledBack) {
@@ -494,6 +615,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function rollBack()
     {
         if ($this->transactionLevel === 1) {
@@ -510,6 +634,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getTransactionLevel()
     {
         return $this->transactionLevel;
@@ -520,11 +647,17 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     // cache contract AdapterInterface expects.
     // -----------------------------------------------------------------
 
+    /**
+     * @inheritdoc
+     */
     public function isTableExists($tableName, $schemaName = null)
     {
         return $this->schemaIntrospector->tableExists($this, $tableName, $schemaName ?: 'public');
     }
 
+    /**
+     * @inheritdoc
+     */
     public function describeTable($tableName, $schemaName = null)
     {
         $schemaName = $schemaName ?: 'public';
@@ -540,12 +673,18 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
 
     /**
      * Whether the admin shows the table as a list sorted by any of its columns, see {@see ListTables}.
+     *
+     * @param string $tableName
+     * @return bool
      */
     public function isListTable(string $tableName): bool
     {
         return $this->listTables->contains($tableName);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getIndexList($tableName, $schemaName = null)
     {
         $schemaName = $schemaName ?: 'public';
@@ -559,6 +698,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $ddl;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getForeignKeys($tableName, $schemaName = null)
     {
         $schemaName = $schemaName ?: 'public';
@@ -572,6 +714,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $ddl;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function tableColumnExists($tableName, $columnName, $schemaName = null)
     {
         foreach ($this->describeTable($tableName, $schemaName) as $column) {
@@ -582,6 +727,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return false;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getTables($likeCondition = null)
     {
         $sql = "SELECT tablename FROM pg_tables WHERE schemaname = 'public'";
@@ -591,6 +739,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this->fetchCol($sql);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function showTableStatus($tableName, $schemaName = null)
     {
         $name = $this->_getTableName($tableName, $schemaName);
@@ -608,6 +759,7 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
                         : (int) $row['last_value'];
                 }
             }
+            // phpcs:ignore Magento2.CodeAnalysis.EmptyBlock -- without a sequence there is no next number
         } catch (\Exception $e) {
         }
         return [
@@ -620,6 +772,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         ];
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getPrimaryKeyName($tableName, $schemaName = null)
     {
         $indexes = $this->getIndexList($tableName, $schemaName);
@@ -631,6 +786,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return 'PK_' . strtoupper((string) $tableName);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getAutoIncrementField($tableName, $schemaName = null)
     {
         $indexName = $this->getPrimaryKeyName($tableName, $schemaName);
@@ -642,8 +800,13 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     }
 
     /**
+     * Get a checksum of the rows of each table
+     *
      * MySQL's CHECKSUM TABLE has no Postgres equivalent - hashes the concatenated row
      * data instead, which serves the same "did this table's content change" purpose.
+     *
+     * @param mixed $tableNames
+     * @param mixed $schemaName
      */
     public function getTablesChecksum($tableNames, $schemaName = null)
     {
@@ -658,6 +821,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $result;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function decodeVarbinary($value)
     {
         return $value;
@@ -668,16 +834,29 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     // logic; ported from Magento\Framework\DB\Adapter\Pdo\Mysql almost verbatim.
     // -----------------------------------------------------------------
 
+    /**
+     * Get the table name with its schema
+     *
+     * @param mixed $tableName
+     * @param mixed $schemaName
+     * @return mixed
+     */
     protected function _getTableName($tableName, $schemaName = null)
     {
         return ($schemaName ? $schemaName . '.' : '') . $tableName;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function loadDdlCache($tableCacheKey, $ddlType)
     {
         return $this->ddlCache->load((string) $tableCacheKey, (int) $ddlType);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function saveDdlCache($tableCacheKey, $ddlType, $data)
     {
         $this->ddlCache->save((string) $tableCacheKey, (int) $ddlType, $data);
@@ -689,6 +868,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
      * a null $schemaName to 'public' before computing their cache key, but callers of
      * resetDdlCache() pass $schemaName through as-is (almost always null). Without the
      * same normalization, the key this method cleared never matched "public.tablename".
+     *
+     * @param mixed $tableName
+     * @param mixed $schemaName
      */
     public function resetDdlCache($tableName = null, $schemaName = null)
     {
@@ -700,24 +882,38 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function allowDdlCache()
     {
         $this->ddlCache->allow();
         return $this;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function disallowDdlCache()
     {
         $this->ddlCache->disallow();
         return $this;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function setCacheAdapter(FrontendInterface $cacheAdapter)
     {
         $this->ddlCache->setCacheAdapter($cacheAdapter);
         return $this;
     }
 
+    /**
+     * Get the schema listener
+     *
+     * @return SchemaListener
+     */
     public function getSchemaListener(): SchemaListener
     {
         if ($this->schemaListener === null) {
@@ -726,6 +922,11 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this->schemaListener;
     }
 
+    /**
+     * Get the generator of batch queries
+     *
+     * @return QueryGenerator
+     */
     private function getQueryGenerator(): QueryGenerator
     {
         if ($this->queryGenerator === null) {
@@ -739,6 +940,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     // ColumnDefinitionBuilder/IndexDefinitionBuilder.
     // -----------------------------------------------------------------
 
+    /**
+     * @inheritdoc
+     */
     public function newTable($tableName = null, $schemaName = null)
     {
         $table = new Table();
@@ -751,6 +955,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $table;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function createTable(Table $table)
     {
         $this->getSchemaListener()->createTable($table);
@@ -767,11 +974,17 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $result;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function createTemporaryTable(Table $table)
     {
         return $this->query($this->tableSql->createTemporaryTable($table));
     }
 
+    /**
+     * @inheritdoc
+     */
     public function createTemporaryTableLike($temporaryTableName, $originTableName, $ifNotExists = false)
     {
         $sql = sprintf(
@@ -784,8 +997,13 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     }
 
     /**
+     * Create a table with the structure of another one
+     *
      * Non-temporary counterpart to createTemporaryTableLike() for Magento indexers
      * that still emit MySQL `CREATE TABLE x LIKE y` (CatalogRule IndexerTableSwapper).
+     *
+     * @param mixed $newTableName
+     * @param mixed $originTableName
      */
     public function createTableLike($newTableName, $originTableName)
     {
@@ -805,6 +1023,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         ));
     }
 
+    /**
+     * @inheritdoc
+     */
     public function dropTemporaryTable($tableName, $schemaName = null)
     {
         // Core also calls this with names of permanent tables; pg_temp makes sure that only a temporary one goes.
@@ -812,6 +1033,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return true;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function dropTable($tableName, $schemaName = null)
     {
         $table = $this->quoteIdentifier($this->_getTableName($tableName, $schemaName));
@@ -821,6 +1045,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return true;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function truncateTable($tableName, $schemaName = null)
     {
         $table = $this->quoteIdentifier($this->_getTableName($tableName, $schemaName));
@@ -829,11 +1056,17 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function renameTable($oldTableName, $newTableName, $schemaName = null)
     {
         return $this->renameTablesBatch([['oldName' => $oldTableName, 'newName' => $newTableName]]);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function renameTablesBatch(array $tablePairs)
     {
         if (count($tablePairs) === 0) {
@@ -855,12 +1088,19 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
      * Mysql adapter's SHOW CREATE TABLE wrapper. Core (Mview changelog, Installer)
      * only inspects the text for a utf8mb4 charset marker; Postgres has no per-table
      * charset, so an empty string makes those checks no-ops.
+     *
+     * @param mixed $tableName
+     * @param mixed $schemaName
+     * @return mixed
      */
     public function getCreateTable($tableName, $schemaName = null)
     {
         return '';
     }
 
+    /**
+     * @inheritdoc
+     */
     public function createTableByDdl($tableName, $newTableName)
     {
         $describe = $this->describeTable($tableName);
@@ -905,6 +1145,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     // DDL: columns
     // -----------------------------------------------------------------
 
+    /**
+     * @inheritdoc
+     */
     public function addColumn($tableName, $columnName, $definition, $schemaName = null)
     {
         $this->getSchemaListener()->addColumn($tableName, $columnName, $definition);
@@ -935,6 +1178,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $result;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function dropColumn($tableName, $columnName, $schemaName = null)
     {
         if (!$this->tableColumnExists($tableName, $columnName, $schemaName)) {
@@ -970,6 +1216,12 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
 
     /**
      * MySQL only takes the dropped column out of an index over several columns; Postgres drops the whole index.
+     *
+     * @param string $tableName
+     * @param string $columnName
+     * @param array $indexes
+     * @param string|null $schemaName
+     * @return void
      */
     private function restoreIndexesWithoutColumn(
         string $tableName,
@@ -1004,6 +1256,13 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
      * retyping, and changing nullability/default each need their own ALTER COLUMN
      * (or ALTER TABLE ... RENAME COLUMN) clause, so this issues several separate
      * statements instead of one.
+     *
+     * @param mixed $tableName
+     * @param mixed $oldColumnName
+     * @param mixed $newColumnName
+     * @param mixed $definition
+     * @param mixed $flushData
+     * @param mixed $schemaName
      */
     public function changeColumn(
         $tableName,
@@ -1057,6 +1316,14 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $result;
     }
 
+    /**
+     * Create the triggers of a column that is updated automatically
+     *
+     * @param string $tableName
+     * @param string $columnName
+     * @param array $options
+     * @return void
+     */
     private function addOnUpdateTimestamp(string $tableName, string $columnName, array $options): void
     {
         if (!$this->columnBuilder->isUpdatedAutomatically(array_change_key_case($options, CASE_UPPER))) {
@@ -1067,6 +1334,13 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         }
     }
 
+    /**
+     * Drop the triggers of a column that is updated automatically
+     *
+     * @param string $tableName
+     * @param string $columnName
+     * @return void
+     */
     private function dropOnUpdateTimestamp(string $tableName, string $columnName): void
     {
         foreach (OnUpdateTimestamp::dropStatements($tableName, $columnName) as $sql) {
@@ -1074,6 +1348,14 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         }
     }
 
+    /**
+     * Change the type, default and nullability of a column
+     *
+     * @param string $quotedTable
+     * @param string $columnName
+     * @param array $options
+     * @return mixed
+     */
     private function changeColumnAttributes(string $quotedTable, string $columnName, array $options)
     {
         $options = array_change_key_case($options, CASE_UPPER);
@@ -1118,6 +1400,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this->query(sprintf('ALTER TABLE %s ALTER COLUMN %s SET %s', $quotedTable, $quotedColumn, $defaultClause));
     }
 
+    /**
+     * @inheritdoc
+     */
     public function modifyColumn($tableName, $columnName, $definition, $flushData = false, $schemaName = null)
     {
         $this->getSchemaListener()->modifyColumn($tableName, $columnName, $definition);
@@ -1152,6 +1437,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
      * Model/Installer.php's flag_data mediumtext upgrade fixup). Reuses TypeMapper's own
      * keyword-replacement table rather than duplicating it - same source the declarative-
      * schema MODIFY COLUMN path (MysqlToPostgres::translateFragment()) draws from.
+     *
+     * @param string $definition
+     * @return string
      */
     private function translateRawTypeString(string $definition): string
     {
@@ -1161,6 +1449,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $definition;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function modifyColumnByDdl($tableName, $columnName, $definition, $flushData = false, $schemaName = null)
     {
         $definition = array_change_key_case($definition, CASE_UPPER);
@@ -1174,6 +1465,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     // DDL: indexes / foreign keys
     // -----------------------------------------------------------------
 
+    /**
+     * @inheritdoc
+     */
     public function addIndex(
         $tableName,
         $indexName,
@@ -1215,6 +1509,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function dropIndex($tableName, $keyName, $schemaName = null)
     {
         $this->getSchemaListener()->dropIndex($tableName, $keyName, 'index');
@@ -1231,6 +1528,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getIndexName($tableName, $fields, $indexType = '')
     {
         if (is_array($fields)) {
@@ -1244,6 +1544,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return strtoupper(ExpressionConverter::shortenEntityName($tableName . '_' . $fields, $prefix));
     }
 
+    /**
+     * @inheritdoc
+     */
     public function addForeignKey(
         $fkName,
         $tableName,
@@ -1272,6 +1575,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $result;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function dropForeignKey($tableName, $fkName, $schemaName = null)
     {
         $foreignKeys = $this->getForeignKeys($tableName, $schemaName);
@@ -1295,17 +1601,26 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getForeignKeyName($priTableName, $priColumnName, $refTableName, $refColumnName)
     {
         $fkName = sprintf('%s_%s_%s_%s', $priTableName, $priColumnName, $refTableName, $refColumnName);
         return strtoupper(ExpressionConverter::shortenEntityName($fkName, 'fk_'));
     }
 
+    /**
+     * @inheritdoc
+     */
     public function disableTableKeys($tableName, $schemaName = null)
     {
         return $this;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function enableTableKeys($tableName, $schemaName = null)
     {
         return $this;
@@ -1315,11 +1630,17 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     // Triggers
     // -----------------------------------------------------------------
 
+    /**
+     * @inheritdoc
+     */
     public function getTriggerName($tableName, $time, $event)
     {
         return ExpressionConverter::shortenEntityName('trg_' . $tableName . '_' . $time . '_' . $event, 'trg_');
     }
 
+    /**
+     * @inheritdoc
+     */
     public function createTrigger(Trigger $trigger)
     {
         if (!$trigger->getStatements()) {
@@ -1356,6 +1677,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         ));
     }
 
+    /**
+     * @inheritdoc
+     */
     public function dropTrigger($triggerName, $schemaName = null)
     {
         if (empty($triggerName)) {
@@ -1380,11 +1704,20 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     // Insert / update / delete
     // -----------------------------------------------------------------
 
+    /**
+     * Get the table name without quotes
+     *
+     * @param mixed $table
+     * @return string
+     */
     private function bareTableName($table): string
     {
         return is_string($table) ? trim($table, '"') : (string) $table;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function insert($table, array $bind)
     {
         $describe = $this->describeTable($this->bareTableName($table));
@@ -1397,6 +1730,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return parent::insert($table, $bind);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function update($table, array $bind, $where = '')
     {
         return parent::update(
@@ -1406,6 +1742,13 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         );
     }
 
+    /**
+     * Get the placeholders of a row and add its values to the bind
+     *
+     * @param mixed $row
+     * @param array $bind
+     * @return string
+     */
     private function prepareInsertData($row, array &$bind): string
     {
         $row = (array) $row;
@@ -1421,6 +1764,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return implode(', ', $line);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function insertMultiple($table, array $data)
     {
         $row = reset($data);
@@ -1448,6 +1794,10 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
 
     /**
      * The identity column, when the database numbers every one of the rows.
+     *
+     * @param mixed $table
+     * @param array $rows
+     * @return string|null
      */
     private function generatedIdColumn($table, array $rows): ?string
     {
@@ -1459,6 +1809,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return null;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function insertArray($table, array $columns, array $data, $strategy = 0)
     {
         // A single-column call (e.g. MysqlMq\Setup\Recurring::install()'s
@@ -1488,6 +1841,14 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this->insertMultiple($table, $rows);
     }
 
+    /**
+     * Build an insert of several rows
+     *
+     * @param string $table
+     * @param array $rows
+     * @param array $bind
+     * @return string
+     */
     private function insertRowsSql(string $table, array $rows, array &$bind): string
     {
         $describe = $this->describeTable($this->bareTableName($table));
@@ -1514,14 +1875,20 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         );
     }
 
+    /**
+     * @inheritdoc
+     */
     public function insertForce($table, array $bind)
     {
         return $this->insert($table, $bind);
     }
 
     /**
-     * MySQL's ON DUPLICATE KEY UPDATE, via UpsertBuilder's Postgres ON CONFLICT
-     * generation.
+     * Insert rows and update those that exist, with ON CONFLICT
+     *
+     * @param mixed $table
+     * @param array $data
+     * @param array $fields
      */
     public function insertOnDuplicate($table, array $data, array $fields = [])
     {
@@ -1574,6 +1941,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this->query($insertSql, array_values($bind))->rowCount();
     }
 
+    /**
+     * @inheritdoc
+     */
     public function insertFromSelect(Select $select, $table, array $fields = [], $mode = false)
     {
         $countFieldsInSelect = count($select->getPart(Select::COLUMNS));
@@ -1613,6 +1983,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
      * takes a plain table list plus a WHERE join condition, not a JOIN clause, so
      * each Select part maps onto its own piece of that shape instead of one
      * combined MySQL-style statement being translated as text.
+     *
+     * @param Select $select
+     * @param mixed $table
      */
     public function updateFromSelect(Select $select, $table)
     {
@@ -1624,6 +1997,13 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
      * portable to both the DELETE and UPDATE ... SET NULL cases below without
      * relying on Postgres's own JOIN-based DELETE/UPDATE ... USING syntax matching
      * MySQL's shape column-for-column.
+     *
+     * @param mixed $tableName
+     * @param mixed $columnName
+     * @param mixed $refTableName
+     * @param mixed $refColumnName
+     * @param mixed $onDelete
+     * @return mixed
      */
     public function purgeOrphanRecords(
         $tableName,
@@ -1654,12 +2034,18 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
      * explicit alias so a self-referencing subquery (WHERE ... IN (subselect on the
      * same table)) can distinguish the row being deleted from the rows being
      * scanned.
+     *
+     * @param Select $select
+     * @param mixed $table
      */
     public function deleteFromSelect(Select $select, $table)
     {
         return $this->selectWriteSql->deleteFromSelect($this, $select, $table);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function selectsByRange($rangeField, Select $select, $stepCount = 100)
     {
         $queries = [];
@@ -1673,11 +2059,17 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
     // SQL expressions
     // -----------------------------------------------------------------
 
+    /**
+     * @inheritdoc
+     */
     public function getTableName($tableName)
     {
         return ExpressionConverter::shortenEntityName($tableName, 't_');
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getCheckSql($expression, $true, $false)
     {
         // MySQL accepts a number as a condition, so core sometimes passes only the name of a column.
@@ -1687,26 +2079,44 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this->sqlExpressions->check($expression, $true, $false);
     }
 
+    /**
+     * Check whether an expression was built by this adapter
+     *
+     * @param string $sql
+     * @return bool
+     */
     public function isGeneratedExpression(string $sql): bool
     {
         return $this->sqlExpressions->isGenerated($sql);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getIfNullSql($expression, $value = 0)
     {
         return $this->sqlExpressions->ifNull($expression, $value);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getCaseSql($valueName, $casesResults, $defaultValue = null)
     {
         return $this->sqlExpressions->caseSql($valueName, $casesResults, $defaultValue);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getConcatSql(array $data, $separator = null)
     {
         return $this->sqlExpressions->concat($this, $data, $separator);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getLengthSql($string)
     {
         return $this->sqlExpressions->length($string);
@@ -1714,6 +2124,11 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
 
     /**
      * MySQL GROUP_CONCAT() as string_agg().
+     *
+     * @param mixed $expression
+     * @param mixed $separator
+     * @param mixed $orderBy
+     * @param mixed $distinct
      */
     public function getGroupConcatSql($expression, $separator = ',', $orderBy = null, $distinct = false)
     {
@@ -1722,6 +2137,9 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
 
     /**
      * MySQL FIELD() as CASE.
+     *
+     * @param mixed $expression
+     * @param array $values
      */
     public function getFieldSql($expression, array $values)
     {
@@ -1738,56 +2156,89 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $this->sqlExpressions->field($expression, $quoted);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function castToText($expression): \Zend_Db_Expr
     {
         return new \Zend_Db_Expr('(' . $expression . ')::text');
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getLeastSql(array $data)
     {
         return $this->sqlExpressions->least($data);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getGreatestSql(array $data)
     {
         return $this->sqlExpressions->greatest($data);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getDateAddSql($date, $interval, $unit)
     {
         return $this->sqlExpressions->dateAdd($date, $interval, $unit);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getDateSubSql($date, $interval, $unit)
     {
         return $this->sqlExpressions->dateSub($date, $interval, $unit);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getDateFormatSql($date, $format)
     {
         return $this->sqlExpressions->dateFormat($this, $date, $format);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getDatePartSql($date)
     {
         return $this->sqlExpressions->datePart($date);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getSubstringSql($stringExpression, $pos, $len = null)
     {
         return $this->sqlExpressions->substring($stringExpression, $pos, $len);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getStandardDeviationSql($expressionField)
     {
         return $this->sqlExpressions->standardDeviation($expressionField);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getDateExtractSql($date, $unit)
     {
         return $this->sqlExpressions->dateExtract($date, $unit);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function orderRand(Select $select, $field = null)
     {
         $select->order(new \Zend_Db_Expr('RANDOM()'));
@@ -1798,6 +2249,11 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
      * TemporaryTableService createFromSelect() uses MySQL ENGINE/IGNORE form.
      * Postgres is CREATE TEMPORARY TABLE ... AS SELECT (inline indexes ignored;
      * CatalogUrlRewrite callers pass an empty list).
+     *
+     * @param mixed $name
+     * @param array $indexStatements
+     * @param Select $select
+     * @param mixed $dbEngine
      */
     public function createTemporaryTableFromSelect($name, array $indexStatements, Select $select, $dbEngine = 'innodb')
     {
@@ -1829,36 +2285,57 @@ class Postgres extends \Zend_Db_Adapter_Pdo_Pgsql implements AdapterInterface, S
         return $result;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function forUpdate($sql)
     {
         return sprintf('%s FOR UPDATE', $sql);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function supportStraightJoin()
     {
         return false;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function formatDate($date, $includeTime = true)
     {
         return $this->sqlExpressions->formatDate($this, $date, $includeTime);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function prepareColumnValue(array $column, $value)
     {
         return $this->sqlExpressions->prepareColumnValue($this, $column, $value);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function prepareSqlCondition($fieldName, $condition)
     {
         return $this->sqlExpressions->prepareSqlCondition($this, $fieldName, $condition);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function startSetup()
     {
         return $this;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function endSetup()
     {
         return $this;

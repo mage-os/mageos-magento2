@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- SQL is easier to compare in one line
+
 namespace Morozov\PgCompat\Test\Unit\DB\Connection;
 
 use Magento\Framework\DB\Adapter\AdapterInterface;
@@ -12,8 +14,14 @@ use PHPUnit\Framework\TestCase;
 
 class QueryRewriterTest extends TestCase
 {
+    /**
+     * @var QueryRewriter
+     */
     private QueryRewriter $rewriter;
 
+    /**
+     * @var AdapterInterface
+     */
     private AdapterInterface $adapter;
 
     protected function setUp(): void

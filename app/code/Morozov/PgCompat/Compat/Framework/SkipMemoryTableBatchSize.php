@@ -14,6 +14,13 @@ use Morozov\PgCompat\DB\Adapter\PostgresAdapterInterface;
 class SkipMemoryTableBatchSize
 {
     /**
+     * Skip the size check of MySQL memory tables
+     *
+     * @param BatchSizeManagement $subject
+     * @param callable $proceed
+     * @param AdapterInterface $connection
+     * @param mixed $batchSize
+     * @return void
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function aroundEnsureBatchSize(

@@ -37,10 +37,20 @@ class MigrationHeader
 
     private const NAME = '<bg=' . MigrationProgress::POSTGRES . ';fg=black;options=bold> PostGento </>';
 
+    /**
+     * @param OutputInterface $output
+     */
     public function __construct(private readonly OutputInterface $output)
     {
     }
 
+    /**
+     * Show which database is copied to which
+     *
+     * @param string $source
+     * @param string $target
+     * @return void
+     */
     public function show(string $source, string $target): void
     {
         $source = '<fg=' . MigrationProgress::MYSQL . ">$source</>";
@@ -55,7 +65,10 @@ class MigrationHeader
     }
 
     /**
+     * Check whether the picture fits next to the text
+     *
      * @param string[] $text
+     * @return bool
      */
     private function hasRoomFor(array $text): bool
     {
@@ -66,7 +79,10 @@ class MigrationHeader
     }
 
     /**
+     * Show the text next to the picture
+     *
      * @param string[] $text
+     * @return void
      */
     private function showWithElephant(array $text): void
     {

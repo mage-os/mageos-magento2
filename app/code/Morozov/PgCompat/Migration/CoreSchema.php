@@ -24,12 +24,22 @@ class CoreSchema
     /** @var array<string, array<string, true>>|null */
     private ?array $columns = null;
 
+    /**
+     * @param ComponentRegistrarInterface $componentRegistrar
+     * @param DirectoryList $directoryList
+     */
     public function __construct(
         private readonly ComponentRegistrarInterface $componentRegistrar,
         private readonly DirectoryList $directoryList
     ) {
     }
 
+    /**
+     * Check whether the store declares a table
+     *
+     * @param string $table
+     * @return bool
+     */
     public function hasTable(string $table): bool
     {
         return isset($this->columns()[$table])
@@ -37,12 +47,21 @@ class CoreSchema
             || preg_match(self::SEQUENCE, $table);
     }
 
+    /**
+     * Check whether the store declares a column
+     *
+     * @param string $table
+     * @param string $column
+     * @return bool
+     */
     public function hasColumn(string $table, string $column): bool
     {
         return isset($this->columns()[$table][strtolower($column)]) || preg_match(self::SEQUENCE, $table);
     }
 
     /**
+     * Read the declared columns of all tables
+     *
      * @return array<string, array<string, true>> Columns by table
      */
     private function columns(): array

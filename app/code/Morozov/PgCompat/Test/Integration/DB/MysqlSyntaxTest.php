@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- SQL is easier to compare in one line
+
 namespace Morozov\PgCompat\Test\Integration\DB;
 
 use Magento\Framework\App\ResourceConnection;
@@ -22,6 +24,9 @@ class MysqlSyntaxTest extends TestCase
     private const TABLE = 'pgcompat_syntax';
     private const OTHER = 'pgcompat_syntax_other';
 
+    /**
+     * @var AdapterInterface
+     */
     private AdapterInterface $connection;
 
     protected function setUp(): void

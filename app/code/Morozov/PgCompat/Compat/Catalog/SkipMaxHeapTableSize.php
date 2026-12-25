@@ -14,10 +14,21 @@ use Morozov\PgCompat\DB\EngineResolver;
  */
 class SkipMaxHeapTableSize
 {
+    /**
+     * @param EngineResolver $engineResolver
+     */
     public function __construct(private readonly EngineResolver $engineResolver)
     {
     }
 
+    /**
+     * Skip the MySQL session variable
+     *
+     * @param MaxHeapTableSizeProcessor $subject
+     * @param callable $proceed
+     * @param mixed $maxHeapTableSize
+     * @return void
+     */
     public function aroundSet(MaxHeapTableSizeProcessor $subject, callable $proceed, $maxHeapTableSize = null): void
     {
         if (!$this->engineResolver->isPostgres()) {
@@ -25,6 +36,13 @@ class SkipMaxHeapTableSize
         }
     }
 
+    /**
+     * Skip the MySQL session variable
+     *
+     * @param MaxHeapTableSizeProcessor $subject
+     * @param callable $proceed
+     * @return void
+     */
     public function aroundRestore(MaxHeapTableSizeProcessor $subject, callable $proceed): void
     {
         if (!$this->engineResolver->isPostgres()) {

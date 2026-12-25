@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- SQL is easier to compare in one line
+
 namespace Morozov\PgCompat\Test\Unit\DB\Dialect;
 
 use Morozov\PgCompat\DB\Dialect\IndexOrder;

@@ -10,6 +10,9 @@ use PHPUnit\Framework\TestCase;
 
 class EmptyIdConditionTest extends TestCase
 {
+    /**
+     * @var EmptyIdCondition
+     */
     private EmptyIdCondition $emptyId;
 
     protected function setUp(): void

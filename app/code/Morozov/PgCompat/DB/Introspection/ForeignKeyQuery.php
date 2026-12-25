@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.Functions.StaticFunction -- functions without state
+
 namespace Morozov\PgCompat\DB\Introspection;
 
 /**
@@ -10,6 +12,13 @@ namespace Morozov\PgCompat\DB\Introspection;
  */
 class ForeignKeyQuery
 {
+    /**
+     * Get the query for the foreign keys of a table
+     *
+     * @param string $quotedTable
+     * @param string $quotedSchema
+     * @return string
+     */
     public static function sql(string $quotedTable, string $quotedSchema): string
     {
         return "

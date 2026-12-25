@@ -17,6 +17,9 @@ class AutovacuumThresholdTest extends TestCase
 {
     private const TABLES = ['pgcompat_vacuum_plain', 'pgcompat_vacuum_own', 'pgcompat_vacuum_unlogged'];
 
+    /**
+     * @var Postgres
+     */
     private Postgres $connection;
 
     protected function setUp(): void

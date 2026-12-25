@@ -23,6 +23,13 @@ class StringBinary implements DbDefinitionProcessorInterface
 {
     private const BINARY_TYPES = ['binary', 'varbinary'];
 
+    /**
+     * @param MysqlStringBinary $mysqlProcessor
+     * @param Nullable $nullable
+     * @param ResourceConnection $resourceConnection
+     * @param ColumnDefinitionBuilder $columnBuilder
+     * @param TypeMapper $types
+     */
     public function __construct(
         private readonly MysqlStringBinary $mysqlProcessor,
         private readonly Nullable $nullable,
@@ -33,6 +40,8 @@ class StringBinary implements DbDefinitionProcessorInterface
     }
 
     /**
+     * @inheritdoc
+     *
      * @param \Magento\Framework\Setup\Declaration\Schema\Dto\Columns\StringBinary $column
      */
     public function toDefinition(ElementInterface $column)
@@ -61,6 +70,9 @@ class StringBinary implements DbDefinitionProcessorInterface
         return $sql;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function fromDefinition(array $data)
     {
         return $this->mysqlProcessor->fromDefinition($data);

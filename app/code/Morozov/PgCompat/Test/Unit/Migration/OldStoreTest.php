@@ -10,6 +10,9 @@ use PHPUnit\Framework\TestCase;
 
 class OldStoreTest extends TestCase
 {
+    /**
+     * @var string
+     */
     private string $path;
 
     protected function setUp(): void

@@ -11,6 +11,9 @@ use PHPUnit\Framework\TestCase;
 
 class ColumnDefinitionBuilderTest extends TestCase
 {
+    /**
+     * @var ColumnDefinitionBuilder
+     */
     private ColumnDefinitionBuilder $builder;
 
     protected function setUp(): void

@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+
 namespace Morozov\PgCompat\DB\Connection;
 
 use Morozov\PgCompat\DB\Dialect\TextAsNumber;
@@ -20,6 +22,11 @@ class NumberComparison
     private const LEFT_SIDE = '/(?:"?\w+"?\.)?"?\w+"?\s*(?:=|<>|!=|<=|>=|<|>|\bIN\s*\([^()]*)\s*$/i';
 
     /**
+     * Repeat a rejected comparison of a number and a text with a number
+     *
+     * @param string $sql
+     * @param array $bind
+     * @param string $error
      * @return array{0: string, 1: array}|null The query and its bind, or null when the error is about something else
      */
     public function withNumber(string $sql, array $bind, string $error): ?array
@@ -54,6 +61,15 @@ class NumberComparison
         return [$sql, $bind];
     }
 
+    /**
+     * Find the bind key of a placeholder
+     *
+     * @param string $sql
+     * @param int $offset
+     * @param string|null $name
+     * @param array $bind
+     * @return int|string|null
+     */
     private function bindKey(string $sql, int $offset, ?string $name, array $bind): int|string|null
     {
         if ($name !== null) {
@@ -68,6 +84,15 @@ class NumberComparison
         return array_key_exists($position, $bind) ? $position : null;
     }
 
+    /**
+     * Remove a value that the statement does not use any more
+     *
+     * @param string $sql
+     * @param array $bind
+     * @param int|string $key
+     * @param string|null $name
+     * @return array
+     */
     private function withoutKey(string $sql, array $bind, int|string $key, ?string $name): array
     {
         if ($name === null) {

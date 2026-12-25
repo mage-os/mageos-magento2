@@ -18,6 +18,12 @@ use Morozov\PgCompat\DB\Dialect\ColumnDefinitionBuilder;
  */
 class Json implements DbDefinitionProcessorInterface
 {
+    /**
+     * @param MysqlJson $mysqlProcessor
+     * @param Nullable $nullable
+     * @param ResourceConnection $resourceConnection
+     * @param ColumnDefinitionBuilder $columnBuilder
+     */
     public function __construct(
         private readonly MysqlJson $mysqlProcessor,
         private readonly Nullable $nullable,
@@ -26,6 +32,9 @@ class Json implements DbDefinitionProcessorInterface
     ) {
     }
 
+    /**
+     * @inheritdoc
+     */
     public function toDefinition(ElementInterface $column)
     {
         $nullableClause = $this->nullable->toDefinition($column);
@@ -40,6 +49,9 @@ class Json implements DbDefinitionProcessorInterface
         return $sql;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function fromDefinition(array $data)
     {
         return $this->mysqlProcessor->fromDefinition($data);

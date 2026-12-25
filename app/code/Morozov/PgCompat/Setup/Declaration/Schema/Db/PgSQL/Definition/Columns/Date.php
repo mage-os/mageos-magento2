@@ -17,6 +17,11 @@ use Magento\Framework\Setup\Declaration\Schema\Dto\ElementInterface;
  */
 class Date implements DbDefinitionProcessorInterface
 {
+    /**
+     * @param MysqlDate $mysqlProcessor
+     * @param Nullable $nullable
+     * @param ResourceConnection $resourceConnection
+     */
     public function __construct(
         private readonly MysqlDate $mysqlProcessor,
         private readonly Nullable $nullable,
@@ -24,6 +29,9 @@ class Date implements DbDefinitionProcessorInterface
     ) {
     }
 
+    /**
+     * @inheritdoc
+     */
     public function toDefinition(ElementInterface $column)
     {
         return sprintf(
@@ -33,6 +41,9 @@ class Date implements DbDefinitionProcessorInterface
         );
     }
 
+    /**
+     * @inheritdoc
+     */
     public function fromDefinition(array $data)
     {
         return $this->mysqlProcessor->fromDefinition($data);

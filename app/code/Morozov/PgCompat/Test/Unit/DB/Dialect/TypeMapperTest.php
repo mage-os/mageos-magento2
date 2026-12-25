@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- SQL is easier to compare in one line
+
 namespace Morozov\PgCompat\Test\Unit\DB\Dialect;
 
 use Magento\Framework\DB\Ddl\Table;
@@ -11,6 +13,9 @@ use PHPUnit\Framework\TestCase;
 
 class TypeMapperTest extends TestCase
 {
+    /**
+     * @var TypeMapper
+     */
     private TypeMapper $types;
 
     protected function setUp(): void

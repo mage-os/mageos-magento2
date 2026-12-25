@@ -14,10 +14,18 @@ use Morozov\PgCompat\DB\Maintenance;
  */
 class MaintainDatabase
 {
+    /**
+     * @param Maintenance $maintenance
+     */
     public function __construct(private readonly Maintenance $maintenance)
     {
     }
 
+    /**
+     * Clean the tables and update their statistics
+     *
+     * @return void
+     */
     public function execute(): void
     {
         if ($this->maintenance->isPostgres()) {

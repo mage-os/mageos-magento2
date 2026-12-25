@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+// phpcs:disable Magento2.Functions.StaticFunction -- functions without state
+
 namespace Morozov\PgCompat\DB\Dialect;
 
 /**
@@ -26,6 +29,10 @@ class OnUpdateTimestamp
     private const MAX_NAME_LENGTH = 63;
 
     /**
+     * Get the statements that create the triggers of a column
+     *
+     * @param string $table
+     * @param string $column
      * @return string[] Statements to run in this order; safe to run again
      */
     public static function createStatements(string $table, string $column): array
@@ -64,6 +71,8 @@ class OnUpdateTimestamp
     /**
      * Postgres refuses to drop or retype a column while a trigger refers to it, so these have to run first.
      *
+     * @param string $table
+     * @param string $column
      * @return string[]
      */
     public static function dropStatements(string $table, string $column): array
@@ -80,6 +89,9 @@ class OnUpdateTimestamp
 
     /**
      * Query for the columns of a table that have the trigger.
+     *
+     * @param string $table
+     * @return string
      */
     public static function columnsQuery(string $table): string
     {
@@ -93,6 +105,13 @@ class OnUpdateTimestamp
             . " AND n.nspname = 'public' AND c.relname = " . PgIdentifier::quoteValue($table);
     }
 
+    /**
+     * Get the name of a trigger
+     *
+     * @param string $prefix
+     * @param string $column
+     * @return string
+     */
     private static function triggerName(string $prefix, string $column): string
     {
         $name = $prefix . $column;

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+
 namespace Morozov\PgCompat\Console\Command;
 
 use Magento\Framework\Indexer\ConfigInterface;
@@ -25,6 +27,13 @@ class MigrateCommand extends Command
 {
     private const PASSWORD_VARIABLE = 'MYSQL_PWD';
 
+    /**
+     * @param OldStore $oldStore
+     * @param MysqlSource $source
+     * @param PostgresTarget $target
+     * @param Migrator $migrator
+     * @param ConfigInterface $indexerConfig
+     */
     public function __construct(
         private readonly OldStore $oldStore,
         private readonly MysqlSource $source,
@@ -35,6 +44,9 @@ class MigrateCommand extends Command
         parent::__construct();
     }
 
+    /**
+     * @inheritdoc
+     */
     protected function configure(): void
     {
         $this->setName('postgento:migrate')
@@ -50,6 +62,9 @@ class MigrateCommand extends Command
             ->setHelp('The MySQL password is taken from env.php, from ' . self::PASSWORD_VARIABLE . ' or asked for.');
     }
 
+    /**
+     * @inheritdoc
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
@@ -90,6 +105,10 @@ class MigrateCommand extends Command
     }
 
     /**
+     * Connect to the old store and describe where it is
+     *
+     * @param InputInterface $input
+     * @param SymfonyStyle $io
      * @return string[] Problems that stop the migration
      */
     private function connect(InputInterface $input, SymfonyStyle $io): array
@@ -109,6 +128,7 @@ class MigrateCommand extends Command
         if (!$input->getOption('dbname') || !$input->getOption('user')) {
             throw new \InvalidArgumentException('Give the folder of the old store in --from, or --dbname and --user.');
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction -- as an option others could see the password
         $password = getenv(self::PASSWORD_VARIABLE);
         $this->source->connect([
             'host' => $input->getOption('host'),
@@ -119,6 +139,13 @@ class MigrateCommand extends Command
         return [];
     }
 
+    /**
+     * Show what will be copied
+     *
+     * @param Plan $plan
+     * @param SymfonyStyle $io
+     * @return void
+     */
     private function show(Plan $plan, SymfonyStyle $io): void
     {
         $io->section(count($plan->copy) . ' tables to copy');
@@ -152,6 +179,8 @@ class MigrateCommand extends Command
     }
 
     /**
+     * Get the indexers that the old store updates on schedule
+     *
      * @return string[]
      */
     private function indexersOnSchedule(): array
@@ -164,6 +193,13 @@ class MigrateCommand extends Command
         return array_column($indexers, 'indexer_id');
     }
 
+    /**
+     * Copy the store and report the result
+     *
+     * @param Plan $plan
+     * @param SymfonyStyle $io
+     * @return int
+     */
     private function migrate(Plan $plan, SymfonyStyle $io): int
     {
         $scheduled = $this->indexersOnSchedule();

@@ -16,8 +16,10 @@ class GroupedColumnAggregator
     private const ALIASES = ['is_salable', 'status', 'visibility', 'catalog_rule_price'];
 
     /**
-     * @param array<int, array> $columns Zend_Db_Select::COLUMNS entries
-     * @return array<int, array>
+     * Put the columns that are not grouped into an aggregate
+     *
+     * @param array[] $columns Zend_Db_Select::COLUMNS entries
+     * @return array[]
      */
     public function wrap(array $columns): array
     {
@@ -27,6 +29,12 @@ class GroupedColumnAggregator
         return $columns;
     }
 
+    /**
+     * Put one column into an aggregate if it needs one
+     *
+     * @param array $column
+     * @return array
+     */
     private function wrapColumn(array $column): array
     {
         $corr = $column[0] ?? '';

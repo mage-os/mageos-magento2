@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.SQL.RawQuery -- the SQL itself is the purpose of this class
+
 namespace Morozov\PgCompat\DB\Connection;
 
 use Morozov\PgCompat\DB\Dialect\PgIdentifier;
@@ -15,6 +17,10 @@ class RepeatedRows
     public const SQLSTATE = '21000';
 
     /**
+     * Keep the last of the rows with the same key
+     *
+     * @param string $sql
+     * @param \PDO $connection
      * @return string|null The statement without repeated keys, or null when it is some other kind of statement
      */
     public function keepLast(string $sql, \PDO $connection): ?string
@@ -55,6 +61,13 @@ class RepeatedRows
         );
     }
 
+    /**
+     * Get the types of the table columns
+     *
+     * @param \PDO $connection
+     * @param string $table
+     * @return array
+     */
     private function types(\PDO $connection, string $table): array
     {
         return $connection->query(

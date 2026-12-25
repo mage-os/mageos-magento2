@@ -14,6 +14,14 @@ use Magento\Framework\Exception\LocalizedException;
  */
 class SelectWriteSql
 {
+    /**
+     * Build UPDATE with the joins of a select
+     *
+     * @param AdapterInterface $adapter
+     * @param Select $select
+     * @param mixed $table
+     * @return string
+     */
     public function updateFromSelect(AdapterInterface $adapter, Select $select, $table): string
     {
         if (!is_array($table)) {
@@ -73,6 +81,14 @@ class SelectWriteSql
         return $query;
     }
 
+    /**
+     * Build DELETE with the joins of a select
+     *
+     * @param AdapterInterface $adapter
+     * @param Select $select
+     * @param mixed $table
+     * @return string
+     */
     public function deleteFromSelect(AdapterInterface $adapter, Select $select, $table): string
     {
         $correlation = null;

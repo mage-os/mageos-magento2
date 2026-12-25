@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+// phpcs:disable Magento2.Functions.StaticFunction -- functions without state
+
 namespace Morozov\PgCompat\DB\Dialect;
 
 /**
@@ -32,6 +35,12 @@ class MysqlSyntax
         . '(?<from>(?:(?<list>\((?:[^()]++|(?&list))*\))|\S+)(?:\s+(?:AS\s+)?(?!ON\b)\S+)?)\s+ON\s+(?<on>(?:(?!\bJOIN\b).)+?)'
         . '\s+SET\s+(?<set>.+?)(?:\s+WHERE\s+(?<where>.+?))?[;\s]*$/is';
 
+    /**
+     * Translate MySQL syntax in a statement
+     *
+     * @param string $sql
+     * @return string
+     */
     public function toPostgres(string $sql): string
     {
         if (!preg_match(self::NEEDS_WORK, $sql) || preg_match('/^\s*SHOW\b/i', $sql)) {
@@ -107,6 +116,9 @@ class MysqlSyntax
 
     /**
      * Postgres names the other table in FROM, and the changed columns have no alias.
+     *
+     * @param string $sql
+     * @return string
      */
     private static function updateFrom(string $sql): string
     {

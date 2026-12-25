@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+
 namespace Morozov\PgCompat\DB\Setup;
 
 use Magento\Framework\Setup\Declaration\Schema\Dto\Constraint;
@@ -22,10 +24,20 @@ class DeclaredNames
 {
     private const FULLTEXT = 'fulltext';
 
+    /**
+     * @param NameResolver $names
+     */
     public function __construct(private readonly NameResolver $names)
     {
     }
 
+    /**
+     * Get the existing table with the declared names
+     *
+     * @param Table $declared
+     * @param Table $existing
+     * @return Table
+     */
     public function apply(Table $declared, Table $existing): Table
     {
         return new Table(
@@ -45,6 +57,9 @@ class DeclaredNames
     }
 
     /**
+     * Match the existing elements with the declared ones
+     *
+     * @param string $table
      * @param Index[]|Constraint[] $declared
      * @param Index[]|Constraint[] $existing
      * @return Index[]|Constraint[]
@@ -74,6 +89,13 @@ class DeclaredNames
         return $result + $left;
     }
 
+    /**
+     * Find an element
+     *
+     * @param array $elements
+     * @param callable $matches
+     * @return int|string|null
+     */
     private function find(array $elements, callable $matches): int|string|null
     {
         foreach ($elements as $key => $element) {
@@ -84,6 +106,12 @@ class DeclaredNames
         return null;
     }
 
+    /**
+     * Get what an index or a key consists of
+     *
+     * @param Index|Constraint $element
+     * @return array
+     */
     private function signature(Index|Constraint $element): array
     {
         if ($element instanceof Reference) {
@@ -99,6 +127,13 @@ class DeclaredNames
         return [$element->getType(), $isFulltext, ...array_values($element->getColumnNames())];
     }
 
+    /**
+     * Get the element with its declared name
+     *
+     * @param Index|Constraint $element
+     * @param Index|Constraint $declared
+     * @return Index|Constraint
+     */
     private function rename(Index|Constraint $element, Index|Constraint $declared): Index|Constraint
     {
         $name = $declared->getName();

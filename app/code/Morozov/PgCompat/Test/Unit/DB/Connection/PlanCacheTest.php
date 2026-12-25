@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- SQL is easier to compare in one line
+
 namespace Morozov\PgCompat\Test\Unit\DB\Connection;
 
 use Morozov\PgCompat\DB\Connection\PlanCache;
@@ -10,8 +12,17 @@ use PHPUnit\Framework\TestCase;
 
 class PlanCacheTest extends TestCase
 {
+    /**
+     * @var array
+     */
     private array $sent = [];
+    /**
+     * @var \PDO
+     */
     private \PDO $connection;
+    /**
+     * @var PlanCache
+     */
     private PlanCache $cache;
 
     protected function setUp(): void

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.SQL.RawQuery -- the SQL itself is the purpose of this class
+
 namespace Morozov\PgCompat\DB\Connection;
 
 use Morozov\PgCompat\DB\Dialect\PgIdentifier;
@@ -20,6 +22,11 @@ class OtherUniqueKey
     private const MARK = ' /* other unique key */';
 
     /**
+     * Use the violated unique key in ON CONFLICT
+     *
+     * @param string $sql
+     * @param string $error
+     * @param \PDO $connection
      * @return string|null The statement with the violated key, or null when the error is a real one
      */
     public function nameViolatedKey(string $sql, string $error, \PDO $connection): ?string

@@ -20,10 +20,16 @@ use Morozov\PgCompat\DB\EngineResolver;
  */
 class CalculatedStatusSql extends \Magento\AsynchronousOperations\Model\BulkStatus\CalculatedStatusSql
 {
+    /**
+     * @param EngineResolver $engineResolver
+     */
     public function __construct(private readonly EngineResolver $engineResolver)
     {
     }
 
+    /**
+     * @inheritdoc
+     */
     public function get($operationTableName)
     {
         if (!$this->engineResolver->isPostgres()) {

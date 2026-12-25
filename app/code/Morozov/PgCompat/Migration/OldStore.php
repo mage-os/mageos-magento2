@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.Functions.DiscouragedFunction -- the files belong to another store
+
 namespace Morozov\PgCompat\Migration;
 
 use Magento\Framework\App\DeploymentConfig;
@@ -11,11 +13,17 @@ use Magento\Framework\App\DeploymentConfig;
  */
 class OldStore
 {
+    /**
+     * @param DeploymentConfig $deploymentConfig
+     */
     public function __construct(private readonly DeploymentConfig $deploymentConfig)
     {
     }
 
     /**
+     * Read the database settings of the old store
+     *
+     * @param string $path
      * @return array{connection: array, prefix: string, problems: string[]}
      */
     public function read(string $path): array
@@ -44,6 +52,9 @@ class OldStore
     }
 
     /**
+     * Split the encryption keys
+     *
+     * @param string $keys
      * @return string[]
      */
     private function keys(string $keys): array

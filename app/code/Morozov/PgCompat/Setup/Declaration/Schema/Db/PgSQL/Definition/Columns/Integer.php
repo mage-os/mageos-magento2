@@ -23,6 +23,13 @@ use Morozov\PgCompat\DB\Dialect\TypeMapper;
  */
 class Integer implements DbDefinitionProcessorInterface
 {
+    /**
+     * @param MysqlInteger $mysqlProcessor
+     * @param Nullable $nullable
+     * @param ResourceConnection $resourceConnection
+     * @param ColumnDefinitionBuilder $columnBuilder
+     * @param TypeMapper $types
+     */
     public function __construct(
         private readonly MysqlInteger $mysqlProcessor,
         private readonly Nullable $nullable,
@@ -33,6 +40,8 @@ class Integer implements DbDefinitionProcessorInterface
     }
 
     /**
+     * @inheritdoc
+     *
      * @param \Magento\Framework\Setup\Declaration\Schema\Dto\Columns\Integer $column
      */
     public function toDefinition(ElementInterface $column)
@@ -58,6 +67,9 @@ class Integer implements DbDefinitionProcessorInterface
         return $sql;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function fromDefinition(array $data)
     {
         return $this->mysqlProcessor->fromDefinition($data);

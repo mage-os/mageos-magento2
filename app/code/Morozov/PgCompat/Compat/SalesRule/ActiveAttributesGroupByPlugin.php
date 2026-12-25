@@ -29,6 +29,13 @@ use Morozov\PgCompat\DB\Adapter\PostgresAdapterInterface;
  */
 class ActiveAttributesGroupByPlugin
 {
+    /**
+     * Get the attributes of active rules without columns outside of GROUP BY
+     *
+     * @param Rule $subject
+     * @param callable $proceed
+     * @return array
+     */
     public function aroundGetActiveAttributes(Rule $subject, callable $proceed): array
     {
         $connection = $subject->getConnection();

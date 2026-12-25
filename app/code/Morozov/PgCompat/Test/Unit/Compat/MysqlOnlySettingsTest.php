@@ -32,7 +32,8 @@ class MysqlOnlySettingsTest extends TestCase
     {
         $calls = 0;
         $proceed = static function () use (&$calls) {
-            return ++$calls * 100;
+            $calls++;
+            return $calls * 100;
         };
         $resolver = $this->resolver($engine);
 

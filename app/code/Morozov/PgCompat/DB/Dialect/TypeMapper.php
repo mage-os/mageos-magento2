@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+// phpcs:disable Magento2.Functions.StaticFunction -- functions without state
+
 namespace Morozov\PgCompat\DB\Dialect;
 
 use Magento\Framework\DB\Ddl\Table;
@@ -37,6 +40,10 @@ class TypeMapper
 
     /**
      * Forward mapping: Magento DDL type constant -> bare Postgres type (no length/precision).
+     *
+     * @param string $ddlType
+     * @param array $options
+     * @return string
      */
     public function toPostgres(string $ddlType, array $options): string
     {
@@ -55,11 +62,23 @@ class TypeMapper
         };
     }
 
+    /**
+     * Check whether a column is unsigned
+     *
+     * @param array $options
+     * @return bool
+     */
     private function isUnsigned(array $options): bool
     {
         return !empty($options['UNSIGNED']);
     }
 
+    /**
+     * Get the type of a decimal column
+     *
+     * @param array $options
+     * @return string
+     */
     private function numeric(array $options): string
     {
         $precision = 10;
@@ -78,6 +97,12 @@ class TypeMapper
         return sprintf('numeric(%d,%d)', $precision, $scale);
     }
 
+    /**
+     * Get the type of a text column by its length
+     *
+     * @param array $options
+     * @return string
+     */
     private function textOrVarchar(array $options): string
     {
         $length = $this->textSize($options['LENGTH'] ?? null);
@@ -86,6 +111,9 @@ class TypeMapper
 
     /**
      * Table definitions may give a text size with a unit, such as "64k" or "16M".
+     *
+     * @param mixed $size
+     * @return int
      */
     private function textSize(mixed $size): int
     {
@@ -100,9 +128,13 @@ class TypeMapper
     }
 
     /**
+     * Get the MySQL type of a Postgres column
+     *
      * Reverse mapping: a live Postgres catalog type -> [DATA_TYPE, COLUMN_TYPE] the way
      * Magento core expects them from a MySQL DESCRIBE (e.g. 'int' not 'int4').
      *
+     * @param string $pgType
+     * @param string $completeType
      * @return array{0: string, 1: string}
      */
     public function toMagentoType(string $pgType, string $completeType): array
@@ -129,18 +161,14 @@ class TypeMapper
     }
 
     /**
-     * toMagentoType()'s first tuple element is deliberately the raw MySQL-DESCRIBE-style
-     * name ('int', 'varchar', 'double', 'json', ...) - correct for describeTable()'s own
-     * DATA_TYPE field (real MySQL's describeTable() returns exactly these same native
-     * strings, not the abstract Table::TYPE_* constants, and other core code that
-     * introspects DATA_TYPE expects that). But Table::addColumn() enforces its own
-     * strict Table::TYPE_* whitelist and throws "Invalid column data type" on anything
-     * else - a real, live-verified failure hit via createTableByDdl() (used by e.g.
-     * Catalog\Setup\Patch\Schema\EnableSegmentation to clone catalog_category_product_index
-     * per store) feeding toMagentoType()'s raw output straight into addColumn() without
-     * this translation step. Mirrors what Mysql::getColumnCreateByDescribe() ->
-     * _getColumnTypeByDdl() does for the same describeTable()-to-addColumn() handoff on
-     * the stock MySQL adapter.
+     * Get the Table::TYPE_* constant of a MySQL type
+     *
+     * Core expects the native name ('int', 'varchar', 'double') from describeTable(), and toMagentoType() gives it.
+     * Table::addColumn() accepts only its own constants. createTableByDdl() reads one and writes the other, so it needs
+     * this step, as Mysql::getColumnCreateByDescribe() does with _getColumnTypeByDdl().
+     *
+     * @param string $rawType
+     * @return string
      */
     public function ddlTypeForRawType(string $rawType): string
     {
@@ -153,6 +181,12 @@ class TypeMapper
         };
     }
 
+    /**
+     * Get the MySQL type of a numeric column
+     *
+     * @param string $completeType
+     * @return array
+     */
     private function reverseNumeric(string $completeType): array
     {
         if (preg_match('/numeric\((\d+),(\d+)\)/', $completeType, $m)) {
@@ -161,6 +195,12 @@ class TypeMapper
         return ['decimal', 'decimal(10,0)'];
     }
 
+    /**
+     * Get the MySQL type of a text column
+     *
+     * @param string $completeType
+     * @return array
+     */
     private function reverseVarchar(string $completeType): array
     {
         if (preg_match('/\((\d+)\)/', $completeType, $m)) {
@@ -176,6 +216,10 @@ class TypeMapper
      * StringBinary each append their own), and 'int' widens to bigint when unsigned for
      * the same reason the Table-DDL forward mapping does: MySQL's unsigned int range
      * doesn't fit Postgres' signed integer.
+     *
+     * @param string $type
+     * @param bool $unsigned
+     * @return string
      */
     public function declarativeTypeToPostgres(string $type, bool $unsigned = false): string
     {
@@ -232,6 +276,9 @@ class TypeMapper
 
     /**
      * A column default as Postgres reports it, written the way Magento declares it.
+     *
+     * @param string|null $default
+     * @return string|null
      */
     public static function declaredDefault(?string $default): ?string
     {

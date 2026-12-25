@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+
 namespace Morozov\PgCompat\Console\Command;
 
 use Magento\Framework\App\MaintenanceMode;
@@ -18,6 +20,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 class MaintenanceCommand extends Command
 {
+    /**
+     * @param Maintenance $maintenance
+     * @param MaintenanceMode $maintenanceMode
+     */
     public function __construct(
         private readonly Maintenance $maintenance,
         private readonly MaintenanceMode $maintenanceMode
@@ -25,6 +31,9 @@ class MaintenanceCommand extends Command
         parent::__construct();
     }
 
+    /**
+     * @inheritdoc
+     */
     protected function configure(): void
     {
         $this->setName('postgento:maintenance')
@@ -42,6 +51,9 @@ class MaintenanceCommand extends Command
                 HELP);
     }
 
+    /**
+     * @inheritdoc
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);

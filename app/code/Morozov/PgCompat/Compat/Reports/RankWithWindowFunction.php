@@ -16,6 +16,18 @@ class RankWithWindowFunction
 {
     private const PERIODS = ['year' => '%Y-01-01', 'month' => '%Y-%m-01'];
 
+    /**
+     * Rank the products of a report with a window function instead of session variables
+     *
+     * @param Helper $subject
+     * @param callable $proceed
+     * @param mixed $connection
+     * @param mixed $type
+     * @param mixed $column
+     * @param mixed $mainTable
+     * @param mixed $aggregationTable
+     * @return mixed
+     */
     public function aroundUpdateReportRatingPos(
         Helper $subject,
         callable $proceed,

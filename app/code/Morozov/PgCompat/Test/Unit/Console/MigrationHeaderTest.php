@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.Commenting.ClassPropertyPHPDocFormatting -- the rule does not know combined types
+
 namespace Morozov\PgCompat\Test\Unit\Console;
 
 use Morozov\PgCompat\Console\MigrationHeader;
@@ -11,6 +13,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class MigrationHeaderTest extends TestCase
 {
+    /**
+     * @var string|false
+     */
     private string|false $columns;
 
     protected function setUp(): void

@@ -38,12 +38,19 @@ use Zend_Db_Expr;
  */
 class GroupBySafeDefaultExpression implements ExpressionInterface
 {
+    /**
+     * @param ScopeConfigInterface $scopeConfig
+     * @param DefaultExpression $original
+     */
     public function __construct(
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly DefaultExpression $original
     ) {
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getExpression(AdapterInterface $connection, bool $isAggregate): Zend_Db_Expr
     {
         if (!$connection instanceof PostgresAdapterInterface) {

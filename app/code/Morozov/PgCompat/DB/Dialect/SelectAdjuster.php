@@ -38,6 +38,12 @@ class SelectAdjuster
     /** @var array<string, bool> Whether Postgres itself can derive the columns of a table from the grouped terms */
     private array $derived = [];
 
+    /**
+     * Change the parts of a select that Postgres reads differently
+     *
+     * @param Select $select
+     * @return void
+     */
     public function adjust(Select $select): void
     {
         if ($select->getPart(Select::UNION) || !$select->getPart(Select::FROM)) {
@@ -76,10 +82,15 @@ class SelectAdjuster
     }
 
     /**
+     * Mark known expressions, so that they are not quoted as names
+     *
      * Zend takes a string for an expression only when it looks like NAME(...). IF(...) of MySQL does, but CASE and
      * some other Postgres versions do not and would be quoted as the name of a column.
      *
      * Only known expressions are accepted: a string in ORDER BY may come from a request and must stay quoted.
+     *
+     * @param Select $select
+     * @return void
      */
     private function recognizeExpressions(Select $select): void
     {
@@ -103,6 +114,9 @@ class SelectAdjuster
 
     /**
      * Whether an aggregate without GROUP BY turns all rows into one, as in SELECT COUNT(*), name FROM t.
+     *
+     * @param Select $select
+     * @return bool
      */
     public function isTotal(Select $select): bool
     {
@@ -120,6 +134,9 @@ class SelectAdjuster
 
     /**
      * Unlike in a grouped select, a subquery that refers to the tables of the select always needs any_value() here.
+     *
+     * @param Select $select
+     * @return array
      */
     private function columnsOfTotal(Select $select): array
     {
@@ -135,6 +152,12 @@ class SelectAdjuster
         return $columns;
     }
 
+    /**
+     * Remove the subqueries from an expression
+     *
+     * @param string $sql
+     * @return string
+     */
     private function withoutSubqueries(string $sql): string
     {
         return (string) preg_replace('/\(\s*select\b(?:[^()]++|(\((?:[^()]++|(?1))*+\)))*+\)/i', '()', $sql);
@@ -142,6 +165,9 @@ class SelectAdjuster
 
     /**
      * Leaves alone a select that has its own order, or returns something else than rows of its first table.
+     *
+     * @param Select $select
+     * @return void
      */
     public function sortByPrimaryKey(Select $select): void
     {
@@ -179,10 +205,14 @@ class SelectAdjuster
     }
 
     /**
+     * Get the direction in which rows with equal values are sorted
+     *
      * A list table sorted downwards by one column gives equal rows by the key downwards too. MySQL reads its index
      * backwards and returns them so, and the index of the list table ends with the key, so Postgres can do the same.
      *
+     * @param Select $select
      * @param string|\Zend_Db_Expr|Select $table
+     * @return string
      */
     private function directionOfKey(Select $select, $table): string
     {
@@ -198,6 +228,12 @@ class SelectAdjuster
         return str_starts_with(strtoupper($direction), Select::SQL_DESC) ? Select::SQL_DESC : '';
     }
 
+    /**
+     * Replace aliases inside expressions of ORDER BY
+     *
+     * @param Select $select
+     * @return void
+     */
     private function replaceAliasesInOrder(Select $select): void
     {
         $aliases = $this->aliases($select);
@@ -215,6 +251,12 @@ class SelectAdjuster
         $select->setPart(Select::ORDER, $order);
     }
 
+    /**
+     * Select the sorted values, as DISTINCT requires
+     *
+     * @param Select $select
+     * @return void
+     */
     private function selectSortedValues(Select $select): void
     {
         $selected = [];
@@ -249,8 +291,13 @@ class SelectAdjuster
     }
 
     /**
+     * Put NULL where MySQL has it
+     *
      * MySQL treats null as the lowest value, Postgres as the highest. Columns that cannot be null are left alone,
      * because an index is not used for sorting when the place of nulls differs from its own.
+     *
+     * @param Select $select
+     * @return void
      */
     private function sortNullsFirst(Select $select): void
     {
@@ -270,6 +317,13 @@ class SelectAdjuster
         $select->setPart(Select::ORDER, $order);
     }
 
+    /**
+     * Check whether a sorted value can be NULL
+     *
+     * @param Select $select
+     * @param string $text
+     * @return bool
+     */
     private function canBeNull(Select $select, string $text): bool
     {
         if (!preg_match('/^(?:(\w+)\.)?(\w+)$/', $text, $name)) {
@@ -298,6 +352,12 @@ class SelectAdjuster
         return false;
     }
 
+    /**
+     * Sort by the last of the columns with the same name
+     *
+     * @param Select $select
+     * @return void
+     */
     private function sortByLastOfSameName(Select $select): void
     {
         $found = [];
@@ -319,6 +379,9 @@ class SelectAdjuster
     }
 
     /**
+     * Split a sort term into its expression and direction
+     *
+     * @param mixed $value
      * @return string[] The expression and the direction core may have written into it
      */
     private function splitDirection($value): array
@@ -329,6 +392,9 @@ class SelectAdjuster
     }
 
     /**
+     * Get the expressions behind the aliases
+     *
+     * @param Select $select
      * @return string[] Expressions by alias; columns selected under their own name are left out
      */
     private function aliases(Select $select): array
@@ -344,6 +410,12 @@ class SelectAdjuster
         return $aliases;
     }
 
+    /**
+     * Find the tables whose key is grouped
+     *
+     * @param Select $select
+     * @return void
+     */
     private function findDerivedTables(Select $select): void
     {
         foreach ($select->getPart(Select::FROM) as $name => $table) {
@@ -358,6 +430,13 @@ class SelectAdjuster
         }
     }
 
+    /**
+     * Describe a table of the select
+     *
+     * @param Select $select
+     * @param string $name
+     * @return array
+     */
     private function tableColumns(Select $select, string $name): array
     {
         $table = $select->getPart(Select::FROM)[$name] ?? null;
@@ -371,6 +450,12 @@ class SelectAdjuster
         }
     }
 
+    /**
+     * Aggregate the columns that are not grouped
+     *
+     * @param Select $select
+     * @return array
+     */
     private function columns(Select $select): array
     {
         $columns = [];
@@ -392,6 +477,13 @@ class SelectAdjuster
         return $columns;
     }
 
+    /**
+     * Replace a wildcard with the columns of its table
+     *
+     * @param Select $select
+     * @param string $table
+     * @return array
+     */
     private function wildcard(Select $select, string $table): array
     {
         $entry = [$table, Select::SQL_WILDCARD, null];
@@ -411,6 +503,9 @@ class SelectAdjuster
 
     /**
      * When several tables have the grouped column, MySQL takes the selected one and Postgres reports an ambiguity.
+     *
+     * @param Select $select
+     * @return array
      */
     private function group(Select $select): array
     {
@@ -426,6 +521,12 @@ class SelectAdjuster
         );
     }
 
+    /**
+     * Aggregate the sort terms that are not grouped
+     *
+     * @param Select $select
+     * @return array
+     */
     private function order(Select $select): array
     {
         $names = [];
@@ -449,6 +550,14 @@ class SelectAdjuster
         return $order;
     }
 
+    /**
+     * Take any value of the group
+     *
+     * @param Select $select
+     * @param string $table
+     * @param mixed $column
+     * @return \Zend_Db_Expr
+     */
     private function anyValue(Select $select, string $table, $column): \Zend_Db_Expr
     {
         if (!$column instanceof \Zend_Db_Expr) {
@@ -459,6 +568,9 @@ class SelectAdjuster
 
     /**
      * TODO: a condition that also has an aggregate is left as it is.
+     *
+     * @param string $having
+     * @return string
      */
     private function ungroupedToAnyValue(string $having): string
     {
@@ -474,6 +586,12 @@ class SelectAdjuster
         );
     }
 
+    /**
+     * Change a HAVING without aggregates into a condition
+     *
+     * @param Select $select
+     * @return void
+     */
     private function having(Select $select): void
     {
         $having = implode(' ', $select->getPart(Select::HAVING));
@@ -494,6 +612,10 @@ class SelectAdjuster
 
     /**
      * Names inside an aggregate, such as total in SUM(total), are columns even when an alias has the same name.
+     *
+     * @param string $sql
+     * @param array $aliases
+     * @return string
      */
     private function replaceAliases(string $sql, array $aliases): string
     {
@@ -506,6 +628,12 @@ class SelectAdjuster
         }, $sql) ?? $sql;
     }
 
+    /**
+     * Check whether an expression has a column that is not grouped
+     *
+     * @param string $sql
+     * @return bool
+     */
     private function expressionNeedsValue(string $sql): bool
     {
         $text = strtolower((string) preg_replace(self::TEXT, "''", $sql));
@@ -534,26 +662,57 @@ class SelectAdjuster
         ));
     }
 
+    /**
+     * Check whether an expression has an aggregate function
+     *
+     * @param string $sql
+     * @return bool
+     */
     private function hasAggregate(string $sql): bool
     {
         return (bool) preg_match('/\b' . self::AGGREGATE . '\s*\(/i', (string) preg_replace(self::TEXT, "''", $sql));
     }
 
+    /**
+     * Check whether a column is grouped
+     *
+     * @param string $table
+     * @param string $column
+     * @return bool
+     */
     private function isGrouped(string $table, string $column): bool
     {
         return in_array(strtolower("$table.$column"), $this->grouped, true) || $this->isGroupedName($column);
     }
 
+    /**
+     * Check whether a name is grouped
+     *
+     * @param string $name
+     * @return bool
+     */
     private function isGroupedName(string $name): bool
     {
         return $name !== '' && in_array(strtolower($name), $this->grouped, true);
     }
 
+    /**
+     * Check whether the grouped columns determine a table
+     *
+     * @param string $table
+     * @return bool
+     */
     private function isDerived(string $table): bool
     {
         return $this->derived[strtolower($table)] ?? false;
     }
 
+    /**
+     * Write an expression without quotes, spaces and capital letters
+     *
+     * @param string $sql
+     * @return string
+     */
     private function normalize(string $sql): string
     {
         return strtolower(str_replace(['"', '`', ' '], '', $sql));

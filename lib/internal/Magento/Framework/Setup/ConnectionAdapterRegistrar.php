@@ -7,10 +7,6 @@ declare(strict_types=1);
 
 namespace Magento\Framework\Setup;
 
-use Magento\Framework\App\ResourceConnection\ConnectionAdapterInterface;
-use Magento\Framework\DB\Platform\Quote;
-use Magento\Framework\ObjectManagerInterface;
-
 /**
  * Lets a module provide the database connection that setup uses before any module configuration is loaded.
  *
@@ -27,8 +23,9 @@ class ConnectionAdapterRegistrar
      * Register the connection for a "db-engine" value
      *
      * @param string $engine
-     * @param callable(ObjectManagerInterface, array): ConnectionAdapterInterface $adapter
-     * @param callable(): Quote $quote
+     * @param callable $adapter Gets the object manager and the connection settings, returns
+     *     \Magento\Framework\App\ResourceConnection\ConnectionAdapterInterface
+     * @param callable $quote Returns \Magento\Framework\DB\Platform\Quote
      * @return void
      */
     public static function register(string $engine, callable $adapter, callable $quote): void

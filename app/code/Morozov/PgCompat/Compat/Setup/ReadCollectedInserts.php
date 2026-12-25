@@ -20,6 +20,10 @@ class ReadCollectedInserts
     /** @var array<int, array{0: array[], 1: string}> */
     private array $inserts = [];
 
+    /**
+     * @param EngineResolver $engineResolver
+     * @param ResourceConnection $resourceConnection
+     */
     public function __construct(
         private readonly EngineResolver $engineResolver,
         private readonly ResourceConnection $resourceConnection
@@ -27,6 +31,10 @@ class ReadCollectedInserts
     }
 
     /**
+     * Read the inserts that the profiler collected
+     *
+     * @param SqlCollector $subject
+     * @return void
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function afterDisable(SqlCollector $subject): void
@@ -52,6 +60,11 @@ class ReadCollectedInserts
     }
 
     /**
+     * Return the inserts that were read
+     *
+     * @param SqlCollector $subject
+     * @param array $result
+     * @return array
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function afterGetSql(SqlCollector $subject, array $result): array
@@ -59,6 +72,12 @@ class ReadCollectedInserts
         return $this->engineResolver->isPostgres() ? $this->inserts : $result;
     }
 
+    /**
+     * Get the name of the identity column
+     *
+     * @param array $columns
+     * @return string|null
+     */
     private function idColumn(array $columns): ?string
     {
         foreach ($columns as $name => $column) {
@@ -70,6 +89,10 @@ class ReadCollectedInserts
     }
 
     /**
+     * Split an insert into its rows and table
+     *
+     * @param string $sql
+     * @param array $bind
      * @return array{0: array[], 1: string}|null Rows by column name, and the table
      */
     private function read(string $sql, array $bind): ?array

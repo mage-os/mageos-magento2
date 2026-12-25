@@ -4,6 +4,9 @@ namespace Morozov\PgCompat\DB;
 
 class PostgresQuote extends \Magento\Framework\DB\Platform\Quote
 {
+    /**
+     * @inheritdoc
+     */
     protected function getQuoteIdentifierSymbol()
     {
         try {

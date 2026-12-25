@@ -24,6 +24,12 @@ use Morozov\PgCompat\DB\Dialect\ColumnDefinitionBuilder;
  */
 class Boolean implements DbDefinitionProcessorInterface
 {
+    /**
+     * @param MysqlBoolean $mysqlProcessor
+     * @param Nullable $nullable
+     * @param ResourceConnection $resourceConnection
+     * @param ColumnDefinitionBuilder $columnBuilder
+     */
     public function __construct(
         private readonly MysqlBoolean $mysqlProcessor,
         private readonly Nullable $nullable,
@@ -33,6 +39,8 @@ class Boolean implements DbDefinitionProcessorInterface
     }
 
     /**
+     * @inheritdoc
+     *
      * @param \Magento\Framework\Setup\Declaration\Schema\Dto\Columns\Boolean $column
      */
     public function toDefinition(ElementInterface $column)
@@ -52,6 +60,9 @@ class Boolean implements DbDefinitionProcessorInterface
         return $sql;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function fromDefinition(array $data)
     {
         return $this->mysqlProcessor->fromDefinition($data);

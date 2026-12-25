@@ -8,6 +8,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- SQL is easier to compare in one line
+
 use Magento\Framework\App\Bootstrap;
 
 require dirname(__DIR__, 6) . '/app/bootstrap.php';

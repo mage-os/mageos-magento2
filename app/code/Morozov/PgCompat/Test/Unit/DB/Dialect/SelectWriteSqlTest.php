@@ -12,7 +12,13 @@ use PHPUnit\Framework\TestCase;
 
 class SelectWriteSqlTest extends TestCase
 {
+    /**
+     * @var SelectWriteSql
+     */
     private SelectWriteSql $writer;
+    /**
+     * @var AdapterInterface
+     */
     private AdapterInterface $adapter;
 
     protected function setUp(): void

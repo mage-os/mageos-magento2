@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+
 namespace Morozov\PgCompat\DB\Connection;
 
 use Morozov\PgCompat\DB\Dialect\PgIdentifier;
@@ -16,6 +18,13 @@ class RejectedSyntax
 
     private const OPERAND = '(?:"?\w+"?\.)?"?\w+"?';
 
+    /**
+     * Correct a statement that Postgres rejected, or return null
+     *
+     * @param string $sql
+     * @param string $error
+     * @return string|null
+     */
     public function repair(string $sql, string $error): ?string
     {
         if (preg_match('/operator does not exist: (.+?) (=|<>) (.+)$/m', $error, $m)) {
@@ -30,6 +39,14 @@ class RejectedSyntax
         return null;
     }
 
+    /**
+     * Compare a number with zero where MySQL takes it as a condition
+     *
+     * @param string $sql
+     * @param string $type
+     * @param string $error
+     * @return string|null
+     */
     private function compareWithZero(string $sql, string $type, string $error): ?string
     {
         if (!preg_match('/\n(LINE \d+: )([^\n]*)\n( *)\^/', $error, $m)
@@ -54,6 +71,11 @@ class RejectedSyntax
 
     /**
      * Only the comparison the error points at is changed.
+     *
+     * @param string $sql
+     * @param string $operator
+     * @param string $error
+     * @return string|null
      */
     private function compareAsText(string $sql, string $operator, string $error): ?string
     {
@@ -72,6 +94,14 @@ class RejectedSyntax
         );
     }
 
+    /**
+     * Replace a pattern and return null if nothing changed
+     *
+     * @param string $sql
+     * @param string $pattern
+     * @param string $replacement
+     * @return string|null
+     */
     private function changed(string $sql, string $pattern, string $replacement): ?string
     {
         $changed = preg_replace($pattern, $replacement, $sql);

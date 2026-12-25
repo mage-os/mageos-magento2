@@ -13,14 +13,24 @@ use Morozov\PgCompat\DB\Adapter\Pdo\PostgresFactory;
  */
 class Postgres extends \Magento\Framework\Model\ResourceModel\Type\Db implements ConnectionAdapterInterface
 {
+    /**
+     * @var mixed
+     */
     protected $connectionConfig;
 
+    /**
+     * @param array $config
+     * @param PostgresFactory $postgresFactory
+     */
     public function __construct(array $config, private readonly PostgresFactory $postgresFactory)
     {
         $this->connectionConfig = $this->getValidConfig($config);
         parent::__construct();
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getConnection(?DB\LoggerInterface $logger = null, ?SelectFactory $selectFactory = null)
     {
         $connection = $this->getDbConnectionInstance($logger, $selectFactory);
@@ -34,6 +44,13 @@ class Postgres extends \Magento\Framework\Model\ResourceModel\Type\Db implements
         return $connection;
     }
 
+    /**
+     * Create the adapter
+     *
+     * @param DB\LoggerInterface|null $logger
+     * @param SelectFactory|null $selectFactory
+     * @return mixed
+     */
     protected function getDbConnectionInstance(?DB\LoggerInterface $logger = null, ?SelectFactory $selectFactory = null)
     {
         return $this->postgresFactory->create(
@@ -44,6 +61,12 @@ class Postgres extends \Magento\Framework\Model\ResourceModel\Type\Db implements
         );
     }
 
+    /**
+     * Fill in the defaults of the configuration
+     *
+     * @param array $config
+     * @return mixed
+     */
     private function getValidConfig(array $config)
     {
         $default = ['initStatements' => 'SET NAMES utf8', 'type' => 'pdo_postgres', 'active' => false];

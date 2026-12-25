@@ -16,12 +16,19 @@ use Morozov\PgCompat\DB\EngineResolver;
  */
 class Comparator extends MagentoComparator
 {
+    /**
+     * @param EngineResolver $engineResolver
+     * @param ColumnSignature $columnSignature
+     */
     public function __construct(
         private readonly EngineResolver $engineResolver,
         private readonly ColumnSignature $columnSignature
     ) {
     }
 
+    /**
+     * @inheritdoc
+     */
     public function compare(ElementInterface $first, ElementInterface $second)
     {
         if (!$this->engineResolver->isPostgres()) {

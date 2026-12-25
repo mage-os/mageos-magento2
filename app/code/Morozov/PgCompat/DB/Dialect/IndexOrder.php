@@ -2,13 +2,15 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.SQL.RawQuery -- the SQL itself is the purpose of this class
+
 namespace Morozov\PgCompat\DB\Dialect;
 
 /**
  * Lets Postgres read rows from an index in the order MySQL sorts them.
  *
- * MySQL puts empty values first, and {@see SelectAdjuster} asks Postgres for the same: ASC NULLS FIRST, DESC NULLS LAST.
- * An index of Postgres keeps them last, so it could not give that order: a page of the order grid sorted by date
+ * MySQL puts empty values first, and {@see SelectAdjuster} asks Postgres for the same: ASC NULLS FIRST, DESC NULLS
+ * LAST. An index of Postgres keeps them last, so it could not give that order: a page of the order grid sorted by date
  * sorted all 300 000 orders, 45 to 400 ms, where MySQL and an index that keeps them first need less than 1 ms.
  *
  * Only columns that can be empty and are not whole numbers are changed. By whole numbers rows are grouped and joined
@@ -74,6 +76,9 @@ class IndexOrder
         ORDER BY c.relname
         SQL;
 
+    /**
+     * @param ListTables $listTables
+     */
     public function __construct(private readonly ListTables $listTables)
     {
     }
@@ -81,6 +86,7 @@ class IndexOrder
     /**
      * Builds every index that differs anew. The table cannot be written to while one of its indexes is built.
      *
+     * @param \PDO $connection
      * @param string|null $table One table, or null for all tables
      * @return int Number of indexes that were built anew
      */
@@ -117,6 +123,10 @@ class IndexOrder
     }
 
     /**
+     * Get the columns an index should have, or null to keep it
+     *
+     * @param array $index
+     * @param bool $isUnique
      * @return array|null The columns as the index needs them and how many of them are added from the primary key,
      *     or null when the index has them so already
      */

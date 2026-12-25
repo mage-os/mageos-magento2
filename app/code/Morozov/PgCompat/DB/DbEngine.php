@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.Functions.StaticFunction -- functions without state
+
 namespace Morozov\PgCompat\DB;
 
 /**
@@ -16,6 +18,12 @@ namespace Morozov\PgCompat\DB;
  */
 class DbEngine
 {
+    /**
+     * Check whether a connection configuration means Postgres
+     *
+     * @param array $config
+     * @return bool
+     */
     public static function isPostgres(array $config): bool
     {
         $keys = [
@@ -35,8 +43,13 @@ class DbEngine
     }
 
     /**
+     * Get the configuration for the MySQL adapter
+     *
      * Magento's MySQL adapter uses config engine as CREATE TABLE … ENGINE=.
      * env.php engine names the RDBMS (mysql); storage engine stays InnoDB.
+     *
+     * @param array $config
+     * @return array
      */
     public static function mysqlAdapterConfig(array $config): array
     {

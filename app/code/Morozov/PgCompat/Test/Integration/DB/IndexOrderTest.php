@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- SQL is easier to compare in one line
+
 namespace Morozov\PgCompat\Test\Integration\DB;
 
 use Magento\Framework\App\ResourceConnection;
@@ -24,6 +26,9 @@ class IndexOrderTest extends TestCase
     /** A list table by the end of its name, see etc/di.xml */
     private const LIST_TABLE = 'pgcompat_index_order_test_grid';
 
+    /**
+     * @var Postgres
+     */
     private Postgres $connection;
 
     protected function setUp(): void

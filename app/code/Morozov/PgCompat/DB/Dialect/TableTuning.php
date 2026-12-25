@@ -14,6 +14,10 @@ namespace Morozov\PgCompat\DB\Dialect;
  */
 class TableTuning
 {
+    /**
+     * @param IndexOrder $indexOrder
+     * @param AutovacuumThreshold $autovacuumThreshold
+     */
     public function __construct(
         private readonly IndexOrder $indexOrder,
         private readonly AutovacuumThreshold $autovacuumThreshold
@@ -21,7 +25,11 @@ class TableTuning
     }
 
     /**
+     * Tune the indexes and the cleaning of one table or of all tables
+     *
+     * @param \PDO $connection
      * @param string|null $table One table, or null for all tables
+     * @return void
      */
     public function apply(\PDO $connection, ?string $table = null): void
     {

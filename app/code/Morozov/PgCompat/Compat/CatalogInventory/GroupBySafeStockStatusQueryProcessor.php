@@ -32,10 +32,16 @@ use Zend_Db_Expr;
  */
 class GroupBySafeStockStatusQueryProcessor implements QueryProcessorInterface
 {
+    /**
+     * @param ResourceConnection $resourceConnection
+     */
     public function __construct(private readonly ResourceConnection $resourceConnection)
     {
     }
 
+    /**
+     * @inheritdoc
+     */
     public function processQuery(Select $select, $entityIds = null, $usePrimaryTable = false)
     {
         $connection = $this->resourceConnection->getConnection();

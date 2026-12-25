@@ -15,6 +15,9 @@ use Magento\Framework\DB\Adapter\DdlCache;
  */
 class ConnectionFactory extends MagentoConnectionFactory
 {
+    /**
+     * @inheritdoc
+     */
     public function create(array $connectionConfig)
     {
         if (!DbEngine::isPostgres($connectionConfig)) {

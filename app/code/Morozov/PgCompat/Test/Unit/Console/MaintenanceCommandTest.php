@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.Commenting.ClassPropertyPHPDocFormatting -- the rule does not know combined types
+
 namespace Morozov\PgCompat\Test\Unit\Console;
 
 use Magento\Framework\App\MaintenanceMode;
@@ -13,8 +15,17 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 class MaintenanceCommandTest extends TestCase
 {
+    /**
+     * @var Maintenance&MockObject
+     */
     private Maintenance&MockObject $maintenance;
+    /**
+     * @var MaintenanceMode&MockObject
+     */
     private MaintenanceMode&MockObject $mode;
+    /**
+     * @var array
+     */
     private array $switches = [];
 
     protected function setUp(): void

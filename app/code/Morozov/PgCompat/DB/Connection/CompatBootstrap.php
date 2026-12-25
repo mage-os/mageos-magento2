@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+// phpcs:disable Magento2.SQL.RawQuery -- the SQL itself is the purpose of this class
+
 namespace Morozov\PgCompat\DB\Connection;
 
 use Morozov\PgCompat\DB\Dialect\CaseInsensitiveColumns;
@@ -84,20 +87,37 @@ class CompatBootstrap
 
     private const INSTALLED_VERSION = "obj_description(to_regprocedure('public.utc_timestamp()'), 'pg_proc')";
 
+    /**
+     * @var bool
+     */
     private bool $ready = false;
 
+    /**
+     * Check whether the database is known to be prepared
+     *
+     * @return bool
+     */
     public function isReady(): bool
     {
         return $this->ready;
     }
 
+    /**
+     * Check the database again before the next use
+     *
+     * @return void
+     */
     public function markDirty(): void
     {
         $this->ready = false;
     }
 
     /**
+     * Create the missing extensions and functions and convert the remaining columns
+     *
+     * @param \PDO $connection
      * @param callable $onColumnConverted Called with the name of each table that was changed
+     * @return void
      * @throws \RuntimeException When the database user may not create functions or extensions
      */
     public function ensure(\PDO $connection, callable $onColumnConverted): void
@@ -127,16 +147,33 @@ class CompatBootstrap
         $this->ready = true;
     }
 
+    /**
+     * Get the version of the functions of this module
+     *
+     * @return string
+     */
     private function version(): string
     {
         return hash('sha256', json_encode([self::EXTENSIONS, self::FUNCTIONS, self::VOLATILE_FUNCTIONS]));
     }
 
+    /**
+     * Get the version of the functions in the database
+     *
+     * @param \PDO $connection
+     * @return string
+     */
     private function installedVersion(\PDO $connection): string
     {
         return (string) $connection->query('SELECT ' . self::INSTALLED_VERSION)->fetchColumn();
     }
 
+    /**
+     * Create the functions that MySQL has and Postgres has not
+     *
+     * @param \PDO $connection
+     * @return void
+     */
     private function createFunctions(\PDO $connection): void
     {
         if ($this->installedVersion($connection) === $this->version()) {
@@ -165,11 +202,24 @@ class CompatBootstrap
         $connection->exec("COMMENT ON FUNCTION utc_timestamp() IS '" . $this->version() . "'");
     }
 
+    /**
+     * Get the text columns that still compare case-sensitively
+     *
+     * @param \PDO $connection
+     * @return array
+     */
     private function pendingColumns(\PDO $connection): array
     {
         return $connection->query(CaseInsensitiveColumns::pendingQuery())->fetchAll(\PDO::FETCH_NUM);
     }
 
+    /**
+     * Convert text columns to a case-insensitive type
+     *
+     * @param \PDO $connection
+     * @param callable $onColumnConverted
+     * @return void
+     */
     private function convertColumns(\PDO $connection, callable $onColumnConverted): void
     {
         foreach ($this->pendingColumns($connection) as [$table, $column, $type]) {
@@ -182,6 +232,10 @@ class CompatBootstrap
 
     /**
      * Two processes creating the same function at once fail with "tuple concurrently updated".
+     *
+     * @param \PDO $connection
+     * @param callable $action
+     * @return void
      */
     private function locked(\PDO $connection, callable $action): void
     {

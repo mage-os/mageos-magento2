@@ -20,6 +20,11 @@ class UpsertBuilder
     public const IGNORE = ' ON CONFLICT DO NOTHING';
 
     /**
+     * Find the unique key that an insert can violate
+     *
+     * @param AdapterInterface $adapter
+     * @param string $table
+     * @param array $cols
      * @return string[] Column names forming the narrowest unique/primary index whose
      *                   columns are all present in $cols, or [] if none matches.
      */
@@ -49,11 +54,11 @@ class UpsertBuilder
      * Puts the rows in one order for every process, by their key.
      *
      * A statement locks its rows one after another. Two processes that lock the same rows in a different order wait for
-     * each other; Postgres notices that after a second (deadlock_timeout) and cancels one of them. In the same order the
-     * second process just waits for the first. The order only has to be the same everywhere, not alphabetical.
+     * each other; Postgres notices that after a second (deadlock_timeout) and cancels one of them. In the same order
+     * the second process just waits for the first. The order only has to be the same everywhere, not alphabetical.
      *
-     * New rows also get their ids in this order. Core counts on the order it gave for URL rewrites, whose key is a text,
-     * so with new ids only keys made of numbers are put in order: values of attributes, stock, prices.
+     * New rows also get their ids in this order. Core counts on the order it gave for URL rewrites, whose key is a
+     * text, so with new ids only keys made of numbers are put in order: values of attributes, stock, prices.
      *
      * @param array[] $rows
      * @param string[] $key
@@ -89,10 +94,12 @@ class UpsertBuilder
     }
 
     /**
+     * Build ON CONFLICT
+     *
      * @param string[] $conflictColumns
-     * @param string[] $updateColumns   Columns to overwrite with EXCLUDED.*; empty means
-     *                                  DO NOTHING.
-     * @param array<string, string> $expressions SQL to store per column, see updateExpression()
+     * @param string[] $updateColumns Columns to overwrite with EXCLUDED.*; empty means DO NOTHING
+     * @param string[] $expressions SQL to store per column, see updateExpression()
+     * @return string
      */
     public function onConflictClause(array $conflictColumns, array $updateColumns, array $expressions = []): string
     {
@@ -120,7 +127,10 @@ class UpsertBuilder
      * VALUES(col) is the new value there, EXCLUDED on Postgres. A bare column is the stored value; Postgres
      * calls it ambiguous, because EXCLUDED has a column with the same name, so it needs the table name.
      *
+     * @param string $expression
+     * @param string $table
      * @param string[] $columns Columns of the table
+     * @return string
      */
     public function updateExpression(string $expression, string $table, array $columns): string
     {

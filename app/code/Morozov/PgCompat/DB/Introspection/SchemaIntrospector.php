@@ -23,12 +23,24 @@ use Morozov\PgCompat\DB\Dialect\TextSearchIndex;
  */
 class SchemaIntrospector
 {
+    /**
+     * @param TypeMapper $types
+     * @param NameResolver $names
+     */
     public function __construct(
         private readonly TypeMapper $types,
         private readonly NameResolver $names
     ) {
     }
 
+    /**
+     * Get the condition for a schema, temporary tables included
+     *
+     * @param AdapterInterface $adapter
+     * @param string $nspAlias
+     * @param string $schemaName
+     * @return string
+     */
     public function schemaPredicate(AdapterInterface $adapter, string $nspAlias, string $schemaName): string
     {
         return sprintf(
@@ -39,6 +51,14 @@ class SchemaIntrospector
         );
     }
 
+    /**
+     * Check whether a table exists
+     *
+     * @param AdapterInterface $adapter
+     * @param string $tableName
+     * @param string $schemaName
+     * @return bool
+     */
     public function tableExists(AdapterInterface $adapter, string $tableName, string $schemaName): bool
     {
         $sql = sprintf(
@@ -52,6 +72,14 @@ class SchemaIntrospector
         return (bool) $adapter->fetchOne($sql);
     }
 
+    /**
+     * Describe the columns of a table
+     *
+     * @param AdapterInterface $adapter
+     * @param string $tableName
+     * @param string $schemaName
+     * @return array
+     */
     public function describeColumns(AdapterInterface $adapter, string $tableName, string $schemaName): array
     {
         $sql = "
@@ -124,6 +152,14 @@ class SchemaIntrospector
         return $desc;
     }
 
+    /**
+     * Get the indexes of a table
+     *
+     * @param AdapterInterface $adapter
+     * @param string $tableName
+     * @param string $schemaName
+     * @return array
+     */
     public function indexList(AdapterInterface $adapter, string $tableName, string $schemaName): array
     {
         $ddl = [];
@@ -189,6 +225,14 @@ class SchemaIntrospector
         return $ddl;
     }
 
+    /**
+     * Get the foreign keys of a table
+     *
+     * @param AdapterInterface $adapter
+     * @param string $tableName
+     * @param string $schemaName
+     * @return array
+     */
     public function foreignKeys(AdapterInterface $adapter, string $tableName, string $schemaName): array
     {
         $sql = ForeignKeyQuery::sql($adapter->quote($tableName), $adapter->quote($schemaName));

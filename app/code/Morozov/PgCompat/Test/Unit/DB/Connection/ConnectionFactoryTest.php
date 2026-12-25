@@ -9,6 +9,9 @@ use PHPUnit\Framework\TestCase;
 
 class ConnectionFactoryTest extends TestCase
 {
+    /**
+     * @var ConnectionFactory
+     */
     private ConnectionFactory $factory;
 
     protected function setUp(): void

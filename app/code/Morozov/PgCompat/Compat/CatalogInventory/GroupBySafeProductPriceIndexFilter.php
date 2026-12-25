@@ -36,13 +36,40 @@ use Morozov\PgCompat\DB\Adapter\PostgresAdapterInterface;
  */
 class GroupBySafeProductPriceIndexFilter implements PriceModifierInterface
 {
+    /**
+     * @var StockConfigurationInterface
+     */
     private StockConfigurationInterface $stockConfiguration;
+    /**
+     * @var Item
+     */
     private Item $stockItem;
+    /**
+     * @var ResourceConnection
+     */
     private ResourceConnection $resourceConnection;
+    /**
+     * @var string
+     */
     private string $connectionName;
+    /**
+     * @var Generator
+     */
     private Generator $batchQueryGenerator;
+    /**
+     * @var int
+     */
     private int $batchSize;
 
+    /**
+     * @param StockConfigurationInterface $stockConfiguration
+     * @param Item $stockItem
+     * @param ProductPriceIndexFilter $original
+     * @param ResourceConnection|null $resourceConnection
+     * @param mixed $connectionName
+     * @param Generator|null $batchQueryGenerator
+     * @param mixed $batchSize
+     */
     public function __construct(
         StockConfigurationInterface $stockConfiguration,
         Item $stockItem,
@@ -60,6 +87,9 @@ class GroupBySafeProductPriceIndexFilter implements PriceModifierInterface
         $this->batchSize = $batchSize;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function modifyPrice(IndexTableStructure $priceTable, array $entityIds = []): void
     {
         $connection = $this->resourceConnection->getConnection($this->connectionName);

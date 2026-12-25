@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.Functions.StaticFunction -- functions without state
+
 namespace Morozov\PgCompat\DB\Dialect;
 
 /**
@@ -32,6 +34,8 @@ class CaseInsensitiveColumns
 
     /**
      * Finds the listed columns that still have to be converted.
+     *
+     * @return string
      */
     public static function pendingQuery(): string
     {
@@ -49,6 +53,8 @@ class CaseInsensitiveColumns
 
     /**
      * Whether any listed column still has to be converted, as a part of a SELECT. Runs for every request.
+     *
+     * @return string
      */
     public static function anyPendingExpression(): string
     {
@@ -65,6 +71,11 @@ class CaseInsensitiveColumns
     }
 
     /**
+     * Get the statements that convert a column
+     *
+     * @param string $table
+     * @param string $column
+     * @param string $type
      * @return string[]
      */
     public static function convertStatements(string $table, string $column, string $type): array
@@ -87,6 +98,9 @@ class CaseInsensitiveColumns
 
     /**
      * The type the column was declared with.
+     *
+     * @param string|null $comment
+     * @return string
      */
     public static function declaredType(?string $comment): string
     {

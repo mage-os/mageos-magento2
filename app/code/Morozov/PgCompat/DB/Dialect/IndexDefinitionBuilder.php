@@ -17,11 +17,17 @@ use Magento\Framework\DB\Adapter\AdapterInterface;
  */
 class IndexDefinitionBuilder
 {
+    /**
+     * @param NameResolver $names
+     */
     public function __construct(private readonly NameResolver $names)
     {
     }
 
     /**
+     * Build an index, inside the table definition or after it
+     *
+     * @param string $tableName
      * @param array $indexData One entry from Table::getIndexes()
      * @return array{inline: ?string, deferred: ?string} Exactly one of the two is set.
      */

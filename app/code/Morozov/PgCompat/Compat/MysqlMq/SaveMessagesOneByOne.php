@@ -14,6 +14,15 @@ use Morozov\PgCompat\DB\Adapter\Pdo\Postgres;
  */
 class SaveMessagesOneByOne
 {
+    /**
+     * Save messages one by one, so that each id is known
+     *
+     * @param Queue $subject
+     * @param callable $proceed
+     * @param mixed $messageTopic
+     * @param array $messages
+     * @return array
+     */
     public function aroundSaveMessages(Queue $subject, callable $proceed, $messageTopic, array $messages): array
     {
         if (!$subject->getConnection() instanceof Postgres) {

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.SQL.RawQuery -- the SQL itself is the purpose of this class
+
 namespace Morozov\PgCompat\DB\Logger;
 
 use Magento\Framework\App\ResourceConnection;
@@ -20,6 +22,10 @@ class QueryPlanAnalyzer implements QueryAnalyzerInterface
 {
     private const SMALL_TABLE = 100;
 
+    /**
+     * @param ResourceConnection $resource
+     * @param QueryIndexAnalyzer $mysqlAnalyzer
+     */
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly QueryIndexAnalyzer $mysqlAnalyzer
@@ -66,7 +72,7 @@ class QueryPlanAnalyzer implements QueryAnalyzerInterface
      * What is suspicious in a plan, followed by the plan itself.
      *
      * @param array $plan The top node of EXPLAIN (FORMAT JSON)
-     * @param array<string, int> $rows Number of rows by table
+     * @param int[] $rows Number of rows by table
      * @return string[]
      */
     public function issues(array $plan, array $rows): array
@@ -101,6 +107,12 @@ class QueryPlanAnalyzer implements QueryAnalyzerInterface
         return $issues;
     }
 
+    /**
+     * Describe a step of a query plan
+     *
+     * @param array $node
+     * @return string
+     */
     private function describe(array $node): string
     {
         $text = $node['Node Type'] ?? '';
@@ -120,6 +132,9 @@ class QueryPlanAnalyzer implements QueryAnalyzerInterface
     }
 
     /**
+     * Get the estimated number of rows of the larger tables
+     *
+     * @param \PDO $connection
      * @return array<string, int>
      */
     private function tableRows(\PDO $connection): array

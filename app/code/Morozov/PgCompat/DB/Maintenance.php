@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.SQL.RawQuery -- the SQL itself is the purpose of this class
+
 namespace Morozov\PgCompat\DB;
 
 use Magento\Framework\App\ResourceConnection;
@@ -22,10 +24,18 @@ class Maintenance
      */
     private const LOCK_TIMEOUT = '60s';
 
+    /**
+     * @param ResourceConnection $resource
+     */
     public function __construct(private readonly ResourceConnection $resource)
     {
     }
 
+    /**
+     * Check whether the store uses Postgres
+     *
+     * @return bool
+     */
     public function isPostgres(): bool
     {
         return $this->resource->getConnection() instanceof PostgresAdapter;
@@ -33,6 +43,9 @@ class Maintenance
 
     /**
      * Whether the store cannot work during the task, because its tables are locked.
+     *
+     * @param string $task
+     * @return bool
      */
     public function stopsStore(string $task): bool
     {
@@ -40,6 +53,10 @@ class Maintenance
     }
 
     /**
+     * Run a maintenance task
+     *
+     * @param string $task
+     * @return void
      * @throws \InvalidArgumentException When there is no such task
      * @throws \PDOException
      */
@@ -76,17 +93,30 @@ class Maintenance
 
     /**
      * Size of the database in bytes.
+     *
+     * @return int
      */
     public function size(): int
     {
         return (int) $this->connection()->query('SELECT pg_database_size(current_database())')->fetchColumn();
     }
 
+    /**
+     * Get the quoted name of the current database
+     *
+     * @param \PDO $connection
+     * @return string
+     */
     private function quotedDatabase(\PDO $connection): string
     {
         return (string) $connection->query('SELECT quote_ident(current_database())')->fetchColumn();
     }
 
+    /**
+     * Get the connection
+     *
+     * @return \PDO
+     */
     private function connection(): \PDO
     {
         return $this->resource->getConnection()->getConnection();

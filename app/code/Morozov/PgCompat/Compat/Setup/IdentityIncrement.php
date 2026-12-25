@@ -12,11 +12,19 @@ use Morozov\PgCompat\DB\EngineResolver;
  */
 class IdentityIncrement
 {
+    /**
+     * @param EngineResolver $engineResolver
+     */
     public function __construct(private readonly EngineResolver $engineResolver)
     {
     }
 
     /**
+     * Get 1, because Postgres sequences advance by one
+     *
+     * @param AutoIncrement $subject
+     * @param callable $proceed
+     * @return mixed
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function aroundGetIncrement(AutoIncrement $subject, callable $proceed)

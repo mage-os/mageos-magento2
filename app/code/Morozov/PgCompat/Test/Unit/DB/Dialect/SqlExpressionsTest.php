@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- SQL is easier to compare in one line
+
 namespace Morozov\PgCompat\Test\Unit\DB\Dialect;
 
 use Magento\Framework\DB\Adapter\AdapterInterface;
@@ -12,7 +14,13 @@ use PHPUnit\Framework\TestCase;
 
 class SqlExpressionsTest extends TestCase
 {
+    /**
+     * @var SqlExpressions
+     */
     private SqlExpressions $sql;
+    /**
+     * @var AdapterInterface
+     */
     private AdapterInterface $adapter;
 
     protected function setUp(): void

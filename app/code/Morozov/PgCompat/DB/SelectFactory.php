@@ -11,6 +11,9 @@ use Magento\Framework\DB\Adapter\AdapterInterface;
  */
 class SelectFactory extends \Magento\Framework\DB\SelectFactory
 {
+    /**
+     * @inheritdoc
+     */
     public function create(AdapterInterface $adapter)
     {
         return new PostgresSelect($adapter, $this->selectRenderer, $this->parts);

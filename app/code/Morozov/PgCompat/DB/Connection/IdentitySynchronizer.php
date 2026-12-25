@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+// phpcs:disable Magento2.SQL.RawQuery -- the SQL itself is the purpose of this class
+
 namespace Morozov\PgCompat\DB\Connection;
 
 use Magento\Framework\DB\Adapter\AdapterInterface;
@@ -17,6 +20,14 @@ use Magento\Framework\DB\Adapter\AdapterInterface;
  */
 class IdentitySynchronizer
 {
+    /**
+     * Move the sequence behind the ids that an insert wrote
+     *
+     * @param \PDO $connection
+     * @param AdapterInterface $adapter
+     * @param string $sql
+     * @return void
+     */
     public function syncAfterInsert(\PDO $connection, AdapterInterface $adapter, string $sql): void
     {
         if (!preg_match('/^\s*INSERT\s+INTO\s+"?([a-zA-Z0-9_]+)"?\s*(?:\(([^)]+)\)|(?=SELECT\b))/is', $sql, $m)) {
@@ -47,6 +58,8 @@ class IdentitySynchronizer
     /**
      * The column that the database numbers in a plain INSERT, so that the id can be read from its answer.
      *
+     * @param AdapterInterface $adapter
+     * @param string $sql
      * @return string|null Null when the statement gives the id itself, or when the first row may not be a new one
      */
     public function generatedColumn(AdapterInterface $adapter, string $sql): ?string
@@ -65,6 +78,15 @@ class IdentitySynchronizer
         return null;
     }
 
+    /**
+     * Get the id of the last inserted row
+     *
+     * @param \PDO $connection
+     * @param AdapterInterface $adapter
+     * @param string|null $tableName
+     * @param string|null $primaryKey
+     * @return string
+     */
     public function resolveLastInsertId(\PDO $connection, AdapterInterface $adapter, ?string $tableName, ?string $primaryKey): string
     {
         $tableName = $tableName ? trim($tableName, '"') : null;
@@ -86,6 +108,7 @@ class IdentitySynchronizer
                     if ($id) {
                         return (string) $id;
                     }
+                    // phpcs:ignore Magento2.CodeAnalysis.EmptyBlock
                 } catch (\Exception $e) {
                     // No sequence for this column (or none currval'd yet in this session) - fall through.
                 }

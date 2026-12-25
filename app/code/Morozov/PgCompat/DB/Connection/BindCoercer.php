@@ -26,6 +26,13 @@ class BindCoercer
     private const TIMESTAMP_TYPES = ['timestamp', 'datetime'];
     private const TIMESTAMP_COLUMN_NAMES = ['update_time', 'created_at', 'updated_at', 'creation_time'];
 
+    /**
+     * Turn values into what the column types accept
+     *
+     * @param array $describe
+     * @param array $bind
+     * @return array
+     */
     public function coerce(array $describe, array $bind): array
     {
         foreach ($bind as $col => $value) {
@@ -85,6 +92,13 @@ class BindCoercer
         return $bind;
     }
 
+    /**
+     * Leave out an empty identity value, so that the sequence gives one
+     *
+     * @param array $describe
+     * @param array $bind
+     * @return array
+     */
     public function omitNullIdentity(array $describe, array $bind): array
     {
         foreach ($bind as $col => $value) {

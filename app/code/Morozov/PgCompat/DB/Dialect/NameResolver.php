@@ -17,6 +17,12 @@ class NameResolver
 {
     private const MAX_LENGTH = 63;
 
+    /**
+     * Shorten a name that is too long for Postgres
+     *
+     * @param string $name
+     * @return string
+     */
     public function fit(string $name): string
     {
         if (strlen($name) <= self::MAX_LENGTH) {
@@ -27,11 +33,25 @@ class NameResolver
         return substr($name, 0, 55) . '_' . substr(md5($name), 0, 7);
     }
 
+    /**
+     * Get a constraint name that is unique in the schema
+     *
+     * @param string $tableName
+     * @param string $rawName
+     * @return string
+     */
     public function constraintName(string $tableName, string $rawName): string
     {
         return $this->fit($tableName . '_' . $rawName);
     }
 
+    /**
+     * Get an index name that is unique in the schema
+     *
+     * @param string $rawName
+     * @param string|null $tableName
+     * @return string
+     */
     public function relationName(string $rawName, ?string $tableName): string
     {
         $name = $tableName ? $tableName . '_' . $rawName : $rawName;
@@ -41,7 +61,11 @@ class NameResolver
     /**
      * The name Magento gave to an index, from its name in the database (see relationName()).
      *
+     * @param string $relationName
+     * @param string $tableName
      * @param string[] $columns
+     * @param string $type
+     * @return string
      */
     public function indexName(string $relationName, string $tableName, array $columns, string $type): string
     {

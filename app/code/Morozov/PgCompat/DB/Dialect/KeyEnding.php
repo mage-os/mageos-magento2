@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.Functions.StaticFunction -- functions without state
+
 namespace Morozov\PgCompat\DB\Dialect;
 
 /**
@@ -12,12 +14,20 @@ namespace Morozov\PgCompat\DB\Dialect;
  */
 class KeyEnding
 {
+    /**
+     * Get the comment that marks an extended index
+     *
+     * @param int $columns
+     * @return string
+     */
     public static function comment(int $columns): string
     {
         return sprintf('PostGento: ends with %d of the primary key, for sorted lists', $columns);
     }
 
     /**
+     * Get the SQL that reads the number of added columns
+     *
      * @param string $index SQL of the oid of the index
      * @return string SQL of the number of columns that were added to the index
      */

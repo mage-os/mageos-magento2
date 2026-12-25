@@ -19,11 +19,16 @@ use Magento\Framework\ObjectManagerInterface;
  */
 class PostgresFactory
 {
+    /**
+     * @param ObjectManagerInterface $objectManager
+     */
     public function __construct(private readonly ObjectManagerInterface $objectManager)
     {
     }
 
     /**
+     * Create the adapter
+     *
      * @param string $className
      * @param array $config
      * @param LoggerInterface|null $logger

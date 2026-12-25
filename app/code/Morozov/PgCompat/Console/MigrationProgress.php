@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.Functions.StaticFunction -- functions without state
+
 namespace Morozov\PgCompat\Console;
 
 use Morozov\PgCompat\Migration\Progress;
@@ -28,28 +30,61 @@ class MigrationProgress implements Progress
     /** The speed of the first moments says little about the time that is left */
     private const SECONDS_BEFORE_FORECAST = 3;
 
+    /**
+     * @var ProgressBar|null
+     */
     private ?ProgressBar $bar = null;
 
+    /**
+     * @var string
+     */
     private string $title = '';
 
+    /**
+     * @var string
+     */
     private string $unit = '';
 
+    /**
+     * @var string
+     */
     private string $item = '';
 
+    /**
+     * @var int
+     */
     private int $total = 0;
 
+    /**
+     * @var int
+     */
     private int $done = 0;
 
+    /**
+     * @var float
+     */
     private float $share = 0.0;
 
+    /**
+     * @var float
+     */
     private float $start = 0.0;
 
+    /**
+     * @var float
+     */
     private float $drawn = 0.0;
 
+    /**
+     * @param OutputInterface $output
+     */
     public function __construct(private readonly OutputInterface $output)
     {
     }
 
+    /**
+     * @inheritdoc
+     */
     public function step(string $title, int $units = 0, string $unit = ''): void
     {
         $this->finish();
@@ -66,6 +101,9 @@ class MigrationProgress implements Progress
         }
     }
 
+    /**
+     * @inheritdoc
+     */
     public function item(string $name): void
     {
         $this->item = $name;
@@ -77,6 +115,9 @@ class MigrationProgress implements Progress
         $this->draw();
     }
 
+    /**
+     * @inheritdoc
+     */
     public function advance(int $units): void
     {
         $this->done += $units;
@@ -85,6 +126,9 @@ class MigrationProgress implements Progress
         }
     }
 
+    /**
+     * @inheritdoc
+     */
     public function resize(int $difference): void
     {
         $this->total = max(0, $this->total + $difference);
@@ -92,6 +136,8 @@ class MigrationProgress implements Progress
 
     /**
      * The current step has succeeded.
+     *
+     * @return void
      */
     public function finish(): void
     {
@@ -100,12 +146,20 @@ class MigrationProgress implements Progress
 
     /**
      * The current step has failed.
+     *
+     * @return void
      */
     public function fail(): void
     {
         $this->close('<fg=red>✘</>');
     }
 
+    /**
+     * Format a duration
+     *
+     * @param float $seconds
+     * @return string
+     */
     public static function duration(float $seconds): string
     {
         if ($seconds < 10) {
@@ -117,6 +171,12 @@ class MigrationProgress implements Progress
             : sprintf('%d:%02d:%02d', intdiv($seconds, 3600), intdiv($seconds, 60) % 60, $seconds % 60);
     }
 
+    /**
+     * Finish the current step
+     *
+     * @param string $mark
+     * @return void
+     */
     private function close(string $mark): void
     {
         if ($this->title === '') {
@@ -135,6 +195,12 @@ class MigrationProgress implements Progress
         $this->title = '';
     }
 
+    /**
+     * Create the progress bar of a step
+     *
+     * @param bool $isMeasured
+     * @return ProgressBar
+     */
     private function createBar(bool $isMeasured): ProgressBar
     {
         $bar = new ProgressBar($this->output);
@@ -151,6 +217,11 @@ class MigrationProgress implements Progress
         return $bar;
     }
 
+    /**
+     * Draw the current state
+     *
+     * @return void
+     */
     private function draw(): void
     {
         $this->drawn = microtime(true);
@@ -159,6 +230,8 @@ class MigrationProgress implements Progress
 
     /**
      * Goes over from the colour of MySQL to the one of Postgres.
+     *
+     * @return string
      */
     private function bar(): string
     {
@@ -171,6 +244,11 @@ class MigrationProgress implements Progress
         return $bar . '<fg=gray>' . str_repeat('─', $width - $filled) . '</>';
     }
 
+    /**
+     * Format the share, the time and the amount
+     *
+     * @return string
+     */
     private function numbers(): string
     {
         $share = $this->share();
@@ -188,8 +266,12 @@ class MigrationProgress implements Progress
     }
 
     /**
+     * Get the finished share of the step
+     *
      * MySQL only estimates the number of rows, so the total changes on the way. The bar never goes back, and it is full
      * only when the step is over.
+     *
+     * @return float
      */
     private function share(): float
     {
@@ -197,11 +279,22 @@ class MigrationProgress implements Progress
         return $this->share = max($this->share, min(0.99, $share));
     }
 
+    /**
+     * Get the width of the terminal
+     *
+     * @return int
+     */
     private function width(): int
     {
         return (new Terminal())->getWidth();
     }
 
+    /**
+     * Mix the colours of both databases
+     *
+     * @param float $share
+     * @return string
+     */
     private static function blend(float $share): string
     {
         $colour = '#';

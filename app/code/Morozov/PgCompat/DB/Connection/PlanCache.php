@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+
 namespace Morozov\PgCompat\DB\Connection;
 
 /**
@@ -66,8 +68,14 @@ class PlanCache
     /** Trying again does not help: deadlocks, timeouts, lost connections. */
     private const FINAL_ERRORS = '/SQLSTATE\[(?:08|40|53|55|57|58|HY)/';
 
+    /**
+     * @var bool
+     */
     private bool $enabled = false;
 
+    /**
+     * @var bool
+     */
     private bool $persistent = false;
 
     /** @var array<string, bool> Name of a statement in the connection => whether its plan is still valid */
@@ -86,12 +94,18 @@ class PlanCache
      */
     private array $ready = [];
 
+    /**
+     * @var string
+     */
     private string $current = '';
 
     /**
      * A connection has been opened.
      *
+     * @param \PDO $connection
+     * @param bool $enabled
      * @param string[]|null $statements Prepared statements that a persistent connection has kept, null for a new one
+     * @return void
      */
     public function connected(\PDO $connection, bool $enabled, ?array $statements = null): void
     {
@@ -113,6 +127,11 @@ class PlanCache
 
     /**
      * The statement that runs this SELECT with a kept plan, or null when it has to run as it is.
+     *
+     * @param string $sql
+     * @param mixed $bind
+     * @param \PDO $connection
+     * @return string|null
      */
     public function find(string $sql, mixed $bind, \PDO $connection): ?string
     {
@@ -160,12 +179,20 @@ class PlanCache
         return $execute;
     }
 
+    /**
+     * Remember that the current plan works
+     *
+     * @return void
+     */
     public function succeeded(): void
     {
         $this->plans[$this->current] = true;
     }
 
     /**
+     * Forget a failed plan and tell whether to run the query without one
+     *
+     * @param string $error
      * @return bool Whether the statement should be run as it was written
      */
     public function failed(string $error): bool
@@ -191,6 +218,9 @@ class PlanCache
 
     /**
      * The statement has failed with a plan, and works as it was written.
+     *
+     * @param \PDO $connection
+     * @return void
      */
     public function worksOnlyAsWritten(\PDO $connection): void
     {
@@ -205,6 +235,12 @@ class PlanCache
         }
     }
 
+    /**
+     * Check whether a query may keep its plan
+     *
+     * @param string $sql
+     * @return bool
+     */
     private function canBePrepared(string $sql): bool
     {
         if (strlen($sql) > self::MAX_LENGTH || !preg_match('/^[\s(]*+SELECT\b/i', $sql)) {
@@ -219,7 +255,13 @@ class PlanCache
     }
 
     /**
+     * Replace the values in a query with parameters
+     *
+     * @param string $sql
+     * @param array $bind
+     * @param \PDO $connection
      * @param string[] $values SQL of the values, in the order of the parameters
+     * @return string|null
      */
     private function takeValuesOut(string $sql, array $bind, \PDO $connection, array &$values): ?string
     {
@@ -295,9 +337,12 @@ class PlanCache
     }
 
     /**
+     * Split a query where equal values have to be one parameter
+     *
      * With DISTINCT or GROUP BY, Postgres looks for the expressions of ORDER BY and GROUP BY among the columns, and
      * finds them only when the same value is the same parameter in both.
      *
+     * @param string $sql
      * @return string[] The columns, the tables with their conditions, the grouping with the order
      */
     private function clauses(string $sql): array
@@ -324,6 +369,7 @@ class PlanCache
      * The type Postgres gives to the same numbers written in the statement.
      *
      * @param string[] $numbers
+     * @return string
      */
     private function integerType(array $numbers): string
     {

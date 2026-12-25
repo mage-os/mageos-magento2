@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+
 namespace Morozov\PgCompat\Migration;
 
 /**
@@ -23,7 +25,11 @@ class SkippedTables
     public const KEPT = ['indexer_state', 'mview_state'];
 
     /**
+     * Get the reason why a table is not copied, or null
+     *
+     * @param string $table
      * @param string[] $extra Names given by the user; "*" stands for any text
+     * @return string|null
      */
     public function reason(string $table, array $extra = []): ?string
     {

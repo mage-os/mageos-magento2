@@ -15,10 +15,21 @@ use Morozov\PgCompat\DB\Adapter\PostgresAdapterInterface;
  */
 class GroupedSelectAggregatePlugin
 {
+    /**
+     * @param GroupedColumnAggregator $aggregator
+     */
     public function __construct(private readonly GroupedColumnAggregator $aggregator)
     {
     }
 
+    /**
+     * Aggregate the ungrouped columns of a grouped collection
+     *
+     * @param Collection $subject
+     * @param mixed $printQuery
+     * @param mixed $logQuery
+     * @return array
+     */
     public function beforeLoad(Collection $subject, $printQuery = false, $logQuery = false): array
     {
         $select = $subject->getSelect();

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+
 namespace Morozov\PgCompat\Migration;
 
 use Magento\Framework\App\ResourceConnection\ConnectionFactory;
@@ -14,20 +16,39 @@ use Magento\Framework\DB\Ddl\Table;
  */
 class MysqlSource
 {
+    /**
+     * @var Mysql|null
+     */
     private ?Mysql $adapter = null;
 
+    /**
+     * @var string
+     */
     private string $prefix = '';
 
+    /**
+     * @var string
+     */
     private string $database = '';
 
+    /**
+     * @var array
+     */
     private array $activity = [];
 
+    /**
+     * @param ConnectionFactory $connectionFactory
+     */
     public function __construct(private readonly ConnectionFactory $connectionFactory)
     {
     }
 
     /**
+     * Connect to the old database
+     *
      * @param array $config Connection as in env.php
+     * @param string $prefix
+     * @return void
      */
     public function connect(array $config, string $prefix = ''): void
     {
@@ -52,6 +73,8 @@ class MysqlSource
 
     /**
      * For example "MariaDB 11.4 magento".
+     *
+     * @return string
      */
     public function title(): string
     {
@@ -62,6 +85,8 @@ class MysqlSource
 
     /**
      * Whether orders, carts or customers were saved after the copy had started. Ends the reading.
+     *
+     * @return bool
      */
     public function hasNewActivity(): bool
     {
@@ -69,6 +94,11 @@ class MysqlSource
         return $this->activity !== $this->lastActivity();
     }
 
+    /**
+     * Get the newest orders, carts and customers
+     *
+     * @return array
+     */
     private function lastActivity(): array
     {
         $activity = [];
@@ -81,6 +111,8 @@ class MysqlSource
     }
 
     /**
+     * Get the tables
+     *
      * @return array<string, array{next_id: ?int, rows: int}> By name without the prefix. MySQL only estimates the rows
      */
     public function tables(): array
@@ -103,6 +135,9 @@ class MysqlSource
     }
 
     /**
+     * Get the column types of a table
+     *
+     * @param string $table
      * @return array<string, string> Type by column
      */
     public function columns(string $table): array
@@ -116,7 +151,10 @@ class MysqlSource
     }
 
     /**
-     * @param array<string, string> $columns Type by column
+     * Read the rows of a table
+     *
+     * @param string $table
+     * @param string[] $columns Type by column
      * @return \Generator<int, array>
      */
     public function read(string $table, array $columns): \Generator
@@ -146,7 +184,10 @@ class MysqlSource
     }
 
     /**
-     * @param array<string, array{0: string, 1: bool}> $columns Postgres type and whether NULL is allowed, by column
+     * Get the totals that both databases have to agree on
+     *
+     * @param string $table
+     * @param array[] $columns Postgres type and whether NULL is allowed, by column
      * @return array<int, ?string> See PostgresTarget::totals()
      */
     public function totals(string $table, array $columns): array
@@ -169,6 +210,10 @@ class MysqlSource
 
     /**
      * The same table for the new store, also with column types that Magento does not use.
+     *
+     * @param string $table
+     * @param string $newName
+     * @return Table
      */
     public function definition(string $table, string $newName): Table
     {
@@ -196,6 +241,10 @@ class MysqlSource
     }
 
     /**
+     * Get the definition of a column
+     *
+     * @param string $table
+     * @param string $column
      * @return array Definition for AdapterInterface::addColumn()
      */
     public function columnDefinition(string $table, string $column): array
@@ -237,6 +286,8 @@ class MysqlSource
     }
 
     /**
+     * Get the views that are updated on schedule
+     *
      * @return string[] Lists of changes of the indexers that work on schedule
      */
     public function scheduledViews(): array
@@ -247,16 +298,33 @@ class MysqlSource
         );
     }
 
+    /**
+     * Read all rows of a query
+     *
+     * @param string $sql
+     * @return array
+     */
     private function rows(string $sql): array
     {
         return $this->pdo()->query($sql)->fetchAll(\PDO::FETCH_NUM);
     }
 
+    /**
+     * Quote a name
+     *
+     * @param string $name
+     * @return string
+     */
     private function quoteName(string $name): string
     {
         return '`' . str_replace('`', '``', $name) . '`';
     }
 
+    /**
+     * Get the PDO connection
+     *
+     * @return \PDO
+     */
     private function pdo(): \PDO
     {
         return $this->adapter->getConnection();

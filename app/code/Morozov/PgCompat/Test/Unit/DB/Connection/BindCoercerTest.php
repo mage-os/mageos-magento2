@@ -9,6 +9,9 @@ use PHPUnit\Framework\TestCase;
 
 class BindCoercerTest extends TestCase
 {
+    /**
+     * @var BindCoercer
+     */
     private BindCoercer $coercer;
 
     protected function setUp(): void

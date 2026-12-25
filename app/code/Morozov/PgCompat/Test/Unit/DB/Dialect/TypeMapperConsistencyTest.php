@@ -22,6 +22,9 @@ use PHPUnit\Framework\TestCase;
  */
 class TypeMapperConsistencyTest extends TestCase
 {
+    /**
+     * @var TypeMapper
+     */
     private TypeMapper $types;
 
     protected function setUp(): void

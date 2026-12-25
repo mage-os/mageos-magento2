@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+// phpcs:disable Magento2.SQL.RawQuery -- the SQL itself is the purpose of this class
+
 namespace Morozov\PgCompat\DB\Setup;
 
 use Magento\Framework\App\ResourceConnection;
@@ -18,6 +21,11 @@ use Morozov\PgCompat\DB\Dialect\TextSearchIndex;
 
 class DbSchemaReader implements DbSchemaReaderInterface
 {
+    /**
+     * @param ResourceConnection $resourceConnection
+     * @param DefinitionAggregator $definitionAggregator
+     * @param TypeMapper $types
+     */
     public function __construct(
         private readonly ResourceConnection $resourceConnection,
         private readonly DefinitionAggregator $definitionAggregator,
@@ -25,6 +33,9 @@ class DbSchemaReader implements DbSchemaReaderInterface
     ) {
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getTableOptions($tableName, $resource)
     {
         return [
@@ -35,6 +46,9 @@ class DbSchemaReader implements DbSchemaReaderInterface
         ];
     }
 
+    /**
+     * @inheritdoc
+     */
     public function readColumns($tableName, $resource)
     {
         $adapter = $this->resourceConnection->getConnection($resource);
@@ -73,6 +87,9 @@ class DbSchemaReader implements DbSchemaReaderInterface
         return $columns;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function readIndexes($tableName, $resource)
     {
         $indexes = [];
@@ -87,6 +104,9 @@ class DbSchemaReader implements DbSchemaReaderInterface
         return $indexes;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function readReferences($tableName, $resource)
     {
         $adapter = $this->resourceConnection->getConnection($resource);
@@ -111,6 +131,9 @@ class DbSchemaReader implements DbSchemaReaderInterface
         ]);
     }
 
+    /**
+     * @inheritdoc
+     */
     public function readConstraints($tableName, $resource)
     {
         $constraints = [];
@@ -125,6 +148,9 @@ class DbSchemaReader implements DbSchemaReaderInterface
         return $constraints;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function readTables($resource)
     {
         $adapter = $this->resourceConnection->getConnection($resource);
@@ -134,6 +160,14 @@ class DbSchemaReader implements DbSchemaReaderInterface
         );
     }
 
+    /**
+     * Read the indexes of a table
+     *
+     * @param string $tableName
+     * @param string $resource
+     * @param bool $uniqueOnly
+     * @return array
+     */
     private function fetchIndexes(string $tableName, string $resource, bool $uniqueOnly): array
     {
         $adapter = $this->resourceConnection->getConnection($resource);
@@ -179,6 +213,12 @@ class DbSchemaReader implements DbSchemaReaderInterface
         return $rows;
     }
 
+    /**
+     * Turn a Postgres column into the array that core expects
+     *
+     * @param array $row
+     * @return array
+     */
     private function mapColumn(array $row): array
     {
         $pgType = strtolower((string) $row['pg_type']);
@@ -212,6 +252,12 @@ class DbSchemaReader implements DbSchemaReaderInterface
         ];
     }
 
+    /**
+     * Get the schema
+     *
+     * @param string $resource
+     * @return string
+     */
     private function schema(string $resource): string
     {
         return 'public';

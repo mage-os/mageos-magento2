@@ -17,13 +17,19 @@ class RowEncoder
     private array $columns;
 
     /**
-     * @param array<int, array{0: string, 1: bool}> $columns Postgres type and whether NULL is allowed
+     * @param array[] $columns Postgres type and whether NULL is allowed
      */
     public function __construct(array $columns)
     {
         $this->columns = array_values($columns);
     }
 
+    /**
+     * Encode a row for COPY
+     *
+     * @param array $row
+     * @return string
+     */
     public function encode(array $row): string
     {
         $line = [];
@@ -33,6 +39,14 @@ class RowEncoder
         return implode("\t", $line);
     }
 
+    /**
+     * Encode a value for COPY
+     *
+     * @param string|null $value
+     * @param string $type
+     * @param bool $nullable
+     * @return string
+     */
     private function value(?string $value, string $type, bool $nullable): string
     {
         if ($value === null) {

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.SQL.RawQuery -- the SQL itself is the purpose of this class
+
 namespace Morozov\PgCompat\DB\Dialect;
 
 /**
@@ -34,6 +36,7 @@ class AutovacuumThreshold
     /**
      * Reading and writing the tables goes on while this runs.
      *
+     * @param \PDO $connection
      * @param string|null $table One table, or null for all tables
      * @return int Number of tables that got the setting
      */

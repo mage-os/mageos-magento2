@@ -15,6 +15,9 @@ use Morozov\PgCompat\DB\Dialect\TableTuning;
  */
 class Recurring implements InstallSchemaInterface
 {
+    /**
+     * @param TableTuning $tableTuning
+     */
     public function __construct(private readonly TableTuning $tableTuning)
     {
     }

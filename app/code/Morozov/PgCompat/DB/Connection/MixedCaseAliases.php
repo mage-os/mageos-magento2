@@ -14,6 +14,9 @@ class MixedCaseAliases
     public const SQLSTATES = ['42P01', '42703'];
 
     /**
+     * Quote references to aliases with capital letters, or return null if there are none
+     *
+     * @param string $sql
      * @return string|null The query with quoted references, or null when there is nothing to quote
      */
     public function quoteReferences(string $sql): ?string

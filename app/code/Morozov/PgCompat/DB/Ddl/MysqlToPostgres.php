@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+
 namespace Morozov\PgCompat\DB\Ddl;
 
 use Morozov\PgCompat\DB\Dialect\NameResolver;
@@ -28,12 +30,23 @@ use Morozov\PgCompat\DB\Dialect\TextSearchIndex;
  */
 class MysqlToPostgres
 {
+    /**
+     * @param TypeMapper $types
+     * @param NameResolver $names
+     */
     public function __construct(
         private readonly TypeMapper $types,
         private readonly NameResolver $names
     ) {
     }
 
+    /**
+     * Translate a part of a table definition
+     *
+     * @param string $fragment
+     * @param string|null $tableName
+     * @return string
+     */
     public function translateFragment(string $fragment, ?string $tableName = null): string
     {
         $sql = $this->quoteIdentifiers($fragment);
@@ -75,12 +88,25 @@ class MysqlToPostgres
         return trim(preg_replace('/[ \t]+/', ' ', $sql));
     }
 
+    /**
+     * Check whether a part of a table definition is an index
+     *
+     * @param string $fragment
+     * @return bool
+     */
     public function isIndexFragment(string $fragment): bool
     {
         $normalized = ltrim($this->quoteIdentifiers($fragment));
         return (bool) preg_match('/^(FULLTEXT\s+)?(INDEX|KEY)\s+/i', $normalized);
     }
 
+    /**
+     * Turn an index of a table definition into CREATE INDEX
+     *
+     * @param string $tableName
+     * @param string $fragment
+     * @return string|null
+     */
     public function indexToCreateSql(string $tableName, string $fragment): ?string
     {
         $fragment = $this->quoteIdentifiers($fragment);
@@ -103,6 +129,12 @@ class MysqlToPostgres
         );
     }
 
+    /**
+     * Replace backticks with double quotes
+     *
+     * @param string $sql
+     * @return string
+     */
     public function quoteIdentifiers(string $sql): string
     {
         return preg_replace_callback('/`([^`]+)`/', static function (array $m) {
@@ -110,6 +142,13 @@ class MysqlToPostgres
         }, $sql);
     }
 
+    /**
+     * Make constraint names unique in the schema
+     *
+     * @param string $sql
+     * @param string|null $tableName
+     * @return string
+     */
     private function uniquifyConstraintNames(string $sql, ?string $tableName): string
     {
         if ($tableName === null || $tableName === '') {
@@ -120,6 +159,12 @@ class MysqlToPostgres
         }, $sql);
     }
 
+    /**
+     * Quote a name
+     *
+     * @param string $name
+     * @return string
+     */
     private function quote(string $name): string
     {
         return '"' . str_replace('"', '""', $name) . '"';

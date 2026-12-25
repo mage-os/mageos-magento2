@@ -19,7 +19,13 @@ use PHPUnit\Framework\TestCase;
  */
 class PersistentConnectionTest extends TestCase
 {
+    /**
+     * @var ConnectionFactory
+     */
     private ConnectionFactory $factory;
+    /**
+     * @var array
+     */
     private array $config;
 
     protected function setUp(): void

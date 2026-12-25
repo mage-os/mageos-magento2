@@ -27,6 +27,8 @@ class ConnectionFactory
 
     /**
      * Number of persistent connections opened by this request.
+     *
+     * @var int
      */
     private static int $persistentCount = 0;
 
@@ -38,8 +40,13 @@ class ConnectionFactory
     }
 
     /**
+     * Turn the configuration of core into the one of Postgres
+     *
      * Strips MySQL-only config keys and splits a "host:port" value the way Magento's
      * env.php always encodes it, since Postgres config has no separate `port` key.
+     *
+     * @param array $config
+     * @return array
      */
     public function normalize(array $config): array
     {
@@ -60,6 +67,12 @@ class ConnectionFactory
         return $config;
     }
 
+    /**
+     * Build the connection string
+     *
+     * @param array $normalizedConfig
+     * @return string
+     */
     public function dsn(array $normalizedConfig): string
     {
         $dsn = sprintf(
@@ -74,7 +87,11 @@ class ConnectionFactory
     }
 
     /**
+     * Open a connection
+     *
+     * @param array $normalizedConfig
      * @param PlanCache|null $planCache Is told about the connection; 'plan_cache' => '0' in env.php switches it off
+     * @return \PDO
      */
     public function connect(array $normalizedConfig, ?PlanCache $planCache = null): \PDO
     {
@@ -116,6 +133,9 @@ class ConnectionFactory
      *
      * Every adapter of a request needs its own connection, so each gets its own name: PHP would otherwise give
      * the same one to all of them. A command ends together with its connections and may fork, so it never keeps them.
+     *
+     * @param array $normalizedConfig
+     * @return bool
      */
     public function isPersistent(array $normalizedConfig): bool
     {

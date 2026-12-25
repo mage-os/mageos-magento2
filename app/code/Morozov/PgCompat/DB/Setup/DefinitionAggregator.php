@@ -10,6 +10,12 @@ use Morozov\PgCompat\DB\EngineResolver;
 
 class DefinitionAggregator extends MagentoDefinitionAggregator
 {
+    /**
+     * @param SqlVersionProvider $sqlVersionProvider
+     * @param EngineResolver $engine
+     * @param array $mysqlProcessors
+     * @param array $postgresProcessors
+     */
     public function __construct(
         SqlVersionProvider $sqlVersionProvider,
         EngineResolver $engine,

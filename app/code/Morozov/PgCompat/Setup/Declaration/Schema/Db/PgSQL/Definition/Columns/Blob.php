@@ -19,6 +19,13 @@ use Morozov\PgCompat\DB\Dialect\TypeMapper;
  */
 class Blob implements DbDefinitionProcessorInterface
 {
+    /**
+     * @param MysqlBlob $mysqlProcessor
+     * @param Nullable $nullable
+     * @param ResourceConnection $resourceConnection
+     * @param ColumnDefinitionBuilder $columnBuilder
+     * @param TypeMapper $types
+     */
     public function __construct(
         private readonly MysqlBlob $mysqlProcessor,
         private readonly Nullable $nullable,
@@ -28,6 +35,9 @@ class Blob implements DbDefinitionProcessorInterface
     ) {
     }
 
+    /**
+     * @inheritdoc
+     */
     public function toDefinition(ElementInterface $column)
     {
         $pgType = $this->types->declarativeTypeToPostgres($column->getType());
@@ -45,6 +55,9 @@ class Blob implements DbDefinitionProcessorInterface
         return $sql;
     }
 
+    /**
+     * @inheritdoc
+     */
     public function fromDefinition(array $data)
     {
         return $this->mysqlProcessor->fromDefinition($data);

@@ -17,10 +17,19 @@ class ColumnSignature
 {
     private const EPOCH = '1970-01-01 00:00:00';
 
+    /**
+     * @param TypeMapper $types
+     */
     public function __construct(private readonly TypeMapper $types)
     {
     }
 
+    /**
+     * Get what makes two columns different
+     *
+     * @param Column $column
+     * @return array
+     */
     public function of(Column $column): array
     {
         $params = $column->getDiffSensitiveParams();
@@ -36,6 +45,13 @@ class ColumnSignature
         ];
     }
 
+    /**
+     * Get the Postgres type of a column
+     *
+     * @param Column $column
+     * @param array $params
+     * @return string
+     */
     private function type(Column $column, array $params): string
     {
         $declared = $column->getType();
@@ -50,6 +66,14 @@ class ColumnSignature
         return $type === TypeMapper::DATETIME ? 'timestamp' : $type;
     }
 
+    /**
+     * Get the default value as Postgres stores it
+     *
+     * @param mixed $default
+     * @param string $type
+     * @param bool $nullable
+     * @return string|null
+     */
     private function defaultValue(mixed $default, string $type, bool $nullable): ?string
     {
         if (is_bool($default)) {
@@ -66,6 +90,9 @@ class ColumnSignature
 
     /**
      * MySQL fills NOT NULL columns without a default implicitly; the module writes that default out.
+     *
+     * @param string $type
+     * @return string|null
      */
     private function implicitDefault(string $type): ?string
     {

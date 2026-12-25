@@ -12,10 +12,16 @@ use Morozov\PgCompat\DB\EngineResolver;
  */
 class Sequence extends \Magento\Framework\DB\Ddl\Sequence
 {
+    /**
+     * @param EngineResolver $engineResolver
+     */
     public function __construct(private readonly EngineResolver $engineResolver)
     {
     }
 
+    /**
+     * @inheritdoc
+     */
     public function getCreateSequenceDdl(
         $name,
         $startNumber = 1,

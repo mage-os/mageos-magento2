@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- SQL is easier to compare in one line
+
 namespace Morozov\PgCompat\Test\Unit\DB\Dialect;
 
 use Morozov\PgCompat\DB\Dialect\NameResolver;
@@ -9,6 +11,9 @@ use PHPUnit\Framework\TestCase;
 
 class NameResolverTest extends TestCase
 {
+    /**
+     * @var NameResolver
+     */
     private NameResolver $names;
 
     protected function setUp(): void

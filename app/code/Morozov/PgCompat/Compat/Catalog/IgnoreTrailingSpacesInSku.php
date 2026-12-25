@@ -13,6 +13,13 @@ use Morozov\PgCompat\DB\Adapter\Pdo\Postgres;
  */
 class IgnoreTrailingSpacesInSku
 {
+    /**
+     * Find a product also when the SKU ends with spaces, as MySQL does
+     *
+     * @param Product $subject
+     * @param mixed $sku
+     * @return array
+     */
     public function beforeGetIdBySku(Product $subject, $sku): array
     {
         return [$subject->getConnection() instanceof Postgres ? rtrim((string) $sku, ' ') : $sku];

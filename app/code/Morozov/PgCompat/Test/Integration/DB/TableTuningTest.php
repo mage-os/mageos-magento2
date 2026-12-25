@@ -20,6 +20,9 @@ class TableTuningTest extends TestCase
     private const TABLE = 'pgcompat_tuning_grid';
     private const COPY = 'pgcompat_tuning_grid_copy';
 
+    /**
+     * @var Postgres
+     */
     private Postgres $connection;
 
     protected function setUp(): void

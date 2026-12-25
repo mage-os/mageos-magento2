@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- SQL is easier to compare in one line
+
 namespace Morozov\PgCompat\Test\Unit\DB\Dialect;
 
 use Magento\Framework\DB\Adapter\AdapterInterface;
@@ -10,6 +12,9 @@ use PHPUnit\Framework\TestCase;
 
 class UpsertBuilderTest extends TestCase
 {
+    /**
+     * @var UpsertBuilder
+     */
     private UpsertBuilder $builder;
 
     protected function setUp(): void

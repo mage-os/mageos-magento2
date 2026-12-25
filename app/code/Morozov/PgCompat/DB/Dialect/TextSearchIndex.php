@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+// phpcs:disable Magento2.Functions.StaticFunction -- functions without state
+
 namespace Morozov\PgCompat\DB\Dialect;
 
 /**
@@ -30,7 +33,12 @@ class TextSearchIndex
     private const LONG_COLUMN = '/_(address|full)$/';
 
     /**
+     * Build CREATE INDEX for a text search
+     *
+     * @param string $indexName
+     * @param string $quotedTable
      * @param string[] $columns
+     * @return string
      */
     public static function createSql(string $indexName, string $quotedTable, array $columns): string
     {
@@ -51,6 +59,8 @@ class TextSearchIndex
 
     /**
      * Condition that tells these indexes from all others; "ix" is pg_index.
+     *
+     * @return string
      */
     public static function detectSql(): string
     {
@@ -60,6 +70,8 @@ class TextSearchIndex
 
     /**
      * Name of the column inside an indexed expression; "k" is the key of the index "ix".
+     *
+     * @return string
      */
     public static function columnNameSql(): string
     {
@@ -73,7 +85,9 @@ class TextSearchIndex
      * Core replaces "@" and "." in the searched text with "\_"; here it stands for any one character.
      *
      * @param string[] $columns SQL of the columns
+     * @param string $text
      * @param callable $quote Turns a text into its SQL
+     * @return string
      */
     public static function searchCondition(array $columns, string $text, callable $quote): string
     {
@@ -85,12 +99,17 @@ class TextSearchIndex
     }
 
     /**
+     * Build the conditions that find a word
+     *
      * @param string[] $columns
+     * @param string $word
+     * @param callable $quote
      * @return string[]
      */
     public static function wordConditions(array $columns, string $word, callable $quote): array
     {
         $parts = explode('\\_', $word);
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction
         $pattern = $quote('%' . implode('_', array_map(static fn ($part) => addcslashes($part, '\\%_'), $parts)) . '%');
         $beginning = $quote("'" . str_replace(['\\', "'"], ['\\\\', "''"], implode(' ', $parts)) . "':*");
         return array_map(static function (string $column) use ($pattern, $beginning): string {
@@ -101,11 +120,23 @@ class TextSearchIndex
         }, $columns);
     }
 
+    /**
+     * Check whether a column holds long texts
+     *
+     * @param string $column
+     * @return bool
+     */
     private static function isLong(string $column): bool
     {
         return (bool) preg_match(self::LONG_COLUMN, $column);
     }
 
+    /**
+     * Build the expression that splits a column into words
+     *
+     * @param string $column
+     * @return string
+     */
     private static function words(string $column): string
     {
         return "to_tsvector('simple', $column::text)";

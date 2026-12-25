@@ -17,10 +17,21 @@ use Morozov\PgCompat\DB\Dialect\TextSearchIndex;
  */
 class SearchCustomersByIndex
 {
+    /**
+     * @param ResolverInterface $localeResolver
+     */
     public function __construct(private readonly ResolverInterface $localeResolver)
     {
     }
 
+    /**
+     * Search the customer grid with the text search index
+     *
+     * @param Collection $subject
+     * @param callable $proceed
+     * @param string $value
+     * @return Collection
+     */
     public function aroundAddFullTextFilter(Collection $subject, callable $proceed, string $value): Collection
     {
         $connection = $subject->getConnection();
@@ -40,6 +51,10 @@ class SearchCustomersByIndex
     }
 
     /**
+     * Get the columns of the text search index
+     *
+     * @param Collection $collection
+     * @param Postgres $connection
      * @return string[]
      */
     private function searchedColumns(Collection $collection, Postgres $connection): array
@@ -52,6 +67,14 @@ class SearchCustomersByIndex
         return [];
     }
 
+    /**
+     * Find the regions whose name has the word
+     *
+     * @param Collection $collection
+     * @param Postgres $connection
+     * @param string $word
+     * @return array
+     */
     private function findRegions(Collection $collection, Postgres $connection, string $word): array
     {
         $names = $connection->quoteInto(

@@ -21,8 +21,11 @@ class LongIdList
     private const CONDITION = '/^\s*((?:"?\w+"?\.)?"?\w+"?)\s+IN\s*\(\s*\?\s*\)\s*$/i';
 
     /**
+     * Build a shorter condition for a long list of ids
+     *
+     * @param string $text
      * @param array $ids Values that the caller declared as integers
-     * @return string|null Null when the plain list is better: it is short, or not very long with ids far from each other
+     * @return string|null Null when the plain list is better: it is short, or its ids are far from each other
      */
     public function condition(string $text, array $ids): ?string
     {

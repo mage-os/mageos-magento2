@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+
 namespace Morozov\PgCompat\Migration;
 
 /**
@@ -11,6 +13,12 @@ class Migrator
 {
     private const ROWS_BETWEEN_REPORTS = 500;
 
+    /**
+     * @param MysqlSource $source
+     * @param PostgresTarget $target
+     * @param CoreSchema $coreSchema
+     * @param SkippedTables $skippedTables
+     */
     public function __construct(
         private readonly MysqlSource $source,
         private readonly PostgresTarget $target,
@@ -23,6 +31,7 @@ class Migrator
      * Only reads both databases.
      *
      * @param string[] $skip
+     * @return Plan
      */
     public function plan(array $skip = []): Plan
     {
@@ -62,6 +71,10 @@ class Migrator
     }
 
     /**
+     * Copy the tables and return the warnings
+     *
+     * @param Plan $plan
+     * @param Progress $progress
      * @return array{rows: int, tables: int, warnings: string[]}
      */
     public function run(Plan $plan, Progress $progress): array
@@ -115,6 +128,10 @@ class Migrator
     }
 
     /**
+     * Create the tables and columns that the new store does not have
+     *
+     * @param Plan $plan
+     * @param array $warnings
      * @return array<string, bool> Whether the table is a part of Magento, by name
      */
     private function createMissing(Plan $plan, array &$warnings): array
@@ -162,6 +179,13 @@ class Migrator
         return $failed;
     }
 
+    /**
+     * Copy one table
+     *
+     * @param string $table
+     * @param Progress $progress
+     * @return int
+     */
     private function copyTable(string $table, Progress $progress): int
     {
         $progress->item($table);
@@ -185,6 +209,13 @@ class Migrator
         return $count;
     }
 
+    /**
+     * Report the progress while the rows are read
+     *
+     * @param iterable $rows
+     * @param Progress $progress
+     * @return \Generator
+     */
     private function counted(iterable $rows, Progress $progress): \Generator
     {
         $count = 0;
@@ -198,6 +229,15 @@ class Migrator
         $progress->advance($count);
     }
 
+    /**
+     * Stop at an error in a core table, otherwise add a warning
+     *
+     * @param bool $isCore
+     * @param string $message
+     * @param \Throwable $e
+     * @param array $warnings
+     * @return void
+     */
     private function reportOrThrow(bool $isCore, string $message, \Throwable $e, array &$warnings): void
     {
         $message .= ': ' . strtok($e->getMessage(), "\n");

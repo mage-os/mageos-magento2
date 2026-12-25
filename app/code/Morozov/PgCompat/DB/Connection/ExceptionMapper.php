@@ -26,6 +26,12 @@ class ExceptionMapper
         '57P01' => ConnectionException::class,
     ];
 
+    /**
+     * Turn a Postgres error into the exception that core expects
+     *
+     * @param \Exception $e
+     * @return \Exception
+     */
     public function map(\Exception $e): \Exception
     {
         $previous = $e->getPrevious();

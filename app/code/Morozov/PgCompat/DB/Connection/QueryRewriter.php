@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Generic.Files.LineLength -- patterns and SQL are easier to read in one line
+// phpcs:disable Magento2.SQL.RawQuery -- the SQL itself is the purpose of this class
+
 namespace Morozov\PgCompat\DB\Connection;
 
 use Magento\Framework\DB\Adapter\AdapterInterface;
@@ -42,12 +45,23 @@ class QueryRewriter
     private const ASSIGNMENT = '/\G\s*(?:["`]?\w+["`]?\.)?["`]?(\w+)["`]?\s*='
         . '((?:\'(?:[^\']|\'\')*\'|(\((?:[^()\']++|\'(?:[^\']|\'\')*\'|(?3))*+\))|[^,()\'])+)(?:,|$)/';
 
+    /**
+     * @param UpsertBuilder $upsertBuilder
+     * @param MysqlSyntax $mysqlSyntax
+     */
     public function __construct(
         private readonly UpsertBuilder $upsertBuilder,
         private readonly MysqlSyntax $mysqlSyntax
     ) {
     }
 
+    /**
+     * Translate a MySQL statement
+     *
+     * @param string $sql
+     * @param AdapterInterface $adapter
+     * @return string
+     */
     public function rewrite(string $sql, AdapterInterface $adapter): string
     {
         if (preg_match('/^\s*INSERT\s+IGNORE\s+INTO\b/i', $sql)) {
@@ -77,8 +91,14 @@ class QueryRewriter
     }
 
     /**
+     * Translate the SHOW statements and the list of triggers
+     *
      * Triggers that stand in for ON UPDATE CURRENT_TIMESTAMP are not listed: in MySQL they are a column
      * attribute, and core would otherwise treat them as leftover Mview triggers.
+     *
+     * @param string $sql
+     * @param AdapterInterface $adapter
+     * @return string
      */
     private function rewriteMysqlShow(string $sql, AdapterInterface $adapter): string
     {
@@ -141,6 +161,13 @@ class QueryRewriter
         return $sql;
     }
 
+    /**
+     * Translate ON DUPLICATE KEY UPDATE
+     *
+     * @param string $sql
+     * @param AdapterInterface $adapter
+     * @return string
+     */
     private function rewriteOnDuplicateKey(string $sql, AdapterInterface $adapter): string
     {
         if (stripos($sql, 'DUPLICATE') === false) {

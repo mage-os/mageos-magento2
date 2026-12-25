@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+// phpcs:disable Magento2.Commenting.ClassPropertyPHPDocFormatting -- the rule does not know combined types
+// phpcs:disable Generic.Files.LineLength -- SQL is easier to compare in one line
+
 namespace Morozov\PgCompat\Test\Unit\Migration;
 
 use Morozov\PgCompat\Migration\CoreSchema;
@@ -15,10 +18,19 @@ use PHPUnit\Framework\TestCase;
 
 class MigratorTest extends TestCase
 {
+    /**
+     * @var MysqlSource&MockObject
+     */
     private MysqlSource&MockObject $source;
 
+    /**
+     * @var PostgresTarget&MockObject
+     */
     private PostgresTarget&MockObject $target;
 
+    /**
+     * @var Migrator
+     */
     private Migrator $migrator;
 
     protected function setUp(): void

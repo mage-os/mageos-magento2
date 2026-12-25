@@ -13,14 +13,25 @@ namespace Morozov\PgCompat\DB\Connection;
  */
 class StatementGuard
 {
+    /**
+     * @var string|null
+     */
     private ?string $savepoint = null;
 
+    /**
+     * @var bool
+     */
     private bool $changed = false;
 
+    /**
+     * @var int
+     */
     private int $number = 0;
 
     /**
      * A transaction has been started.
+     *
+     * @return void
      */
     public function begin(): void
     {
@@ -30,6 +41,8 @@ class StatementGuard
 
     /**
      * Something outside of the guard may have changed data, or used savepoints of its own.
+     *
+     * @return void
      */
     public function forget(): void
     {
@@ -37,6 +50,12 @@ class StatementGuard
         $this->changed = true;
     }
 
+    /**
+     * Set a savepoint before a statement
+     *
+     * @param \PDO $connection
+     * @return void
+     */
     public function before(\PDO $connection): void
     {
         if (!$this->changed) {
@@ -50,11 +69,23 @@ class StatementGuard
         $this->changed = false;
     }
 
+    /**
+     * Remember whether the statement changed something
+     *
+     * @param string $sql
+     * @return void
+     */
     public function succeeded(string $sql): void
     {
         $this->changed = $this->changed || !$this->onlyReads($sql);
     }
 
+    /**
+     * Return to the savepoint
+     *
+     * @param \PDO $connection
+     * @return void
+     */
     public function failed(\PDO $connection): void
     {
         $connection->exec(
@@ -65,6 +96,9 @@ class StatementGuard
 
     /**
      * Going back must not lose row locks either, so SELECT ... FOR UPDATE counts as a change.
+     *
+     * @param string $sql
+     * @return bool
      */
     private function onlyReads(string $sql): bool
     {

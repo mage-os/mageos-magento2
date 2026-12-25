@@ -10,6 +10,9 @@ use PHPUnit\Framework\TestCase;
 
 class IdentitySynchronizerTest extends TestCase
 {
+    /**
+     * @var IdentitySynchronizer
+     */
     private IdentitySynchronizer $sync;
 
     protected function setUp(): void
