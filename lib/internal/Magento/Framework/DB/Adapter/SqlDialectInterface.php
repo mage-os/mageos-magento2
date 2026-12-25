@@ -45,14 +45,6 @@ interface SqlDialectInterface
     public function castToText($expression);
 
     /**
-     * Cast an expression to a numeric type for arithmetic
-     *
-     * @param string|\Zend_Db_Expr $expression
-     * @return \Zend_Db_Expr
-     */
-    public function castToNumeric($expression);
-
-    /**
      * CREATE TABLE new LIKE origin
      *
      * @param string $newTableName

@@ -1178,7 +1178,6 @@ class MysqlTest extends TestCase
     {
         $adapter = $this->getMysqlPdoAdapterMock([]);
         $this->assertSame('value', (string) $adapter->castToText('value'));
-        $this->assertSame('CAST(value AS DECIMAL(20,6))', (string) $adapter->castToNumeric('value'));
     }
 
     public function testCreateTableLike(): void

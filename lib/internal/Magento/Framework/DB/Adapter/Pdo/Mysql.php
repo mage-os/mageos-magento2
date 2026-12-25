@@ -3513,14 +3513,6 @@ class Mysql extends \Zend_Db_Adapter_Pdo_Mysql implements AdapterInterface, SqlD
     }
 
     /**
-     * @inheritdoc
-     */
-    public function castToNumeric($expression)
-    {
-        return new \Zend_Db_Expr('CAST(' . $expression . ' AS DECIMAL(20,6))');
-    }
-
-    /**
      * Generates case SQL fragment
      *
      * Generate fragment of SQL, that check value against multiple condition cases
