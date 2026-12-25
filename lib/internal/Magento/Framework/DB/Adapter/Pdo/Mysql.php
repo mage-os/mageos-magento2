@@ -10,6 +10,7 @@ use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Cache\CacheConstants;
 use Magento\Framework\Cache\FrontendInterface;
 use Magento\Framework\DB\Adapter\AdapterInterface;
+use Magento\Framework\DB\Adapter\SqlDialectInterface;
 use Magento\Framework\DB\Adapter\ConnectionException;
 use Magento\Framework\DB\Adapter\DeadlockException;
 use Magento\Framework\DB\Charset\DefaultCharsetCollationMap;
@@ -48,7 +49,7 @@ use Magento\Framework\Setup\Declaration\Schema\Dto\Factories\Table as DtoFactori
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @since 100.0.2
  */
-class Mysql extends \Zend_Db_Adapter_Pdo_Mysql implements AdapterInterface, ResetAfterRequestInterface
+class Mysql extends \Zend_Db_Adapter_Pdo_Mysql implements AdapterInterface, SqlDialectInterface, ResetAfterRequestInterface
 {
     // @codingStandardsIgnoreEnd
 

@@ -89,7 +89,6 @@ class DbValidator
      * @param string $dbUser
      * @param string $dbPass
      * @param array $driverOptions
-     * @param string|null $engine Database engine (mysql, postgresql)
      * @return bool
      * @throws \Magento\Setup\Exception
      */
@@ -98,22 +97,19 @@ class DbValidator
         $dbHost,
         $dbUser,
         $dbPass = '',
-        $driverOptions = [],
-        $engine = null
+        $driverOptions = []
     ) {
         // establish connection to information_schema view to retrieve information about user and table privileges
-        $connectionConfig = [
-            ConfigOptionsListConstants::KEY_NAME => 'information_schema',
-            ConfigOptionsListConstants::KEY_HOST => $dbHost,
-            ConfigOptionsListConstants::KEY_USER => $dbUser,
-            ConfigOptionsListConstants::KEY_PASSWORD => $dbPass,
-            ConfigOptionsListConstants::KEY_ACTIVE => true,
-            ConfigOptionsListConstants::KEY_DRIVER_OPTIONS => $driverOptions,
-        ];
-        if ($engine !== null && $engine !== '') {
-            $connectionConfig[ConfigOptionsListConstants::KEY_ENGINE] = $engine;
-        }
-        $connection = $this->connectionFactory->create($connectionConfig);
+        $connection = $this->connectionFactory->create(
+            [
+                ConfigOptionsListConstants::KEY_NAME => 'information_schema',
+                ConfigOptionsListConstants::KEY_HOST => $dbHost,
+                ConfigOptionsListConstants::KEY_USER => $dbUser,
+                ConfigOptionsListConstants::KEY_PASSWORD => $dbPass,
+                ConfigOptionsListConstants::KEY_ACTIVE => true,
+                ConfigOptionsListConstants::KEY_DRIVER_OPTIONS => $driverOptions,
+            ]
+        );
 
         if (!$connection) {
             throw new \Magento\Setup\Exception('Database connection failure.');
@@ -133,6 +129,46 @@ class DbValidator
         }
 
         return $this->checkDatabaseName($connection, $dbName) && $this->checkDatabasePrivileges($connection, $dbName);
+    }
+
+    /**
+     * Checks that a database served by a module's own adapter can be reached
+     *
+     * The version and privilege checks of the other methods read MySQL system tables, so they do not apply here.
+     *
+     * @param string $engine Name given to \Magento\Framework\Setup\ConnectionAdapterRegistrar
+     * @param string $dbName
+     * @param string $dbHost
+     * @param string $dbUser
+     * @param string $dbPass
+     * @param array $driverOptions
+     * @return bool
+     * @throws \Magento\Setup\Exception
+     */
+    public function checkRegisteredEngineConnection(
+        $engine,
+        $dbName,
+        $dbHost,
+        $dbUser,
+        $dbPass = '',
+        $driverOptions = []
+    ) {
+        try {
+            $this->connectionFactory->create(
+                [
+                    ConfigOptionsListConstants::KEY_NAME => $dbName,
+                    ConfigOptionsListConstants::KEY_HOST => $dbHost,
+                    ConfigOptionsListConstants::KEY_USER => $dbUser,
+                    ConfigOptionsListConstants::KEY_PASSWORD => $dbPass,
+                    ConfigOptionsListConstants::KEY_ACTIVE => true,
+                    ConfigOptionsListConstants::KEY_DRIVER_OPTIONS => $driverOptions,
+                    ConfigOptionsListConstants::KEY_ENGINE => $engine,
+                ]
+            )->fetchOne('SELECT 1');
+        } catch (\Exception $e) {
+            throw new \Magento\Setup\Exception('Database connection failure: ' . $e->getMessage(), 0, $e);
+        }
+        return true;
     }
 
     /**

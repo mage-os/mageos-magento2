@@ -80,20 +80,15 @@ class Table extends \Magento\Eav\Model\Entity\Attribute\Source\AbstractSource im
             return $withEmpty ? $this->addEmptyOption([]) : [];
         }
         if (!isset($this->_options[$storeId][$attributeId])) {
-            if (!$attributeId) {
-                $this->_options[$storeId][$attributeId] = [];
-                $this->_optionsDefault[$storeId][$attributeId] = [];
-            } else {
-                $collection = $this->_attrOptionCollectionFactory->create()->setPositionOrder(
-                    'asc'
-                )->setAttributeFilter(
-                    $attributeId
-                )->setStoreFilter(
-                    $storeId
-                )->load();
-                $this->_options[$storeId][$attributeId] = $collection->toOptionArray();
-                $this->_optionsDefault[$storeId][$attributeId] = $collection->toOptionArray('default_value');
-            }
+            $collection = $this->_attrOptionCollectionFactory->create()->setPositionOrder(
+                'asc'
+            )->setAttributeFilter(
+                $attributeId
+            )->setStoreFilter(
+                $storeId
+            )->load();
+            $this->_options[$storeId][$attributeId] = $collection->toOptionArray();
+            $this->_optionsDefault[$storeId][$attributeId] = $collection->toOptionArray('default_value');
         }
         $options = $defaultValues
             ? $this->_optionsDefault[$storeId][$attributeId]

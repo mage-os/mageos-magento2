@@ -454,25 +454,16 @@ class Price implements DimensionalIndexerInterface
     }
 
     /**
-     * Calculate fixed bundle product selections price
+     * Aggregate selection prices per bundle option
      *
-     * @param IndexTableStructure $priceTable
-     * @param array $dimensions
+     * group_type is derived from the option type and option_id is a GROUP BY key, so it is constant
+     * per group; MIN(group_type) reads that value without a non-aggregated column in the select list.
      *
-     * @return void
-     * @throws \Exception
+     * @return \Magento\Framework\DB\Select
      */
-    private function calculateBundleOptionPrice($priceTable, $dimensions)
+    private function getBundleOptionPriceSelect()
     {
         $connection = $this->getConnection();
-
-        $this->prepareBundleSelectionTable();
-        $this->calculateFixedBundleSelectionPrice();
-        $this->calculateDynamicBundleSelectionPrice($dimensions);
-        $this->selectionPriceIndexer->modify($this->getBundleSelectionTable(), $dimensions);
-
-        $this->prepareBundleOptionTable();
-
         $select = $connection->select()->from(
             $this->getBundleSelectionTable(),
             ['entity_id', 'customer_group_id', 'website_id', 'option_id']
@@ -491,7 +482,32 @@ class Price implements DimensionalIndexerInterface
             ]
         );
 
-        $this->tableMaintainer->insertFromSelect($select, $this->getBundleOptionTable(), []);
+        return $select;
+    }
+
+    /**
+     * Calculate fixed bundle product selections price
+     *
+     * @param IndexTableStructure $priceTable
+     * @param array $dimensions
+     *
+     * @return void
+     * @throws \Exception
+     */
+    private function calculateBundleOptionPrice($priceTable, $dimensions)
+    {
+        $this->prepareBundleSelectionTable();
+        $this->calculateFixedBundleSelectionPrice();
+        $this->calculateDynamicBundleSelectionPrice($dimensions);
+        $this->selectionPriceIndexer->modify($this->getBundleSelectionTable(), $dimensions);
+
+        $this->prepareBundleOptionTable();
+
+        $this->tableMaintainer->insertFromSelect(
+            $this->getBundleOptionPriceSelect(),
+            $this->getBundleOptionTable(),
+            []
+        );
 
         $this->getConnection()->delete($priceTable->getTableName());
         $this->applyBundlePrice($priceTable);

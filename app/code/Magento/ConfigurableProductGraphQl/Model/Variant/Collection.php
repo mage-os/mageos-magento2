@@ -161,7 +161,7 @@ class Collection implements ResetAfterRequestInterface
         $linkField = $this->metadataPool->getMetadata(ProductInterface::class)->getLinkField();
         $childCollection->getSelect()->group('e.' . $linkField);
         $select = $childCollection->getSelect();
-        // Drop ungrouped parent_id; parent_ids is aggregated instead.
+        // A variant can have several parents, so parent_id is one of them and parent_ids has all
         $select->setPart(
             \Magento\Framework\DB\Select::COLUMNS,
             array_values(array_filter(
@@ -170,6 +170,7 @@ class Collection implements ResetAfterRequestInterface
             ))
         );
         $select->columns([
+            'parent_id' => new \Zend_Db_Expr('MIN(link_table.parent_id)'),
             'parent_ids' => $select->getAdapter()->getGroupConcatSql('link_table.parent_id')
         ]);
 

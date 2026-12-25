@@ -350,7 +350,7 @@ class Collection extends AbstractCollection
         $this->getSelect()->joinLeft(
             ['ao' => $this->getTable('eav_attribute_option')],
             'ao.attribute_id = main_table.attribute_id',
-            []
+            ['option_id' => new \Zend_Db_Expr('MIN(ao.option_id)')]
         )->where(
             $orWhere
         );
