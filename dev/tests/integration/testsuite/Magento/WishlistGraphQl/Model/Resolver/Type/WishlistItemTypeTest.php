@@ -11,6 +11,7 @@ use Magento\Catalog\Model\Product;
 use Magento\CatalogGraphQl\Model\Resolver\Type\WishlistItemType as CatalogWishlistItemType;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\TestFramework\Fixture\AppArea;
+use Magento\TestFramework\Fixture\AppIsolation;
 use Magento\TestFramework\Helper\Bootstrap;
 use PHPUnit\Framework\TestCase;
 
@@ -65,6 +66,7 @@ class WishlistItemTypeTest extends TestCase
      * @return void
      */
     #[AppArea('graphql')]
+    #[AppIsolation(true)]
     public function testResolvesTypesRegisteredOnDeprecatedResolver(): void
     {
         $this->objectManager->configure([
