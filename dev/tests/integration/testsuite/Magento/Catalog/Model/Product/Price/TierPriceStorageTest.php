@@ -1,0 +1,79 @@
+<?php
+/**
+ * Copyright 2026 Mage-OS
+ * All Rights Reserved.
+ */
+declare(strict_types=1);
+
+namespace Magento\Catalog\Model\Product\Price;
+
+use Magento\Catalog\Api\Data\TierPriceInterface;
+use Magento\Catalog\Api\Data\TierPriceInterfaceFactory;
+use Magento\Catalog\Test\Fixture\Product as ProductFixture;
+use Magento\Customer\Test\Fixture\CustomerGroup as CustomerGroupFixture;
+use Magento\TestFramework\Fixture\DataFixture;
+use Magento\TestFramework\Fixture\DataFixtureStorageManager;
+use Magento\TestFramework\Helper\Bootstrap;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Test tier price storage model
+ */
+class TierPriceStorageTest extends TestCase
+{
+    /**
+     * @var TierPriceStorage
+     */
+    private $model;
+
+    /**
+     * @var TierPriceInterfaceFactory
+     */
+    private $tierPriceFactory;
+
+    /**
+     * @inheritDoc
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $objectManager = Bootstrap::getObjectManager();
+        $this->model = $objectManager->get(TierPriceStorage::class);
+        $this->tierPriceFactory = $objectManager->get(TierPriceInterfaceFactory::class);
+    }
+
+    /**
+     * A customer group is found whatever the case of its code in the request
+     *
+     * @return void
+     */
+    #[
+        DataFixture(CustomerGroupFixture::class, ['code' => 'Ärzte'], 'group'),
+        DataFixture(ProductFixture::class, as: 'product'),
+    ]
+    public function testUpdateFindsTheCustomerGroupInAnyCase(): void
+    {
+        $sku = DataFixtureStorageManager::getStorage()->get('product')->getSku();
+        $prices = [];
+        foreach (['Ärzte', 'ärzte', 'ÄRZTE'] as $index => $sentGroup) {
+            /** @var TierPriceInterface $price */
+            $price = $this->tierPriceFactory->create();
+            $price->setSku($sku)
+                ->setPrice(5.0 - $index)
+                ->setPriceType(TierPriceInterface::PRICE_TYPE_FIXED)
+                ->setWebsiteId(0)
+                ->setCustomerGroup($sentGroup)
+                ->setQuantity(2 + $index);
+            $prices[] = $price;
+        }
+
+        $this->assertSame([], $this->model->update($prices));
+
+        $stored = [];
+        foreach ($this->model->get([$sku]) as $price) {
+            $stored[(int)$price->getQuantity()] = $price->getCustomerGroup();
+        }
+        ksort($stored);
+        $this->assertSame([2 => 'Ärzte', 3 => 'Ärzte', 4 => 'Ärzte'], $stored);
+    }
+}
