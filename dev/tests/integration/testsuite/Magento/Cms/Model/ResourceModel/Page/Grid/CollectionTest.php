@@ -53,7 +53,7 @@ class CollectionTest extends TestCase
         $convertedDate = $timeZone->convertConfigTimeToUtc($filterDate);
 
         $collection = $gridCollection->addFieldToFilter($field, ['qteq' => $filterDate->format('Y-m-d H:i:s')]);
-        $expectedSelectCondition = "`{$field}` = '{$convertedDate}'";
+        $expectedSelectCondition = $collection->getConnection()->quoteIdentifier($field) . " = '{$convertedDate}'";
 
         $this->assertStringContainsString($expectedSelectCondition, $collection->getSelectSql(true));
     }

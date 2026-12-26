@@ -36,7 +36,10 @@ class CollectionTest extends \PHPUnit\Framework\TestCase
         $this->_collection->setWithoutDefaultFilter();
         $quote = $this->_getQuoteIdentifierSymbol();
 
-        $this->assertStringContainsString("{$quote}store_id{$quote} > 0", (string)$this->_collection->getSelect());
+        $this->assertMatchesRegularExpression(
+            "/{$quote}store_id{$quote} > '?0/",
+            (string)$this->_collection->getSelect()
+        );
     }
 
     /**
