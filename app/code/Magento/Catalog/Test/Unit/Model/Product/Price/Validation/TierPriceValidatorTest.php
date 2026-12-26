@@ -120,6 +120,8 @@ class TierPriceValidatorTest extends TestCase
     /**
      * Prepare CustomerGroupRepository mock.
      *
+     * The code of the group is written in another case than in the price.
+     *
      * @return void
      */
     private function prepareCustomerGroupRepositoryMock()
@@ -127,12 +129,10 @@ class TierPriceValidatorTest extends TestCase
         $select = $this->createMock(Select::class);
         $select->expects($this->once())
             ->method('from')
-            ->with('customer_group', 'customer_group_id')
+            ->with('customer_group', ['customer_group_id', 'customer_group_code'])
             ->willReturnSelf();
-        $select->expects($this->once())
-            ->method('where')
-            ->with('customer_group_code = ?', 'test_group')
-            ->willReturnSelf();
+        $select->expects($this->never())->method('where');
+        $this->adapterInterface->method('fetchPairs')->willReturn([0 => 'NOT LOGGED IN', 1 => 'Test_Group']);
         $this->adapterInterface->expects($this->once())
             ->method('select')
             ->willReturn($select);
@@ -242,6 +242,58 @@ class TierPriceValidatorTest extends TestCase
             $this->validationResult,
             $this->tierPriceValidator->retrieveValidationResult($prices, $existingPrices)
         );
+    }
+
+    /**
+     * Only a group that does not exist in any case is reported.
+     *
+     * @param string $customerGroup
+     * @param bool $isKnown
+     * @return void
+     */
+    #[DataProvider('customerGroupsDataProvider')]
+    public function testCustomerGroupIsFoundInAnyCase(string $customerGroup, bool $isKnown): void
+    {
+        $this->storeManager->method('getDefaultStoreView')->willReturn($this->createMock(StoreInterface::class));
+        $this->tierPrice->method('getSku')->willReturn('simple');
+        $this->tierPrice->method('getPrice')->willReturn(10);
+        $this->tierPrice->method('getPriceType')->willReturn(TierPriceInterface::PRICE_TYPE_FIXED);
+        $this->tierPrice->method('getQuantity')->willReturn(1);
+        $this->tierPrice->method('getWebsiteId')->willReturn(0);
+        $this->tierPrice->method('getCustomerGroup')->willReturn($customerGroup);
+        $this->productIdLocator->method('retrieveProductIdsBySkus')->willReturn(['simple' => [1 => 'simple']]);
+        $this->invalidSkuProcessor->method('retrieveInvalidSkuList')->willReturn([]);
+        $product = $this->createMock(Product::class);
+        $product->method('getTypeInstance')->willReturn($this->createMock(AbstractType::class));
+        $this->productRepository->method('get')->willReturn($product);
+        $this->prepareCustomerGroupRepositoryMock();
+        $reported = [];
+        $this->validationResult->method('addFailedItem')->willReturnCallback(
+            static function ($key, $message) use (&$reported) {
+                $reported[] = (string)$message;
+            }
+        );
+
+        $this->tierPriceValidator->retrieveValidationResult([$this->tierPrice], []);
+
+        $reported = array_filter(
+            $reported,
+            static fn (string $message): bool => str_starts_with($message, 'No such entity with Customer Group')
+        );
+        $this->assertCount($isKnown ? 0 : 1, $reported);
+    }
+
+    /**
+     * @return array
+     */
+    public static function customerGroupsDataProvider(): array
+    {
+        return [
+            'as stored' => ['Test_Group', true],
+            'other case' => ['TEST_group', true],
+            'group with id 0' => ['not logged in', true],
+            'unknown' => ['test', false],
+        ];
     }
 
     /**

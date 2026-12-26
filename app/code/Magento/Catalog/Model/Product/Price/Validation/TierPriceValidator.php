@@ -459,7 +459,7 @@ class TierPriceValidator implements ResetAfterRequestInterface
      */
     private function checkGroup(TierPriceInterface $price, $key, Result $validationResult)
     {
-        $customerGroup = strtolower($price->getCustomerGroup());
+        $customerGroup = mb_strtolower((string)$price->getCustomerGroup());
 
         if ($customerGroup != $this->allGroupsValue && false === $this->retrieveGroupValue($customerGroup)) {
             $validationResult->addFailedItem(
@@ -485,7 +485,9 @@ class TierPriceValidator implements ResetAfterRequestInterface
     }
 
     /**
-     * Retrieve customer group id by code.
+     * Retrieve customer group id by code in lower case.
+     *
+     * The codes are compared here, so the result does not depend on the collation of the database.
      *
      * @param string $code
      * @return int|bool
@@ -497,12 +499,12 @@ class TierPriceValidator implements ResetAfterRequestInterface
             $connection = $this->resourceConnection->getConnection();
             $select = $connection->select()->from(
                 $this->resourceConnection->getTableName('customer_group'),
-                'customer_group_id'
-            )->where(
-                'customer_group_code = ?',
-                $code
+                ['customer_group_id', 'customer_group_code']
             );
-            $this->customerGroupCheck[$code] = $connection->fetchOne($select);
+            foreach ($connection->fetchPairs($select) as $groupId => $groupCode) {
+                $this->customerGroupCheck[mb_strtolower((string)$groupCode)] ??= $groupId;
+            }
+            $this->customerGroupCheck[$code] ??= false;
         }
 
         return $this->customerGroupCheck[$code];

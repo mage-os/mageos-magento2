@@ -48,18 +48,14 @@ class TierPriceFactory implements ResetAfterRequestInterface
     private $searchCriteriaBuilder;
 
     /**
-     * @var \Magento\Framework\Api\FilterBuilder
-     */
-    private $filterBuilder;
-
-    /**
      * TierPriceBuilder constructor.
      *
      * @param \Magento\Catalog\Api\Data\TierPriceInterfaceFactory $tierPriceFactory
      * @param TierPricePersistence $tierPricePersistence
      * @param \Magento\Customer\Api\GroupRepositoryInterface $customerGroupRepository
      * @param \Magento\Framework\Api\SearchCriteriaBuilder $searchCriteriaBuilder
-     * @param \Magento\Framework\Api\FilterBuilder $filterBuilder
+     * @param \Magento\Framework\Api\FilterBuilder $filterBuilder Not used, kept for backward compatibility
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function __construct(
         \Magento\Catalog\Api\Data\TierPriceInterfaceFactory $tierPriceFactory,
@@ -72,7 +68,6 @@ class TierPriceFactory implements ResetAfterRequestInterface
         $this->tierPricePersistence = $tierPricePersistence;
         $this->customerGroupRepository = $customerGroupRepository;
         $this->searchCriteriaBuilder = $searchCriteriaBuilder;
-        $this->filterBuilder = $filterBuilder;
     }
 
     /**
@@ -119,7 +114,7 @@ class TierPriceFactory implements ResetAfterRequestInterface
             'customer_group_id' => $this->retrievePriceForAllGroupsValue($price) === $this->allGroupsId
                 ? 0
                 : $this->retrieveGroupValue(
-                    $price->getCustomerGroup() === null ? '' : strtolower($price->getCustomerGroup())
+                    mb_strtolower((string)$price->getCustomerGroup())
                 ),
             'qty' => $price->getQuantity(),
             'value' => $price->getPriceType() === TierPriceInterface::PRICE_TYPE_FIXED
@@ -148,7 +143,9 @@ class TierPriceFactory implements ResetAfterRequestInterface
     }
 
     /**
-     * Retrieve customer group id by code.
+     * Retrieve customer group id by code in lower case.
+     *
+     * The codes are compared here, so the result does not depend on the collation of the database.
      *
      * @param string $code
      * @return int
@@ -157,17 +154,14 @@ class TierPriceFactory implements ResetAfterRequestInterface
     private function retrieveGroupValue($code)
     {
         if (!isset($this->customerGroupsByCode[$code])) {
-            $searchCriteria = $this->searchCriteriaBuilder->addFilters(
-                [
-                    $this->filterBuilder->setField('customer_group_code')->setValue($code)->create()
-                ]
-            );
-            $items = $this->customerGroupRepository->getList($searchCriteria->create())->getItems();
-            $item = array_shift($items);
-            $this->customerGroupsByCode[strtolower($item->getCode())] = $item->getId();
+            $groups = $this->customerGroupRepository->getList($this->searchCriteriaBuilder->create())->getItems();
+            foreach ($groups as $group) {
+                $this->customerGroupsByCode[mb_strtolower($group->getCode())] ??= $group->getId();
+            }
         }
 
-        return $this->customerGroupsByCode[$code];
+        return $this->customerGroupsByCode[$code]
+            ?? throw NoSuchEntityException::singleField('customerGroupCode', $code);
     }
 
     /**
