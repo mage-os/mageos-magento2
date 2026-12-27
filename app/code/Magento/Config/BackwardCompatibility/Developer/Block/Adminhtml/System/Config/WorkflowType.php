@@ -12,7 +12,7 @@ namespace Magento\Developer\Block\Adminhtml\System\Config;
 class WorkflowType extends \Magento\Config\Block\System\Config\Form\Field
 {
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function render(\Magento\Framework\Data\Form\Element\AbstractElement $element)
     {

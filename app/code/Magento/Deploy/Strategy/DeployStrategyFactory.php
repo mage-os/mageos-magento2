@@ -17,17 +17,17 @@ class DeployStrategyFactory
     /**
      * Standard deploy strategy
      */
-    const DEPLOY_STRATEGY_STANDARD = Strategy::STANDARD;
+    public const DEPLOY_STRATEGY_STANDARD = Strategy::STANDARD;
 
     /**
      * Quick deploy strategy
      */
-    const DEPLOY_STRATEGY_QUICK = Strategy::QUICK;
+    public const DEPLOY_STRATEGY_QUICK = Strategy::QUICK;
 
     /**
      * Standard deploy strategy
      */
-    const DEPLOY_STRATEGY_COMPACT = Strategy::COMPACT;
+    public const DEPLOY_STRATEGY_COMPACT = Strategy::COMPACT;
 
     /**
      * @var ObjectManagerInterface

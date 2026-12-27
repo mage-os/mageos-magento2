@@ -37,7 +37,8 @@
     </type>
     <type name="Magento\Newsletter\Model\Config">
         <arguments>
-            <argument name="subscriberResource" xsi:type="string">Magento\Newsletter\Model\ResourceModel\Subscriber</argument>
+            <argument name="subscriberResource"
+                xsi:type="string">Magento\Newsletter\Model\ResourceModel\Subscriber</argument>
         </arguments>
     </type>
 </config>

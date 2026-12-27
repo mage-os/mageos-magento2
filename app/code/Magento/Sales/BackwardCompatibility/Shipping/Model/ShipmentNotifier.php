@@ -11,8 +11,7 @@ use Magento\Sales\Model\Order\Email\Sender\ShipmentSender;
 use Magento\Sales\Model\ResourceModel\Order\Status\History\CollectionFactory;
 
 /**
- * Class ShipmentNotifier
- * @package Magento\Shipping\Model
+ * Send email notifications for order shipments.
  */
 class ShipmentNotifier extends \Magento\Sales\Model\AbstractNotifier
 {

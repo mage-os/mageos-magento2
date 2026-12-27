@@ -10,13 +10,15 @@ namespace Magento\Backend\Model\Search\Config\Structure;
 use Magento\Config\Model\Config\StructureElementInterface;
 
 /**
- * Element builder interface
+ * Build the URL parameters for a matching configuration element.
  *
  * @api
  */
 interface ElementBuilderInterface
 {
     /**
+     * Get the URL parameters for the configuration element.
+     *
      * @param StructureElementInterface $structureElement
      * @return array
      */
