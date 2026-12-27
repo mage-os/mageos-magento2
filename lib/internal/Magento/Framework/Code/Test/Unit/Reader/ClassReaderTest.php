@@ -58,6 +58,38 @@ class ClassReaderTest extends TestCase
         );
     }
 
+    public function testMissingOptionalProviderUsesNullDefault(): void
+    {
+        $type = \Magento\Framework\Code\Test\Unit\Generator\_files\OptionalDependencySample::class;
+        self::assertSame([['service', null, false, null, false]], $this->model->getConstructor($type));
+    }
+
+    public function testKnownOptionalProviderStillResolves(): void
+    {
+        $object = new class {
+            public function __construct(
+                #[\Magento\Framework\ObjectManager\Attribute\OptionalDependency] ?\stdClass $service = null
+            ) {
+            }
+        };
+        self::assertSame(
+            [['service', \stdClass::class, false, null, false]],
+            $this->model->getConstructor($object::class)
+        );
+    }
+
+    public function testOptionalMarkerDoesNotHideMissingRequiredArgument(): void
+    {
+        $object = new class (null) {
+            public function __construct(
+                #[\Magento\Framework\ObjectManager\Attribute\OptionalDependency] ?\MissingProvider\Service $service
+            ) {
+            }
+        };
+        $this->expectException(\ReflectionException::class);
+        $this->model->getConstructor($object::class);
+    }
+
     /**
      * Check that while processing nonexistent argument of constructor exception message contains original class name
      */

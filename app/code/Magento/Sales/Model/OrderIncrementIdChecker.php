@@ -10,7 +10,7 @@ namespace Magento\Sales\Model;
 /**
  * This class uses for checking if reserved order id was already used for some order.
  */
-class OrderIncrementIdChecker
+class OrderIncrementIdChecker implements \Magento\Quote\Model\Cart\OrderIdCheckerInterface
 {
     /**
      * @var ResourceModel\Order

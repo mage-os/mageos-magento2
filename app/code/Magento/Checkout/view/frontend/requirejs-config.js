@@ -6,6 +6,7 @@
 var config = {
     map: {
         '*': {
+            'Magento_Payment/js/transparent-callback': 'Magento_Checkout/js/transparent-callback',
             discountCode:           'Magento_Checkout/js/discount-codes',
             shoppingCart:           'Magento_Checkout/js/shopping-cart',
             regionUpdater:          'Magento_Checkout/js/region-updater',

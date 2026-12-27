@@ -96,4 +96,7 @@
                 type="Magento\Sales\Plugin\OrderGrid\CountryNameToCodeFilter"
                 sortOrder="10"/>
     </type>
+    <type name="Magento\Quote\Observer\SubmitObserver">
+        <plugin name="beforeSendOrderNotification" type="Magento\Quote\Plugin\SendOrderNotification" sortOrder="1" disabled="false" />
+    </type>
 </config>

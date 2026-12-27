@@ -16,7 +16,6 @@
         "magento/module-directory": "*",
         "magento/module-eav": "*",
         "magento/module-payment": "*",
-        "magento/module-sales": "*",
         "magento/module-sales-sequence": "*",
         "magento/module-store-config": "*",
         "magento/module-store": "*",
@@ -24,6 +23,7 @@
     },
     "suggest": {
         "magento/module-catalog-rule": "*",
+        "magento/module-sales": "*",
         "magento/module-webapi": "*"
     },
     "type": "magento2-module",
@@ -40,7 +40,10 @@
             "Magento\\Customer\\": "BackwardCompatibility/Customer/",
             "Magento\\Shipping\\": "BackwardCompatibility/Shipping/",
             "Magento\\Catalog\\": "BackwardCompatibility/Catalog/",
-            "Magento\\Checkout\\": "BackwardCompatibility/Checkout/"
+            "Magento\\Checkout\\": "BackwardCompatibility/Checkout/",
+            "Magento\\Payment\\": "BackwardCompatibility/Payment/",
+            "Magento\\Sales\\": "BackwardCompatibility/Sales/",
+            "Magento\\Backend\\": "BackwardCompatibility/Backend/"
         }
     }
 }

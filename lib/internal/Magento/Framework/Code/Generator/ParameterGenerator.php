@@ -7,8 +7,10 @@ declare(strict_types=1);
 
 namespace Magento\Framework\Code\Generator;
 
+use Magento\Framework\ObjectManager\Attribute\OptionalDependency;
+
 /**
- * Render sensitive parameter attributes alongside Laminas parameter declarations.
+ * Preserve supported parameter attributes alongside Laminas parameter declarations.
  */
 class ParameterGenerator extends \Laminas\Code\Generator\ParameterGenerator
 {
@@ -16,6 +18,23 @@ class ParameterGenerator extends \Laminas\Code\Generator\ParameterGenerator
      * @var bool
      */
     private bool $sensitiveParameter = false;
+
+    /**
+     * @var bool
+     */
+    private bool $optionalDependency = false;
+
+    /**
+     * Mark an optional dependency on a generated parameter.
+     *
+     * @param bool $optional
+     * @return $this
+     */
+    public function setOptionalDependency(bool $optional): self
+    {
+        $this->optionalDependency = $optional;
+        return $this;
+    }
 
     /**
      * Set whether the parameter must be redacted in stack traces.
@@ -34,6 +53,10 @@ class ParameterGenerator extends \Laminas\Code\Generator\ParameterGenerator
      */
     public function generate()
     {
-        return ($this->sensitiveParameter ? '#[\\SensitiveParameter] ' : '') . parent::generate();
+        $attributes = $this->sensitiveParameter ? '#[\\SensitiveParameter] ' : '';
+        if ($this->optionalDependency) {
+            $attributes .= '#[\\' . OptionalDependency::class . '] ';
+        }
+        return $attributes . parent::generate();
     }
 }

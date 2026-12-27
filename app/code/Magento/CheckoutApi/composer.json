@@ -1,12 +1,13 @@
 {
     "name": "magento/module-checkout-api",
-    "description": "Shared checkout configuration and layout contracts",
+    "description": "Shared cart, payment and checkout configuration contracts",
     "config": {
         "sort-packages": true
     },
     "require": {
         "php": "~8.3.0||~8.4.0||~8.5.0",
-        "magento/framework": "*"
+        "magento/framework": "*",
+        "magento/module-customer": "*"
     },
     "type": "magento2-module",
     "license": [
@@ -20,7 +21,8 @@
         "psr-4": {
             "Magento\\CheckoutApi\\": "",
             "Magento\\Checkout\\": "BackwardCompatibility/Checkout/",
-            "Magento\\Quote\\": "BackwardCompatibility/Quote/"
+            "Magento\\Quote\\": "BackwardCompatibility/Quote/",
+            "Magento\\Sales\\": "BackwardCompatibility/Sales/"
         }
     }
 }

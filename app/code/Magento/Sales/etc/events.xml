@@ -60,4 +60,10 @@
     <event name="sales_order_save_after">
         <observer name="store_status_change_observer" instance="Magento\Sales\Observer\StoreStatusChangeObserver" />
     </event>
+    <event name="sales_order_save_before">
+        <observer name="payment_sales_order_save_before" instance="Magento\Payment\Observer\SalesOrderBeforeSaveObserver" />
+    </event>
+    <event name="sales_order_status_unassign">
+        <observer name="sales_order_status_update" instance="Magento\Payment\Observer\UpdateOrderStatusForPaymentMethodsObserver" />
+    </event>
 </config>

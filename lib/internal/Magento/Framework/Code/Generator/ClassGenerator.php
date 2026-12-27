@@ -159,6 +159,9 @@ class ClassGenerator extends \Laminas\Code\Generator\ClassGenerator implements
         if (!empty($parameterOptions['sensitiveParameter'])) {
             $parameterObject->setSensitiveParameter(true);
         }
+        if (!empty($parameterOptions['optionalDependency'])) {
+            $parameterObject->setOptionalDependency(true);
+        }
         $parameterObject->setPosition($position);
         return $parameterObject;
     }

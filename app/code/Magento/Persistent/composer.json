@@ -17,7 +17,8 @@
         "magento/module-store": "*"
     },
     "suggest": {
-        "magento/module-login-as-customer-api": "*"
+        "magento/module-login-as-customer-api": "*",
+        "magento/module-sales": "*"
     },
     "type": "magento2-module",
     "license": [

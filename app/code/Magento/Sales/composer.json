@@ -11,7 +11,6 @@
         "magento/module-backend": "*",
         "magento/module-catalog": "*",
         "magento/module-catalog-inventory": "*",
-        "magento/module-checkout": "*",
         "magento/module-config": "*",
         "magento/module-customer": "*",
         "magento/module-directory": "*",
@@ -48,7 +47,11 @@
             "Magento\\Backend\\": "BackwardCompatibility/Backend/",
             "Magento\\Customer\\": "BackwardCompatibility/Customer/",
             "Magento\\Shipping\\": "BackwardCompatibility/Shipping/",
-            "Magento\\GiftMessage\\": "BackwardCompatibility/GiftMessage/"
+            "Magento\\GiftMessage\\": "BackwardCompatibility/GiftMessage/",
+            "Magento\\Payment\\": "BackwardCompatibility/Payment/",
+            "Magento\\Checkout\\": "BackwardCompatibility/Checkout/",
+            "Magento\\Quote\\": "BackwardCompatibility/Quote/",
+            "Magento\\Catalog\\": "BackwardCompatibility/Catalog/"
         }
     }
 }

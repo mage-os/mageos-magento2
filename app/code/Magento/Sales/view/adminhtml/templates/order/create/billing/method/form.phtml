@@ -71,6 +71,10 @@ use Magento\Sales\Block\Adminhtml\Order\Create\Billing\Method\Form as BillingMet
             'mage/apply/main',
             'Magento_Sales/order/create/form'
         ], function(mage) {
+            document.querySelectorAll('#order-billing_method_form fieldset[data-transparent-payment-method]')
+                .forEach(function (form) {
+                    order.addExcludedPaymentMethod(form.dataset.transparentPaymentMethod);
+                });
             mage.apply();
 
 script;

@@ -13,7 +13,8 @@
         "magento/module-quote": "*"
     },
     "suggest": {
-        "magento/module-config": "*"
+        "magento/module-config": "*",
+        "magento/module-sales": "*"
     },
     "type": "magento2-module",
     "license": [

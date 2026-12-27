@@ -123,4 +123,7 @@
     </type>
     <preference for="Magento\Customer\Block\Form\Login\RegistrationInfo"
                 type="Magento\Customer\Block\Form\Login\Info"/>
+    <type name="Magento\Checkout\Block\Cart\Sidebar">
+        <plugin name="customer_cart" type="Magento\Customer\Model\Cart\ConfigPlugin" />
+    </type>
 </config>

@@ -33,9 +33,7 @@ $content = '<img src=\"' . $block->escapeUrl($block->getViewFileUrl('Magento_Che
         "cgiUrl":"<?= $block->escapeUrl($block->getCgiUrl()) ?>",
         "dateDelim":"<?= $block->escapeHtml($block->getDateDelim()) ?>",
         "cardFieldsMap":<?= $block->escapeHtml($block->getCardFieldsMap()) ?>,
-        "nativeAction":"<?= $block->escapeUrl(
-            $block->getUrl('checkout/onepage/saveOrder', ['_secure' => $block->getRequest()->isSecure()])
-        ) ?>"
+        "nativeAction":"<?= $block->escapeUrl($block->getNativeActionUrl()) ?>"
     }, "validation":[]}'>
     <fieldset class="fieldset ccard <?= /* @noEscape */ $code ?>" id="payment_form_<?= /* @noEscape */ $code ?>">
         <legend class="legend">

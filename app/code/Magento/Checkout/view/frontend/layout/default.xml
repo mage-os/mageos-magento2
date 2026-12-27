@@ -59,5 +59,8 @@
                 <container name="minicart.addons" label="Mini-cart promotion block"/>
             </block>
         </referenceContainer>
+        <referenceContainer name="sidebar.additional">
+            <block class="Magento\Sales\Block\Reorder\Sidebar" name="sale.reorder.sidebar" as="reorder" template="Magento_Sales::reorder/sidebar.phtml"/>
+        </referenceContainer>
     </body>
 </page>

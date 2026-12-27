@@ -12,6 +12,9 @@ namespace Magento\SalesSequence\Model;
  */
 class EntityPool
 {
+    /** Sequence name shared by carts reserving an ID and orders consuming it. */
+    public const ORDER = 'order';
+
     /**
      * @var array
      */

@@ -115,6 +115,10 @@ class ArgumentsReader extends ParameterReflection
             return NamespaceResolver::NS_SEPARATOR . $parameterClass->getName();
         }
 
+        // A missing optional provider must not be resolved again from its type or docblock.
+        if ($this->canOmitDependency($parameter)) {
+            return null;
+        }
         $type = $this->detectType();
 
         /**

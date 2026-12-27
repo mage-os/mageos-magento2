@@ -34,25 +34,11 @@ script;
             ?>
         <?php elseif (isset($params['error_msg'])): ?>
             <?php
-            $encodedMsg = /* @noEscape */ json_encode($params['error_msg']);
+            $encodedMsg = /* @noEscape */ json_encode($params['error_msg'], JSON_HEX_TAG | JSON_THROW_ON_ERROR);
             $scriptString .= <<<script
-            var require = window.parent.require;
-            require(
-                [
-                    'jquery',
-                    'Magento_Ui/js/model/messageList',
-                    'mage/translate',
-                    'Magento_Checkout/js/model/full-screen-loader'
-                ],
-                function($, globalMessageList, \$t, fullScreenLoader) {
-                    var parent = window.parent;
-                    $(parent).trigger('clearTimeout');
-                    fullScreenLoader.stopLoader();
-                    globalMessageList.addErrorMessage({
-                        message: \$t({$encodedMsg})
-                    });
-                }
-            );
+            window.parent.require(['Magento_Payment/js/transparent-callback'], function (callback) {
+                callback.error({$encodedMsg});
+            });
 script;
             ?>
         <?php elseif (isset($params['multishipping'])): ?>
@@ -77,34 +63,9 @@ script;
             ?>
         <?php else: ?>
             <?php $scriptString .= <<<script
-            var require = window.parent.require;
-            require(
-                [
-                    'jquery',
-                    'Magento_Checkout/js/model/quote',
-                    'Magento_Checkout/js/action/place-order',
-                    'Magento_Checkout/js/action/redirect-on-success',
-                    'Magento_Checkout/js/model/full-screen-loader'
-                ],
-                function($, quote, placeOrderAction, redirectOnSuccessAction, fullScreenLoader) {
-                    var parent = window.parent;
-
-                    $(parent).trigger('clearTimeout');
-                    $.when(
-                        placeOrderAction({'method': quote.paymentMethod().method})
-                    ).done(
-                        function () {
-                            redirectOnSuccessAction.execute();
-                        }
-                    ).fail(
-                        function () {
-                            var parent = window.parent;
-                            $(parent).trigger('clearTimeout');
-                            fullScreenLoader.stopLoader();
-                        }
-                    );
-                }
-            );
+            window.parent.require(['Magento_Payment/js/transparent-callback'], function (callback) {
+                callback.complete();
+            });
 script;
             ?>
         <?php endif; ?>
