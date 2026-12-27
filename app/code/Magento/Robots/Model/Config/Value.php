@@ -31,11 +31,10 @@ class Value extends ConfigValue implements IdentityInterface
     /**
      * Cache tag for robots.txt cached data
      */
-    const CACHE_TAG = 'robots';
+    public const CACHE_TAG = 'robots';
 
     /**
-     * @inheritdoc
-     *
+     * @var string[]
      * @since 100.1.0
      */
     protected $_cacheTag = [self::CACHE_TAG];

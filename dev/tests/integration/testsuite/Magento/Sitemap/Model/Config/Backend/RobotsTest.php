@@ -10,6 +10,7 @@ namespace Magento\Sitemap\Model\Config\Backend;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\PageCache\Model\Cache\Type as PageCache;
 use Magento\Robots\Block\Data as RobotsBlock;
+use Magento\Sitemap\Block\Robots as SitemapBlock;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
@@ -34,6 +35,7 @@ use PHPUnit\Framework\TestCase;
     DataFixtureBeforeTransaction(WebsiteFixture::class, as: 'website2'),
     DataFixtureBeforeTransaction(GroupFixture::class, ['website_id' => '$website2.id$'], 'group2'),
     DataFixtureBeforeTransaction(StoreFixture::class, ['store_group_id' => '$group2.id$'], 'store2'),
+    DataFixtureBeforeTransaction(StoreFixture::class, ['store_group_id' => '$group2.id$'], 'sibling'),
 ]
 class RobotsTest extends TestCase
 {
@@ -91,6 +93,35 @@ class RobotsTest extends TestCase
     }
 
     /**
+     * A store can add its sitemap to every robots.txt on the same website.
+     */
+    public function testStoreOverrideAndFallbackPurgeSiblingStores(): void
+    {
+        $value = $this->createValue(ScopeInterface::SCOPE_STORES, $this->getStoreId('sibling'));
+        $value->save();
+
+        $this->assertFalse($this->isRobotsTxtCached('store2'));
+        $this->assertTrue($this->isRobotsTxtCached('default'));
+        $this->cacheRobotsTxt('store2');
+        $this->storeManager->setCurrentStore(Store::DEFAULT_STORE_ID);
+        $value->delete();
+
+        $this->assertFalse($this->isRobotsTxtCached('store2'));
+        $this->assertTrue($this->isRobotsTxtCached('default'));
+    }
+
+    /**
+     * The default website's sitemap must not tag the robots.txt of a different website.
+     */
+    public function testDefaultStoreChangeKeepsOtherWebsiteCached(): void
+    {
+        $this->createValue(ScopeInterface::SCOPE_STORES, $this->getStoreId('default'))->save();
+
+        $this->assertFalse($this->isRobotsTxtCached('default'));
+        $this->assertTrue($this->isRobotsTxtCached('store2'));
+    }
+
+    /**
      * Going back to the default value changes robots.txt too
      */
     public function testDeletePurgesTheStoresOfTheScope(): void
@@ -139,7 +170,10 @@ class RobotsTest extends TestCase
     private function cacheRobotsTxt(string $store): void
     {
         $this->storeManager->setCurrentStore($this->getStoreId($store));
-        $tags = Bootstrap::getObjectManager()->create(RobotsBlock::class)->getIdentities();
+        $tags = array_merge(
+            Bootstrap::getObjectManager()->create(RobotsBlock::class)->getIdentities(),
+            Bootstrap::getObjectManager()->create(SitemapBlock::class)->getIdentities()
+        );
 
         $this->pageCache->save('robots.txt', 'robots_txt_' . $store, $tags);
         $this->assertTrue($this->isRobotsTxtCached($store));

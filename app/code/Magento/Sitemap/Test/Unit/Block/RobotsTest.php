@@ -20,7 +20,6 @@ use Magento\Sitemap\Model\ResourceModel\Sitemap\Collection;
 use Magento\Sitemap\Model\ResourceModel\Sitemap\CollectionFactory;
 use Magento\Sitemap\Model\Sitemap;
 use Magento\Sitemap\Model\SitemapConfigReader;
-use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Store\Model\Website;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -197,19 +196,11 @@ class RobotsTest extends TestCase
      */
     public function testGetIdentities(): void
     {
-        $storeId = 1;
+        $website = $this->createMock(Website::class);
+        $website->expects($this->once())->method('getStoreIds')->willReturn([2 => 2, 7 => 7]);
+        $this->storeManager->expects($this->once())->method('getWebsite')->willReturn($website);
 
-        $storeMock = $this->createMock(StoreInterface::class);
-
-        $this->storeManager->expects($this->once())
-            ->method('getDefaultStoreView')
-            ->willReturn($storeMock);
-
-        $storeMock->expects($this->once())
-            ->method('getId')
-            ->willReturn($storeId);
-
-        $expected = [Value::CACHE_TAG . '_' . $storeId];
+        $expected = [Value::CACHE_TAG . '_2', Value::CACHE_TAG . '_7'];
         $this->assertEquals($expected, $this->model->getIdentities());
     }
 
