@@ -26,7 +26,13 @@ class Identity implements IdentityInterface
      */
     public function getIdentities(array $resolvedData): array
     {
-        return empty($resolvedData[PageInterface::PAGE_ID]) ?
-            [] : [$this->cacheTag, sprintf('%s_%s', $this->cacheTag, $resolvedData[PageInterface::PAGE_ID])];
+        if (empty($resolvedData[PageInterface::PAGE_ID])) {
+            return [];
+        }
+        return [
+            $this->cacheTag,
+            sprintf('%s_%s', $this->cacheTag, $resolvedData[PageInterface::PAGE_ID]),
+            ...($resolvedData['_variable_tags'] ?? [])
+        ];
     }
 }

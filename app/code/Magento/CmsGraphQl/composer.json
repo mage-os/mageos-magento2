@@ -6,6 +6,7 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
         "magento/module-cms": "*",
+        "magento/module-variable": "*",
         "magento/module-widget": "*",
         "magento/module-store": "*",
         "magento/module-graph-ql-resolver-cache": "*"

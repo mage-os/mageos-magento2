@@ -26,7 +26,12 @@ class ResolverCacheIdentity implements IdentityInterface
      */
     public function getIdentities($resolvedData, ?array $parentResolvedData = null): array
     {
-        return empty($resolvedData[PageInterface::PAGE_ID]) ?
-            [] : [sprintf('%s_%s', $this->cacheTag, $resolvedData[PageInterface::PAGE_ID])];
+        if (empty($resolvedData[PageInterface::PAGE_ID])) {
+            return [];
+        }
+        return [
+            sprintf('%s_%s', $this->cacheTag, $resolvedData[PageInterface::PAGE_ID]),
+            ...($resolvedData['_variable_tags'] ?? [])
+        ];
     }
 }

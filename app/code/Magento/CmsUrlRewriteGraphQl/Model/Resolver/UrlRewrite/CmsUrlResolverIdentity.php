@@ -28,8 +28,11 @@ class CmsUrlResolverIdentity implements IdentityInterface
         $ids = [];
         $id = $resolvedData['id'] ?? $resolvedData['page_id'] ?? null;
         if (isset($id)) {
-            $selectedCacheTag = $this->cacheTag;
-            $ids =  [$selectedCacheTag, sprintf('%s_%s', $selectedCacheTag, $id)];
+            $ids = [
+                $this->cacheTag,
+                sprintf('%s_%s', $this->cacheTag, $id),
+                ...($resolvedData['_variable_tags'] ?? [])
+            ];
         }
         return $ids;
     }

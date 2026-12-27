@@ -15,6 +15,9 @@
                 <item name="Magento\Cms\Api\Data\BlockInterface" xsi:type="string">
                     Magento\Cms\Api\Data\BlockInterface
                 </item>
+                <item name="Magento\Variable\Model\Variable\CacheIdentity" xsi:type="string">
+                    Magento\Variable\Model\Variable\CacheIdentity
+                </item>
             </argument>
         </arguments>
     </type>

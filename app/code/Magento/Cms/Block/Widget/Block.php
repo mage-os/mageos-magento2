@@ -8,18 +8,21 @@ declare(strict_types=1);
 
 namespace Magento\Cms\Block\Widget;
 
+use Magento\Cms\Block\VariableCacheTrait;
+use Magento\Cms\Model\Block as CmsBlock;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\Cms\Model\Block as CmsBlock;
+use Magento\Variable\Model\Variable\CacheTagCollector;
 use Magento\Widget\Block\BlockInterface;
 
 /**
  * Cms Static Block Widget
- *
- * @author Magento Core Team <core@magentocommerce.com>
  */
 class Block extends \Magento\Framework\View\Element\Template implements BlockInterface, IdentityInterface
 {
+    use VariableCacheTrait;
+
     /**
      * @var \Magento\Cms\Model\Template\FilterProvider
      */
@@ -33,8 +36,6 @@ class Block extends \Magento\Framework\View\Element\Template implements BlockInt
     protected static $_widgetUsageMap = [];
 
     /**
-     * Block factory
-     *
      * @var \Magento\Cms\Model\BlockFactory
      */
     protected $_blockFactory;
@@ -49,13 +50,16 @@ class Block extends \Magento\Framework\View\Element\Template implements BlockInt
      * @param \Magento\Cms\Model\Template\FilterProvider $filterProvider
      * @param \Magento\Cms\Model\BlockFactory $blockFactory
      * @param array $data
+     * @param CacheTagCollector|null $cacheTagCollector
      */
     public function __construct(
         \Magento\Framework\View\Element\Template\Context $context,
         \Magento\Cms\Model\Template\FilterProvider $filterProvider,
         \Magento\Cms\Model\BlockFactory $blockFactory,
-        array $data = []
+        array $data = [],
+        ?CacheTagCollector $cacheTagCollector = null
     ) {
+        $this->cacheTagCollector = $cacheTagCollector ?? ObjectManager::getInstance()->get(CacheTagCollector::class);
         parent::__construct($context, $data);
         $this->_filterProvider = $filterProvider;
         $this->_blockFactory = $blockFactory;
@@ -84,9 +88,13 @@ class Block extends \Magento\Framework\View\Element\Template implements BlockInt
         if ($block && $block->isActive()) {
             try {
                 $storeId = $this->getData('store_id') ?? $this->_storeManager->getStore()->getId();
-                $this->setText(
-                    $this->_filterProvider->getBlockFilter()->setStoreId($storeId)->filter($block->getContent())
+                [$html, $this->variableTags] = $this->cacheTagCollector->collect(
+                    fn () => $this->_filterProvider->getBlockFilter()
+                        ->setStoreId($storeId)
+                        ->filter($block->getContent())
                 );
+                $this->setText($html);
+            // phpcs:ignore Magento2.CodeAnalysis.EmptyBlock.DetectedCatch
             } catch (NoSuchEntityException $e) {
             }
         }
@@ -104,7 +112,7 @@ class Block extends \Magento\Framework\View\Element\Template implements BlockInt
         $block = $this->getBlock();
 
         if ($block) {
-            return $block->getIdentities();
+            return array_merge($block->getIdentities(), $this->variableTags ?? []);
         }
 
         return [];
@@ -133,6 +141,7 @@ class Block extends \Magento\Framework\View\Element\Template implements BlockInt
 
                 return $block;
             } catch (NoSuchEntityException $e) {
+                return null;
             }
         }
 
