@@ -6,12 +6,12 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
         "magento/module-catalog": "*",
+        "magento/module-catalog-graph-ql": "*",
         "magento/module-cms-graph-ql": "*"
     },
     "suggest": {
         "magento/module-graph-ql": "*",
-        "magento/module-cms": "*",
-        "magento/module-catalog-graph-ql": "*"
+        "magento/module-cms": "*"
     },
     "license": [
         "OSL-3.0",

@@ -158,4 +158,11 @@
             </argument>
         </arguments>
     </type>
+    <type name="Magento\GraphQl\Plugin\OptionalEnumValues">
+        <arguments>
+            <argument name="fallbacks" xsi:type="array">
+                <item name="PriceAdjustmentCodesEnum" xsi:type="string">No price adjustment codes are available.</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

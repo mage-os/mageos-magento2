@@ -529,12 +529,6 @@ type StoreConfig {
     root_category_uid: ID @doc(description: "The unique ID for a `CategoryInterface` object.") @resolver(class: "Magento\\CatalogGraphQl\\Model\\Resolver\\RootCategoryUid")
 }
 
-type SimpleWishlistItem implements WishlistItemInterface @doc(description: "Contains a simple product wish list item.") {
-}
-
-type VirtualWishlistItem implements WishlistItemInterface @doc(description: "Contains a virtual product wish list item.") {
-}
-
 enum AttributeEntityTypeEnum {
     CATALOG_PRODUCT
     CATALOG_CATEGORY

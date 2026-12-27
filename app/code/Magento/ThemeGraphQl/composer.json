@@ -4,7 +4,8 @@
     "type": "magento2-module",
     "require": {
         "php": "~8.3.0||~8.4.0||~8.5.0",
-        "magento/framework": "*"
+        "magento/framework": "*",
+        "magento/module-graph-ql": "*"
     },
     "suggest": {
         "magento/module-store-graph-ql": "*"

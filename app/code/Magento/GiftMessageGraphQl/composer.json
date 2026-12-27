@@ -11,7 +11,8 @@
         "magento/module-store": "*",
         "magento/module-store-config": "*",
         "magento/module-downloadable": "*",
-        "magento/module-sales": "*"
+        "magento/module-sales": "*",
+        "magento/module-sales-graph-ql": "*"
     },
     "suggest": {
         "magento/module-graph-ql": "*"

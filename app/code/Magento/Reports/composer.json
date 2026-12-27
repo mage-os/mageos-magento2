@@ -27,6 +27,7 @@
         "magento/module-theme": "*",
         "magento/module-wishlist": "*",
         "magento/module-checkout-api": "*",
+        "magento/module-search": "*",
         "magento/module-tax-class": "*"
     },
     "type": "magento2-module",
@@ -44,7 +45,8 @@
             "Magento\\Sales\\": "BackwardCompatibility/Sales/",
             "Magento\\SalesRule\\": "BackwardCompatibility/SalesRule/",
             "Magento\\Tax\\": "BackwardCompatibility/Tax/",
-            "Magento\\Shipping\\": "BackwardCompatibility/Shipping/"
+            "Magento\\Shipping\\": "BackwardCompatibility/Shipping/",
+            "Magento\\Search\\": "BackwardCompatibility/Search/"
         }
     }
 }

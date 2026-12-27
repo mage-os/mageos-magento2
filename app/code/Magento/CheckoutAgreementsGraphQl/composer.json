@@ -6,9 +6,7 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
         "magento/module-store-config": "*",
-        "magento/module-checkout-agreements": "*"
-    },
-    "suggest": {
+        "magento/module-checkout-agreements": "*",
         "magento/module-graph-ql": "*"
     },
     "license": [

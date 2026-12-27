@@ -83,7 +83,7 @@ type DownloadableItemsLinks @doc(description: "Defines characteristics of the li
     uid: ID! @doc(description: "The unique ID for a `DownloadableItemsLinks` object.") @resolver(class: "Magento\\DownloadableGraphQl\\Resolver\\Product\\DownloadableLinksValueUid")
 }
 
-type DownloadableWishlistItem implements WishlistItemInterface @doc(description: "A downloadable product wish list item.") {
+type DownloadableWishlistItem {
     links_v2: [DownloadableProductLinks] @doc(description: "An array containing information about the selected links.") @resolver(class: "\\Magento\\DownloadableGraphQl\\Model\\Wishlist\\ItemLinks")
     samples: [DownloadableProductSamples] @doc(description: "An array containing information about the selected samples.") @resolver(class: "Magento\\DownloadableGraphQl\\Resolver\\Product\\Samples")
 }

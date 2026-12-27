@@ -76,7 +76,7 @@ type SelectedConfigurableOption @doc(description: "Contains details about a sele
     value_label: String! @doc(description: "The display name of the selected configurable option.")
 }
 
-type ConfigurableWishlistItem implements WishlistItemInterface @doc(description: "A configurable product wish list item."){
+type ConfigurableWishlistItem {
     child_sku: String! @deprecated(reason: "Use `ConfigurableWishlistItem.configured_variant.sku` instead.") @doc(description: "The SKU of the simple product corresponding to a set of selected configurable options.") @resolver(class: "\\Magento\\ConfigurableProductGraphQl\\Model\\Wishlist\\ChildSku")
     configurable_options: [SelectedConfigurableOption!] @resolver(class: "\\Magento\\ConfigurableProductGraphQl\\Model\\Wishlist\\ConfigurableOptions") @doc(description: "An array of selected configurable options.")
     configured_variant: ProductInterface @doc(description: "Product details of the selected variant. The value is null if some options are not configured.") @resolver(class: "\\Magento\\ConfigurableProductGraphQl\\Model\\Wishlist\\ConfiguredVariant")

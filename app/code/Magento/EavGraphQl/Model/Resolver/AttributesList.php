@@ -65,12 +65,15 @@ class AttributesList implements ResolverInterface
             throw new GraphQlInputException(__('Required parameter "%1" of type string.', 'entityType'));
         }
 
-        $storeId = (int) $context->getExtensionAttributes()->getStore()->getId();
         $entityType = $this->enumLookup->getEnumValueFromField(
             'AttributeEntityTypeEnum',
             strtolower($args['entityType'])
         );
 
+        if ($entityType === '') {
+            throw new GraphQlInputException(__('The requested entity type is unavailable.'));
+        }
+        $storeId = (int) $context->getExtensionAttributes()->getStore()->getId();
         $filterArgs = $args['filters'] ?? [];
 
         $attributesList = $this->getFilteredAttributes->execute($filterArgs, strtolower($entityType));

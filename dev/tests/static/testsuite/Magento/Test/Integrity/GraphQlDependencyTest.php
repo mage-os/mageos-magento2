@@ -44,6 +44,32 @@ class GraphQlDependencyTest extends TestCase
         $this->dependencyProvider = $objectManager->create(GraphQlSchemaDependencyProvider::class);
     }
 
+    public function testReadsUnmergedTypesAndResolvers(): void
+    {
+        $schemas = [
+            'Magento\Core' => 'type Query {} type Item { id: ID } input Filter { name: String }',
+            'Magento\Shared' => 'interface Product @typeResolver(class: "Magento\\\\Shared\\\\Model\\\\Type") '
+                . '{ sku: String } interface Visible { name: String }',
+            'Magento\Extra' => 'interface Product { quantity: Int } type Bundle implements Product, Visible {} '
+                . 'type Query { find(filter: [Filter!]): [Item!] '
+                . '@resolver(class: "Magento\\\\Other\\\\Model\\\\Item") }',
+        ];
+        $dependencies = $this->dependencyProvider->getSchemaDependencies($schemas);
+        self::assertEqualsCanonicalizing(
+            ['Magento\Core', 'Magento\Shared', 'Magento\Other'],
+            $dependencies['Magento\Extra']
+        );
+        self::assertSame([], $dependencies['Magento\Shared']);
+    }
+
+    public function testMissingTypeDoesNotPassAsBuiltIn(): void
+    {
+        $dependencies = $this->dependencyProvider->getSchemaDependencies([
+            'Magento\Example' => 'type Query { find(id: ID!): [Missing!] }',
+        ]);
+        self::assertSame(['Unknown GraphQL type Missing'], $dependencies['Magento\Example']);
+    }
+
     /**
      * @throws LocalizedException
      */
@@ -114,7 +140,7 @@ class GraphQlDependencyTest extends TestCase
      */
     private function getErrorMessage(string $id): string
     {
-        return sprintf('%s has undeclared dependency on one of the following modules:', $id);
+        return sprintf('%s requires the following module providers:', $id);
     }
 
     /**

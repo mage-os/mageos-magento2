@@ -82,6 +82,11 @@
         </xs:sequence>
         <xs:attribute name="name" type="tableNameType" use="required" />
         <xs:attribute name="entity_column" type="entityColumnType" use="required" />
+        <xs:attribute name="if_module_enabled" type="xs:string">
+            <xs:annotation>
+                <xs:documentation>Subscribe only when the module that owns this table is enabled.</xs:documentation>
+            </xs:annotation>
+        </xs:attribute>
         <xs:attribute name="subscription_model" type="subscriptionModelType" />
         <xs:attribute name="processor" type="classType" default="Magento\Framework\Mview\View\AdditionalColumnsProcessor\DefaultProcessor" />
     </xs:complexType>

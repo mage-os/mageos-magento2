@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Search\Test\Unit\Controller\Adminhtml\Term;
+namespace Magento\Reports\Test\Unit\BackwardCompatibility\Search\Controller\Adminhtml\Term;
 
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\Response\Http\FileFactory;
@@ -16,7 +16,6 @@ use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Framework\View\Result\Layout;
 use Magento\Search\Controller\Adminhtml\Term\ExportSearchCsv;
-use Magento\TaxImportExport\Controller\Adminhtml\Rate\ExportPost;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -24,7 +23,7 @@ class ExportSearchCsvTest extends TestCase
 {
     use MockCreationTrait;
     /**
-     * @var ExportPost
+     * @var ExportSearchCsv
      */
     private $controller;
 

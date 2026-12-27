@@ -11,7 +11,7 @@ use Magento\Framework\App\Response\Http\FileFactory;
 use Magento\Framework\Controller\ResultFactory;
 use Magento\Framework\App\Filesystem\DirectoryList;
 
-class ExportSearchCsv extends TermController
+class ExportSearchExcel extends TermController
 {
     /**
      * @var \Magento\Framework\App\Response\Http\FileFactory
@@ -31,7 +31,15 @@ class ExportSearchCsv extends TermController
     }
 
     /**
-     * Export search report grid to CSV format
+     * @inheritdoc
+     */
+    protected function _isAllowed(): bool
+    {
+        return $this->_authorization->isAllowed(Report::ADMIN_RESOURCE);
+    }
+
+    /**
+     * Export search report to Excel XML format
      *
      * @return \Magento\Framework\App\ResponseInterface
      * @throws \Exception
@@ -41,6 +49,6 @@ class ExportSearchCsv extends TermController
         /** @var \Magento\Framework\View\Result\Layout $resultLayout */
         $resultLayout = $this->resultFactory->create(ResultFactory::TYPE_LAYOUT);
         $content = $resultLayout->getLayout()->getChildBlock('adminhtml.report.search.grid', 'grid.export');
-        return $this->fileFactory->create('search.csv', $content->getCsvFile(), DirectoryList::VAR_DIR);
+        return $this->fileFactory->create('search.xml', $content->getExcelFile(), DirectoryList::VAR_DIR);
     }
 }

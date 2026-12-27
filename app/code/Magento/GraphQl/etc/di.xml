@@ -123,4 +123,7 @@
     </type>
     <preference for="Magento\GraphQl\Model\Backpressure\RequestTypeExtractorInterface"
                 type="Magento\GraphQl\Model\Backpressure\CompositeRequestTypeExtractor"/>
+    <type name="Magento\Framework\GraphQlSchemaStitching\GraphQlReader">
+        <plugin name="optionalEnumValues" type="Magento\GraphQl\Plugin\OptionalEnumValues"/>
+    </type>
 </config>

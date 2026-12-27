@@ -28,17 +28,10 @@ abstract class Term extends Action
     }
 
     /**
-     * Determine if action is allowed for reports
-     *
-     * @return bool
+     * @inheritdoc
      */
     protected function _isAllowed(): bool
     {
-        return match ($this->getRequest()->getActionName()) {
-            'exportSearchCsv', 'exportSearchExcel' =>
-                $this->_authorization->isAllowed('Magento_Reports::report_search'),
-            default =>
-                $this->_authorization->isAllowed('Magento_Search::search'),
-        };
+        return $this->_authorization->isAllowed('Magento_Search::search');
     }
 }

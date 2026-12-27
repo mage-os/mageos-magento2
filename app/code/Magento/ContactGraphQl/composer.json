@@ -8,9 +8,7 @@
     "require": {
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
-        "magento/module-contact": "*"
-    },
-    "suggest": {
+        "magento/module-contact": "*",
         "magento/module-graph-ql": "*"
     },
     "license": [

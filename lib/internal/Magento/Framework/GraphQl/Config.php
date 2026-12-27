@@ -72,6 +72,16 @@ class Config implements ConfigInterface
     }
 
     /**
+     * Check the complete schema before it is filtered to the fields requested by the client.
+     *
+     * @return bool
+     */
+    public function hasMutations(): bool
+    {
+        return (bool)$this->configData->get('Mutation/fields');
+    }
+
+    /**
      * @inheritdoc
      */
     public function getDeclaredTypes() : array

@@ -80,6 +80,29 @@ class DiRuleTest extends \PHPUnit\Framework\TestCase
                     ]
                 ]
             ],
+            'DI resolves class constants even in nested array items' => [
+                'Magento\SomeModule',
+                '<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+                . '<type name="Magento\SomeModule\Model\Example"><arguments>'
+                . '<argument name="types" xsi:type="array">'
+                . '<item name="one" xsi:type="const">\Magento\ExternalModule\Model\Item::TYPE</item>'
+                . '<item name="two" xsi:type="const">PHP_VERSION_ID</item>'
+                . '<item name="three" xsi:type="const">Magento\SomeModule\Model\Thing::TYPE</item>'
+                . '</argument><argument name="option" xsi:type="init_parameter">'
+                . 'Magento\Provider\Model\Settings::OPTION</argument></arguments></type></config>',
+                [
+                    [
+                        'modules' => ['Magento\ExternalModule'],
+                        'type' => RuleInterface::TYPE_HARD,
+                        'source' => 'Magento\ExternalModule\Model\Item',
+                    ],
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_HARD,
+                        'source' => 'Magento\Provider\Model\Settings',
+                    ],
+                ],
+            ],
             'Di virtual dependencies' => [
                 'Magento\SomeModule',
                 self::getFileContent('di_virtual_dependency.xml'),

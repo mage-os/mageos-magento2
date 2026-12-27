@@ -12,6 +12,7 @@ use Magento\Framework\Config\Reader\Filesystem as Reader;
 use Magento\Framework\Config\ValidationState\Configurable;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Test\Integrity\Dependency\Converter;
+use Magento\Test\Integrity\Dependency\CoreModuleGraph;
 use Magento\Test\Integrity\Dependency\DeclarativeSchemaDependencyProvider;
 use Magento\Test\Integrity\Dependency\GraphQlSchemaDependencyProvider;
 use Magento\Test\Integrity\Dependency\SchemaLocator;
@@ -392,6 +393,34 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
         self::assertSame('Magento\Ui', $owners['ui_bookmark']);
         self::assertSame('Magento\Security', $owners['admin_user_session']);
         self::assertSame('Magento\Security', $owners['admin_user_expiration']);
+    }
+
+    /**
+     * A materialized view can only install its triggers on tables supplied by installed modules.
+     */
+    public function testMaterializedViewTables(): void
+    {
+        $graph = new CoreModuleGraph();
+        $owners = self::getTableToPrimaryModuleMap();
+        $errors = [];
+        foreach ($graph->getDirectories() as $module => $directory) {
+            $file = $directory . '/etc/mview.xml';
+            if (!is_file($file)) {
+                continue;
+            }
+            $installed = $graph->getInstalledWith($module);
+            foreach (simplexml_load_file($file)->xpath('view/subscriptions/table') as $table) {
+                $name = (string)$table['name'];
+                $owner = $owners[$name] ?? null;
+                $condition = str_replace('_', '\\', (string)$table['if_module_enabled']);
+                if ($owner === null || ($condition && $condition !== $owner)) {
+                    $errors[] = "$module has an unknown or mismatched subscription owner for $name";
+                } elseif (!$condition && !in_array($owner, $installed, true)) {
+                    $errors[] = "$module subscribes to $name without requiring or checking $owner";
+                }
+            }
+        }
+        self::assertSame([], $errors, implode("\n", $errors));
     }
 
     /**
