@@ -59,6 +59,8 @@ class Query extends AbstractModel implements QueryInterface
 
     const CACHE_TAG = 'SEARCH_QUERY';
 
+    public const XML_PATH_RESULT_ROUTE = 'catalog/search/result_route';
+
     const XML_PATH_MIN_QUERY_LENGTH = 'catalog/search/min_query_length';
 
     const XML_PATH_MAX_QUERY_LENGTH = 'catalog/search/max_query_length';

@@ -85,6 +85,27 @@ class DataTest extends TestCase
         );
     }
 
+    public function testGetResultUrl(): void
+    {
+        $this->scopeConfigMock->expects(self::once())
+            ->method('getValue')
+            ->with(Query::XML_PATH_RESULT_ROUTE, ScopeInterface::SCOPE_STORE)
+            ->willReturn('custom/results');
+        $this->requestMock->method('isSecure')->willReturn(true);
+        $this->urlBuilderMock->expects(self::once())
+            ->method('getUrl')
+            ->with('custom/results', ['_query' => ['q' => 'foo & bar'], '_secure' => true])
+            ->willReturn('result');
+        self::assertSame('result', $this->model->getResultUrl('foo & bar'));
+    }
+
+    public function testNoResultUrlWithoutResultRoute(): void
+    {
+        $this->scopeConfigMock->method('getValue')->willReturn(null);
+        $this->urlBuilderMock->expects(self::never())->method('getUrl');
+        self::assertSame('', $this->model->getResultUrl());
+    }
+
     public function testGetMinQueryLength()
     {
         $return = 'some_value';

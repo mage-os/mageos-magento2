@@ -10,6 +10,7 @@ use Magento\Framework\App\Helper\AbstractHelper;
 use Magento\Framework\App\Helper\Context;
 use Magento\Framework\Escaper;
 use Magento\Framework\Stdlib\StringUtils;
+use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Search\Model\Query as SearchQuery;
 use Magento\Search\Model\QueryFactory;
@@ -109,8 +110,13 @@ class Data extends AbstractHelper
      */
     public function getResultUrl($query = null)
     {
+        $route = $this->scopeConfig->getValue(SearchQuery::XML_PATH_RESULT_ROUTE, ScopeInterface::SCOPE_STORE);
+        if (!$route) {
+            return '';
+        }
+
         return $this->_getUrl(
-            'catalogsearch/result',
+            $route,
             ['_query' => [QueryFactory::QUERY_VAR_NAME => $query], '_secure' => $this->_request->isSecure()]
         );
     }

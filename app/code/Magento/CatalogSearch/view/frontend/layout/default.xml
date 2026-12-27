@@ -11,6 +11,12 @@
             <block class="Magento\Framework\View\Element\Template" name="advanced-search-link" template="Magento_CatalogSearch::advanced/link.phtml" />
         </referenceBlock>
         <referenceBlock name="footer_links">
+            <block class="Magento\Framework\View\Element\Html\Link\Current" ifconfig="catalog/seo/search_terms" name="search-term-popular-link">
+                <arguments>
+                    <argument name="label" xsi:type="string" translate="true">Search Terms</argument>
+                    <argument name="path" xsi:type="string">search/term/popular</argument>
+                </arguments>
+            </block>
             <block class="Magento\Framework\View\Element\Html\Link\Current" name="catalog-search-advanced-link">
                 <arguments>
                     <argument name="label" xsi:type="string" translate="true">Advanced Search</argument>

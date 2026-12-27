@@ -14,6 +14,7 @@ use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\Framework\View\Result\Page as ResultPage;
 use Magento\Framework\View\Result\PageFactory as ResultPageFactory;
 use Magento\Search\Controller\Term\Popular;
+use Magento\Search\Model\Query;
 use Magento\Store\Model\ScopeInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -72,6 +73,10 @@ class PopularTest extends TestCase
             ->method('isSetFlag')
             ->with(static::XML_PATH_SEO_SEARCH_TERMS, ScopeInterface::SCOPE_STORE)
             ->willReturn(true);
+        $this->scopeConfigMock->expects($this->once())
+            ->method('getValue')
+            ->with(Query::XML_PATH_RESULT_ROUTE, ScopeInterface::SCOPE_STORE)
+            ->willReturn('catalogsearch/result');
         $resultPageMock = $this->getMockBuilder(ResultPage::class)
             ->disableOriginalConstructor()
             ->getMock();
@@ -80,6 +85,17 @@ class PopularTest extends TestCase
             ->willReturn($resultPageMock);
 
         $this->assertSame($resultPageMock, $this->action->execute());
+    }
+
+    public function testNoResultRouteWithSearchTermsEnabled(): void
+    {
+        $this->scopeConfigMock->method('isSetFlag')->willReturn(true);
+        $this->scopeConfigMock->method('getValue')->willReturn(null);
+        $this->resultPageFactoryMock->expects($this->never())->method('create');
+        $forward = $this->createMock(ResultForward::class);
+        $this->resultForwardFactoryMock->method('create')->willReturn($forward);
+        $forward->expects($this->once())->method('forward')->with('noroute');
+        self::assertSame($forward, $this->action->execute());
     }
 
     public function testResultWithDisabledPage()

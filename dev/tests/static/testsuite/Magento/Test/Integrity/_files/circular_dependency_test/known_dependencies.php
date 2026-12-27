@@ -80,9 +80,6 @@ return [
         'magento/module-quote',
         'magento/module-rule',
     ],
-    'magento/module-catalog-search' => [
-        'magento/module-search',
-    ],
     'magento/module-catalog-url-rewrite' => [
         'magento/module-catalog',
         'magento/module-catalog-import-export',
@@ -281,9 +278,6 @@ return [
         'magento/module-sales',
         'magento/module-shipping',
         'magento/module-tax',
-    ],
-    'magento/module-search' => [
-        'magento/module-catalog-search',
     ],
     'magento/module-security' => [
         'magento/module-backend',
