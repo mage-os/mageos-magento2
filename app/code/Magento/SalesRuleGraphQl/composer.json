@@ -7,6 +7,7 @@
     "require": {
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
+        "magento/module-quote-graph-ql": "*",
         "magento/module-sales-rule": "*"
     },
     "type": "magento2-module",
