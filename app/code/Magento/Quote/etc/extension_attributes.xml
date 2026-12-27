@@ -13,4 +13,7 @@
     <extension_attributes for="Magento\Quote\Api\Data\TotalsInterface">
         <attribute code="coupon_label" type="string" />
     </extension_attributes>
+    <extension_attributes for="Magento\Quote\Api\Data\ProductOptionInterface">
+        <attribute code="custom_options" type="Magento\Catalog\Api\Data\CustomOptionInterface[]" />
+    </extension_attributes>
 </config>

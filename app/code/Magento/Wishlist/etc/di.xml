@@ -13,11 +13,6 @@
             <argument name="resource" xsi:type="object">Magento\Wishlist\Model\ResourceModel\Item</argument>
         </arguments>
     </type>
-    <type name="Magento\Wishlist\Helper\Data">
-        <arguments>
-            <argument name="customerSession" xsi:type="object">Magento\Customer\Model\Session\Proxy</argument>
-        </arguments>
-    </type>
     <type name="Magento\Wishlist\Controller\AbstractIndex">
         <plugin name="authentication" type="Magento\Wishlist\Controller\Index\Plugin" sortOrder="10"/>
     </type>
@@ -91,4 +86,6 @@
             </argument>
         </arguments>
     </type>
+    <preference for="Magento\Catalog\Model\Product\Wishlist\WishlistInterface"
+                type="Magento\Wishlist\Model\Wishlist"/>
 </config>

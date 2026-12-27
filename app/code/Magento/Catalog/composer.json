@@ -12,7 +12,6 @@
         "magento/module-asynchronous-operations": "*",
         "magento/module-backend": "*",
         "magento/module-catalog-inventory": "*",
-        "magento/module-catalog-rule": "*",
         "magento/module-checkout": "*",
         "magento/module-cms": "*",
         "magento/module-config": "*",
@@ -30,7 +29,6 @@
         "magento/module-ui": "*",
         "magento/module-url-rewrite": "*",
         "magento/module-widget": "*",
-        "magento/module-wishlist": "*",
         "magento/module-aws-s3": "*",
         "magento/module-tax-class": "*"
     },
@@ -38,7 +36,8 @@
         "magento/module-cookie": "*",
         "magento/module-sales": "*",
         "magento/module-catalog-sample-data": "*",
-        "magento/module-msrp": "*"
+        "magento/module-msrp": "*",
+        "magento/module-wishlist": "*"
     },
     "type": "magento2-module",
     "license": [
@@ -58,7 +57,10 @@
             "Magento\\Eav\\": "BackwardCompatibility/Eav/",
             "Magento\\CatalogUrlRewrite\\": "BackwardCompatibility/CatalogUrlRewrite/",
             "Magento\\Customer\\": "BackwardCompatibility/Customer/",
-            "Magento\\Msrp\\": "BackwardCompatibility/Msrp/"
+            "Magento\\Msrp\\": "BackwardCompatibility/Msrp/",
+            "Magento\\CatalogRule\\": "BackwardCompatibility/CatalogRule/",
+            "Magento\\Quote\\": "BackwardCompatibility/Quote/",
+            "Magento\\Wishlist\\": "BackwardCompatibility/Wishlist/"
         }
     }
 }

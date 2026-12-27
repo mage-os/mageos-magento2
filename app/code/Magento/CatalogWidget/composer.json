@@ -15,7 +15,6 @@
         "magento/module-store": "*",
         "magento/module-store-config": "*",
         "magento/module-widget": "*",
-        "magento/module-wishlist": "*",
         "magento/module-theme": "*"
     },
     "type": "magento2-module",

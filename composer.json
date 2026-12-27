@@ -401,7 +401,8 @@
             "Magento\\Catalog\\": [
                 "app/code/Magento/Eav/BackwardCompatibility/Catalog/",
                 "app/code/Magento/Store/BackwardCompatibility/Catalog/",
-                "app/code/Magento/ProductAlert/BackwardCompatibility/Catalog/"
+                "app/code/Magento/ProductAlert/BackwardCompatibility/Catalog/",
+                "app/code/Magento/Quote/BackwardCompatibility/Catalog/"
             ],
             "Magento\\Customer\\": [
                 "app/code/Magento/Theme/BackwardCompatibility/Customer/",
@@ -430,8 +431,15 @@
             "Magento\\Email\\": "app/code/Magento/Theme/BackwardCompatibility/Email/",
             "Magento\\Deploy\\": "app/code/Magento/Config/BackwardCompatibility/Deploy/",
             "Magento\\CatalogUrlRewrite\\": "app/code/Magento/Catalog/BackwardCompatibility/CatalogUrlRewrite/",
-            "Magento\\Checkout\\": "app/code/Magento/CheckoutApi/BackwardCompatibility/Checkout/",
-            "Magento\\Quote\\": "app/code/Magento/CheckoutApi/BackwardCompatibility/Quote/",
+            "Magento\\Checkout\\": [
+                "app/code/Magento/CheckoutApi/BackwardCompatibility/Checkout/",
+                "app/code/Magento/SalesRule/BackwardCompatibility/Checkout/",
+                "app/code/Magento/Quote/BackwardCompatibility/Checkout/"
+            ],
+            "Magento\\Quote\\": [
+                "app/code/Magento/CheckoutApi/BackwardCompatibility/Quote/",
+                "app/code/Magento/Catalog/BackwardCompatibility/Quote/"
+            ],
             "Magento\\Tax\\": [
                 "app/code/Magento/TaxClass/BackwardCompatibility/Tax/",
                 "app/code/Magento/Reports/BackwardCompatibility/Tax/"
@@ -439,8 +447,15 @@
             "Magento\\Newsletter\\": "app/code/Magento/Customer/BackwardCompatibility/Newsletter/",
             "Magento\\Sales\\": "app/code/Magento/Reports/BackwardCompatibility/Sales/",
             "Magento\\SalesRule\\": "app/code/Magento/Reports/BackwardCompatibility/SalesRule/",
-            "Magento\\Shipping\\": "app/code/Magento/Reports/BackwardCompatibility/Shipping/",
+            "Magento\\Shipping\\": [
+                "app/code/Magento/Reports/BackwardCompatibility/Shipping/",
+                "app/code/Magento/Sales/BackwardCompatibility/Shipping/",
+                "app/code/Magento/Quote/BackwardCompatibility/Shipping/"
+            ],
             "Magento\\Msrp\\": "app/code/Magento/Catalog/BackwardCompatibility/Msrp/",
+            "Magento\\CatalogRule\\": "app/code/Magento/Catalog/BackwardCompatibility/CatalogRule/",
+            "Magento\\Wishlist\\": "app/code/Magento/Catalog/BackwardCompatibility/Wishlist/",
+            "Magento\\GiftMessage\\": "app/code/Magento/Sales/BackwardCompatibility/GiftMessage/",
             "MageOS\\Installer\\": "setup/src/MageOS/Installer/"
         },
         "psr-0": {

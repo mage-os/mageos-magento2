@@ -15,4 +15,11 @@
             <argument name="url" xsi:type="object">Magento\Framework\Url</argument>
         </arguments>
     </type>
+    <type name="Magento\Framework\App\Route\OptionalRoutes">
+        <arguments>
+            <argument name="routes" xsi:type="array">
+                <item name="sales_order_shipment" xsi:type="string">adminhtml/order_shipment/start</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

@@ -10,7 +10,8 @@
         "magento/module-checkout": "*",
         "magento/module-checkout-api": "*",
         "magento/module-store-config": "*",
-        "magento/module-payment": "*"
+        "magento/module-payment": "*",
+        "magento/module-quote": "*"
     },
     "type": "magento2-module",
     "license": [

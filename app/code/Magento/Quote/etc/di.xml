@@ -165,6 +165,9 @@
     </type>
     <type name="Magento\Quote\Model\Quote\Item\Repository">
         <arguments>
+            <argument name="cartItemProcessors" xsi:type="array">
+                <item name="custom_options" xsi:type="object">Magento\Catalog\Model\CustomOptions\CustomOptionProcessor\Proxy</item>
+            </argument>
             <argument name="quoteMutex" xsi:type="object">Magento\Quote\Model\QuoteIdMutex</argument>
             <argument name="cartItemValidator" xsi:type="object">Magento\Quote\Model\Quote\Item\CartItemValidatorChainOnSave</argument>
         </arguments>
@@ -197,4 +200,29 @@
     <type name="Magento\Quote\Model\Quote">
         <plugin name="validateQuoteAddress" type="Magento\Quote\Plugin\QuoteAddress" />
     </type>
+    <preference for="Magento\Shipping\Model\CarrierFactoryInterface" type="Magento\Shipping\Model\CarrierFactory" />
+    <preference for="Magento\Quote\Model\Quote\Address\RateCollectorInterface"
+                type="Magento\Quote\Model\Quote\Address\NoShippingRates"/>
+    <type name="Magento\Catalog\Model\CustomOptions\CustomOptionProcessor">
+        <arguments>
+            <argument name="imageContentProcessor" xsi:type="object">Magento\Catalog\Model\Product\Option\Type\File\ImageContentProcessor\Proxy</argument>
+            <argument name="productRepository" xsi:type="object">Magento\Catalog\Api\ProductRepositoryInterface\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Quote\Model\Quote\Item\ToOrderItem">
+        <plugin name="copy_quote_files_to_order" type="Magento\Catalog\Model\Plugin\QuoteItemProductOption"/>
+    </type>
+    <preference for="Magento\Catalog\Model\Product\Configuration\Item\Option\StoredOptionInterface"
+                type="Magento\Quote\Model\Quote\Item\Option"/>
+    <virtualType name="Magento\Checkout\Model\Session\Storage" type="Magento\Framework\Session\Storage">
+        <arguments>
+            <argument name="namespace" xsi:type="string">checkout</argument>
+        </arguments>
+    </virtualType>
+    <type name="Magento\Checkout\Model\Session">
+        <arguments>
+            <argument name="storage" xsi:type="object">Magento\Checkout\Model\Session\Storage</argument>
+        </arguments>
+    </type>
+    <preference for="Magento\Checkout\Model\AddressComparatorInterface" type="Magento\Checkout\Model\AddressComparator" />
 </config>

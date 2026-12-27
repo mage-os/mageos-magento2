@@ -19,7 +19,7 @@ namespace Magento\Quote\Model\Quote\Item;
  * @api
  */
 class Option extends \Magento\Framework\Model\AbstractModel implements
-    \Magento\Catalog\Model\Product\Configuration\Item\Option\OptionInterface
+    \Magento\Catalog\Model\Product\Configuration\Item\Option\StoredOptionInterface
 {
     /**
      * @var \Magento\Quote\Model\Quote\Item

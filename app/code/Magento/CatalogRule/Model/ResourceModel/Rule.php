@@ -12,6 +12,7 @@
 namespace Magento\CatalogRule\Model\ResourceModel;
 
 use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\Product\Price\RulePriceInterface;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\EntityManager\EntityManager;
 use Magento\Framework\Model\AbstractModel;
@@ -20,7 +21,7 @@ use Magento\Framework\Pricing\PriceCurrencyInterface;
 /**
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  */
-class Rule extends \Magento\Rule\Model\ResourceModel\AbstractResource
+class Rule extends \Magento\Rule\Model\ResourceModel\AbstractResource implements RulePriceInterface
 {
     /**
      * Store number of seconds in a day

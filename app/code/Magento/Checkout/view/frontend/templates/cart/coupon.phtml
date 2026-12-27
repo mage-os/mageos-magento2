@@ -7,7 +7,7 @@
 // phpcs:disable Generic.Files.LineLength.TooLong
 
 /**
- * @var \Magento\Framework\View\Element\AbstractBlock $block
+ * @var \Magento\Checkout\Block\Cart\Coupon $block
  */
 
 // We should use strlen function because coupon code could be "0", converted to bool will lead to false
@@ -21,7 +21,7 @@ $hasCouponCode = $block->getCouponCode() !== null && strlen($block->getCouponCod
     </div>
     <div class="content" data-role="content" aria-labelledby="block-discount-heading">
         <form id="discount-coupon-form"
-              action="<?= $block->escapeUrl($block->getUrl('checkout/cart/couponPost')) ?>"
+              action="<?= $block->escapeUrl($block->getCouponPostUrl()) ?>"
               method="post"
               data-mage-init='{"discountCode":{"couponCodeSelector": "#coupon_code",
                                                "removeCouponSelector": "#remove-coupon",

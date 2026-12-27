@@ -7,9 +7,8 @@ define([
     'jquery',
     'underscore',
     'Magento_Checkout/js/view/summary/abstract-total',
-    'Magento_Checkout/js/model/quote',
-    'Magento_SalesRule/js/view/summary/discount'
-], function ($, _, Component, quote, discountView) {
+    'Magento_Checkout/js/model/quote'
+], function ($, _, Component, quote) {
     'use strict';
 
     return Component.extend({
@@ -66,18 +65,12 @@ define([
         },
 
         /**
-         * If is set coupon code, but there wasn't displayed discount view.
+         * Show the applied coupon unless a discount renderer already displays it.
          *
          * @return {Boolean}
          */
         haveToShowCoupon: function () {
-            var couponCode = this.totals()['coupon_code'];
-
-            if (typeof couponCode === 'undefined') {
-                couponCode = false;
-            }
-
-            return couponCode && !discountView().isDisplayed();
+            return Boolean(this.totals() && this.totals()['coupon_code']);
         },
 
         /**

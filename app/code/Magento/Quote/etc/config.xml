@@ -7,6 +7,13 @@
 -->
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
     <default>
+        <shipping>
+            <origin>
+                <country_id>US</country_id>
+                <postcode>90034</postcode>
+                <region_id>12</region_id>
+            </origin>
+        </shipping>
         <cataloginventory>
             <options>
                 <enable_inventory_check>1</enable_inventory_check>
