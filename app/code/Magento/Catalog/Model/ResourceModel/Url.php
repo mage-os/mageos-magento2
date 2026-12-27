@@ -12,7 +12,7 @@ namespace Magento\Catalog\Model\ResourceModel;
  */
 use Magento\Catalog\Api\Data\CategoryInterface;
 use Magento\Catalog\Model\Indexer\Category\Product\TableMaintainer;
-use Magento\CatalogUrlRewrite\Model\ProductUrlRewriteGenerator;
+use Magento\CatalogUrlRewrite\Model\ProductUrlPathGenerator;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\EntityManager\MetadataPool;
 use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
@@ -676,7 +676,7 @@ class Url extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb implement
             )->joinLeft(
                 ['u' => $this->getMainTable()],
                 'i.product_id = u.entity_id AND i.store_id = u.store_id'
-                . ' AND u.entity_type = "' . ProductUrlRewriteGenerator::ENTITY_TYPE . '"',
+                . ' AND u.entity_type = "' . ProductUrlPathGenerator::ENTITY_TYPE . '"',
                 ['request_path']
             )->joinLeft(
                 ['r' => $this->getTable('catalog_url_rewrite_product_category')],

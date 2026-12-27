@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace Magento\Catalog\Model\Product\Attribute\Backend;
 
 use Magento\Catalog\Model\ResourceModel\Eav\Attribute;
-use Magento\CatalogUrlRewrite\Model\ProductScopeRewriteGenerator;
+use Magento\CatalogUrlRewrite\Model\ProductUrlPathGenerator;
 use Magento\Eav\Model\Entity\Attribute\Backend\AbstractBackend;
 use Magento\Eav\Model\Entity\Attribute\ScopedAttributeInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
@@ -51,9 +51,9 @@ class Url extends AbstractBackend
     private function setScope(Attribute $attribute): void
     {
         if ($this->config->getValue(
-            ProductScopeRewriteGenerator::URL_REWRITE_SCOPE_CONFIG_PATH,
+            ProductUrlPathGenerator::URL_REWRITE_SCOPE_CONFIG_PATH,
             ScopeInterface::SCOPE_STORE
-        ) == ProductScopeRewriteGenerator::WEBSITE_URL_REWRITE_SCOPE) {
+        ) == ProductUrlPathGenerator::WEBSITE_URL_REWRITE_SCOPE) {
             $attribute->setIsGlobal(ScopedAttributeInterface::SCOPE_WEBSITE);
         } else {
             $attribute->setIsGlobal(ScopedAttributeInterface::SCOPE_STORE);

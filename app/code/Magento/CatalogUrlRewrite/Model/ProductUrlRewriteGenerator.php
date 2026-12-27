@@ -23,7 +23,7 @@ class ProductUrlRewriteGenerator
     /**
      * Entity type code
      */
-    public const ENTITY_TYPE = 'product';
+    public const ENTITY_TYPE = ProductUrlPathGenerator::ENTITY_TYPE;
 
     /**
      * @deprecated 100.1.0

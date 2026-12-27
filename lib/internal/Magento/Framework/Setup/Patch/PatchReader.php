@@ -111,6 +111,14 @@ class PatchReader
     {
         $modulePath = $this->componentRegistrar->getPath(ComponentRegistrar::MODULE, $moduleName);
         $patches = $this->getPatchClassesPerModule($moduleName, $modulePath);
+        if ($modulePath && is_dir($modulePath . '/BackwardCompatibility')) {
+            // Patch history and external dependencies must still see the original class name.
+            $vendor = strstr($moduleName, '_', true);
+            foreach (Glob::glob($modulePath . '/BackwardCompatibility/*', GLOB_ONLYDIR) as $path) {
+                $originalModule = $vendor . '_' . basename($path);
+                array_push($patches, ...$this->getPatchClassesPerModule($originalModule, $path));
+            }
+        }
         return $patches;
     }
 }

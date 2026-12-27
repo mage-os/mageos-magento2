@@ -6,7 +6,7 @@
 
 namespace Magento\Catalog\Block\Widget;
 
-use Magento\CatalogUrlRewrite\Model\ProductUrlRewriteGenerator;
+use Magento\CatalogUrlRewrite\Model\ProductUrlPathGenerator;
 use Magento\UrlRewrite\Model\UrlFinderInterface;
 use Magento\UrlRewrite\Service\V1\Data\UrlRewrite;
 
@@ -83,7 +83,7 @@ class Link extends \Magento\Framework\View\Element\Html\Link implements \Magento
                 UrlRewrite::STORE_ID => $store->getId(),
                 UrlRewrite::REDIRECT_TYPE => 0,
             ];
-            if (!empty($rewriteData[2]) && $rewriteData[0] == ProductUrlRewriteGenerator::ENTITY_TYPE) {
+            if (!empty($rewriteData[2]) && $rewriteData[0] == ProductUrlPathGenerator::ENTITY_TYPE) {
                 $filterData[UrlRewrite::METADATA]['category_id'] = $rewriteData[2];
             }
             $rewrite = $this->urlFinder->findOneByData($filterData);

@@ -32,11 +32,11 @@ use Magento\UrlRewrite\Service\V1\Data\UrlRewrite;
  */
 class ProductScopeRewriteGenerator
 {
-    public const WEBSITE_URL_REWRITE_SCOPE = 'website';
+    public const WEBSITE_URL_REWRITE_SCOPE = ProductUrlPathGenerator::WEBSITE_URL_REWRITE_SCOPE;
 
-    public const STORE_VIEW_URL_REWRITE_SCOPE = 'store_view';
+    public const STORE_VIEW_URL_REWRITE_SCOPE = ProductUrlPathGenerator::STORE_VIEW_URL_REWRITE_SCOPE;
 
-    public const URL_REWRITE_SCOPE_CONFIG_PATH = 'catalog/seo/product_rewrite_context';
+    public const URL_REWRITE_SCOPE_CONFIG_PATH = ProductUrlPathGenerator::URL_REWRITE_SCOPE_CONFIG_PATH;
 
     /**
      * @var StoreViewService

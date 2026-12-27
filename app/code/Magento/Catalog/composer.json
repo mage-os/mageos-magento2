@@ -13,7 +13,6 @@
         "magento/module-backend": "*",
         "magento/module-catalog-inventory": "*",
         "magento/module-catalog-rule": "*",
-        "magento/module-catalog-url-rewrite": "*",
         "magento/module-checkout": "*",
         "magento/module-cms": "*",
         "magento/module-config": "*",
@@ -24,7 +23,6 @@
         "magento/module-media-storage": "*",
         "magento/module-msrp": "*",
         "magento/module-page-cache": "*",
-        "magento/module-product-alert": "*",
         "magento/module-quote": "*",
         "magento/module-store": "*",
         "magento/module-store-config": "*",
@@ -56,7 +54,8 @@
             "Magento\\MediaStorage\\": "BackwardCompatibility/MediaStorage/",
             "Magento\\Cms\\": "BackwardCompatibility/Cms/",
             "Magento\\Widget\\": "BackwardCompatibility/Widget/",
-            "Magento\\Eav\\": "BackwardCompatibility/Eav/"
+            "Magento\\Eav\\": "BackwardCompatibility/Eav/",
+            "Magento\\CatalogUrlRewrite\\": "BackwardCompatibility/CatalogUrlRewrite/"
         }
     }
 }

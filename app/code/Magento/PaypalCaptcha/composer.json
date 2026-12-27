@@ -9,7 +9,8 @@
         "magento/framework": "*",
         "magento/module-captcha": "*",
         "magento/module-checkout": "*",
-        "magento/module-store-config": "*"
+        "magento/module-store-config": "*",
+        "magento/module-checkout-api": "*"
     },
     "suggest": {
         "magento/module-paypal": "*"

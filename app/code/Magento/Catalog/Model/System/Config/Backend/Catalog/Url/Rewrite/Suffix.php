@@ -10,9 +10,7 @@
 namespace Magento\Catalog\Model\System\Config\Backend\Catalog\Url\Rewrite;
 
 use Magento\CatalogUrlRewrite\Model\CategoryUrlPathGenerator;
-use Magento\CatalogUrlRewrite\Model\CategoryUrlRewriteGenerator;
 use Magento\CatalogUrlRewrite\Model\ProductUrlPathGenerator;
-use Magento\CatalogUrlRewrite\Model\ProductUrlRewriteGenerator;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Store\Model\ScopeInterface;
 use Magento\UrlRewrite\Model\Storage\DbStorage;
@@ -180,8 +178,8 @@ class Suffix extends \Magento\Framework\App\Config\Value
     protected function updateSuffixForUrlRewrites()
     {
         $map = [
-            ProductUrlPathGenerator::XML_PATH_PRODUCT_URL_SUFFIX => ProductUrlRewriteGenerator::ENTITY_TYPE,
-            CategoryUrlPathGenerator::XML_PATH_CATEGORY_URL_SUFFIX => CategoryUrlRewriteGenerator::ENTITY_TYPE,
+            ProductUrlPathGenerator::XML_PATH_PRODUCT_URL_SUFFIX => ProductUrlPathGenerator::ENTITY_TYPE,
+            CategoryUrlPathGenerator::XML_PATH_CATEGORY_URL_SUFFIX => CategoryUrlPathGenerator::ENTITY_TYPE,
         ];
         if (!isset($map[$this->getPath()])) {
             return $this;

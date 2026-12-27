@@ -10,6 +10,7 @@
         "magento/module-backend": "*",
         "magento/module-catalog": "*",
         "magento/module-checkout": "*",
+        "magento/module-checkout-api": "*",
         "magento/module-config": "*",
         "magento/module-customer": "*",
         "magento/module-directory": "*",
@@ -19,8 +20,8 @@
         "magento/module-reports": "*",
         "magento/module-sales": "*",
         "magento/module-shipping": "*",
-        "magento/module-store": "*",
         "magento/module-store-config": "*",
+        "magento/module-store": "*",
         "magento/module-ui": "*"
     },
     "suggest": {

@@ -20,6 +20,14 @@ use Magento\UrlRewrite\Model\EntityUrlPathGeneratorInterface;
  */
 class ProductUrlPathGenerator implements EntityUrlPathGeneratorInterface
 {
+    public const ENTITY_TYPE = 'product';
+
+    public const WEBSITE_URL_REWRITE_SCOPE = 'website';
+
+    public const STORE_VIEW_URL_REWRITE_SCOPE = 'store_view';
+
+    public const URL_REWRITE_SCOPE_CONFIG_PATH = 'catalog/seo/product_rewrite_context';
+
     const XML_PATH_PRODUCT_URL_SUFFIX = 'catalog/seo/product_url_suffix';
 
     /**

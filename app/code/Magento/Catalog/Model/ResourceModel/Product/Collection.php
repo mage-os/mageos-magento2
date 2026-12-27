@@ -14,7 +14,7 @@ use Magento\Catalog\Model\Indexer\Product\Price\PriceTableResolver;
 use Magento\Catalog\Model\Product\Attribute\Source\Status as ProductStatus;
 use Magento\Catalog\Model\Product\Gallery\ReadHandler as GalleryReadHandler;
 use Magento\Catalog\Model\ResourceModel\Product\Collection\ProductLimitationFactory;
-use Magento\CatalogUrlRewrite\Model\ProductUrlRewriteGenerator;
+use Magento\CatalogUrlRewrite\Model\ProductUrlPathGenerator;
 use Magento\CatalogUrlRewrite\Model\Storage\DbStorage;
 use Magento\Customer\Api\GroupManagementInterface;
 use Magento\Customer\Model\Indexer\CustomerGroupDimensionProvider;
@@ -1440,7 +1440,7 @@ class Collection extends \Magento\Catalog\Model\ResourceModel\Collection\Abstrac
             'url_rewrite',
             'entity_id = entity_id',
             ['request_path'],
-            '{{table}}.entity_type = \'' . ProductUrlRewriteGenerator::ENTITY_TYPE . '\'',
+            '{{table}}.entity_type = \'' . ProductUrlPathGenerator::ENTITY_TYPE . '\'',
             'left'
         );
         return $this;

@@ -6,7 +6,7 @@
 
 declare(strict_types=1);
 
-namespace Magento\Customer\Test\Unit\Model\Plugin;
+namespace Magento\Captcha\Test\Unit\BackwardCompatibility\Customer\Model\Plugin;
 
 use Magento\Captcha\Model\CaptchaValidator;
 use Magento\Customer\Api\Data\CustomerInterface;
