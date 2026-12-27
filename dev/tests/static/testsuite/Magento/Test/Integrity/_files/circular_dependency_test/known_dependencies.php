@@ -101,9 +101,6 @@ return [
         'magento/module-shipping',
         'magento/module-tax',
     ],
-    'magento/module-cms' => [
-        'magento/module-widget',
-    ],
     'magento/module-config' => [
         'magento/module-backend',
         'magento/module-cron',
@@ -358,9 +355,6 @@ return [
         'magento/module-config',
         'magento/module-store',
         'magento/module-ui',
-    ],
-    'magento/module-widget' => [
-        'magento/module-cms',
     ],
     'magento/module-wishlist' => [
         'magento/module-captcha',

@@ -283,7 +283,8 @@ class ClassesTest extends \PHPUnit\Framework\TestCase
             return;
         }
 
-        $namespaceFolders = $namespaceMatch[0];
+        // Moved classes retain their original PSR-4 prefix. MovedClassAutoloadTest checks the actual mappings.
+        $namespaceFolders = preg_replace('#^Magento/\w+/BackwardCompatibility/#', 'Magento/', $namespaceMatch[0]);
         $classParts = explode('/', $namespaceFolders);
         array_pop($classParts);
         $expectedNamespace = implode('\\', $classParts);

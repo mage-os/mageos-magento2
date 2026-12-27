@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace Magento\Test\Integrity;
 
 use Magento\Framework\App\Utility\Classes;
+use Magento\Framework\App\Utility\Files;
+use Magento\Framework\Autoload\AutoloaderRegistry;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -41,6 +43,22 @@ class MovedClassAutoloadTest extends TestCase
     }
 
     /**
+     * Check the resolved file as well as the maps. A duplicate class in another module would shadow one of them.
+     */
+    public function testOriginalNamesResolveToMovedFiles(): void
+    {
+        $loader = AutoloaderRegistry::getAutoloader();
+        $files = Files::getFiles([BP . '/app/code/Magento/*/BackwardCompatibility'], '*.php');
+        self::assertNotEmpty($files);
+        foreach ($files as $file) {
+            [, $relative] = explode('/BackwardCompatibility/', $file, 2);
+            $class = 'Magento\\' . str_replace('/', '\\', substr($relative, 0, -4));
+            $resolved = $loader->findFile($class);
+            self::assertSame($file, $resolved ? realpath($resolved) : false, $class);
+        }
+    }
+
+    /**
      * A name made from the path of a moved class doesn't exist. Loading it declares the real class a second time.
      */
     public function testClassNamesOfMovedFiles(): void
@@ -49,6 +67,15 @@ class MovedClassAutoloadTest extends TestCase
 
         $this->assertSame([], preg_grep('/^\w+\\\\\w+\\\\BackwardCompatibility\\\\/', $classes));
         $this->assertContains(\Magento\Customer\Block\Adminhtml\Edit\Tab\View\Wishlist::class, $classes);
+    }
+
+    /**
+     * Composer installs without require-dev must never compile unit tests as application classes.
+     */
+    public function testMovedTestsStayInModuleTestDirectories(): void
+    {
+        $testPaths = glob(BP . '/app/code/Magento/*/BackwardCompatibility/*/Test', GLOB_ONLYDIR);
+        self::assertSame([], $testPaths, 'Move tests to Test/Unit/BackwardCompatibility/<original module>.');
     }
 
     /**
