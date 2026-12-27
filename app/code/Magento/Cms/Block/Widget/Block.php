@@ -66,6 +66,14 @@ class Block extends \Magento\Framework\View\Element\Template implements BlockInt
     }
 
     /**
+     * @inheritdoc
+     */
+    public function getCacheKeyInfo()
+    {
+        return [...parent::getCacheKeyInfo(), $this->getData('block_id'), $this->getData('store_id')];
+    }
+
+    /**
      * Prepare block text and determine whether block output enabled or not.
      *
      * Prevent blocks recursion if needed.

@@ -177,6 +177,19 @@ class Page extends \Magento\Framework\View\Element\AbstractBlock implements
     }
 
     /**
+     * @inheritdoc
+     */
+    public function getCacheKeyInfo()
+    {
+        return [
+            ...parent::getCacheKeyInfo(),
+            self::class,
+            $this->_storeManager->getStore()->getId(),
+            $this->getPage()->getId()
+        ];
+    }
+
+    /**
      * Return identifiers for produced content
      *
      * @return array
