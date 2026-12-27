@@ -183,6 +183,7 @@ class Container extends \Magento\Framework\View\Element\Template
      *
      * @return \Magento\Payment\Api\PaymentMethodListInterface
      * @deprecated 100.1.3
+     * @see \Magento\Payment\Api\PaymentMethodListInterface
      */
     private function getPaymentMethodList()
     {
@@ -199,6 +200,7 @@ class Container extends \Magento\Framework\View\Element\Template
      *
      * @return \Magento\Payment\Model\Method\InstanceFactory
      * @deprecated 100.1.3
+     * @see \Magento\Payment\Model\Method\InstanceFactory
      */
     private function getPaymentMethodInstanceFactory()
     {

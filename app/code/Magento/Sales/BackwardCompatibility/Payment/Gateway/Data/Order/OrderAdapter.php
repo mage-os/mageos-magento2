@@ -9,7 +9,7 @@ use Magento\Payment\Gateway\Data\AddressAdapterInterface;
 use Magento\Sales\Model\Order;
 
 /**
- * Class OrderAdapter
+ * Expose sales order data to a payment gateway.
  */
 class OrderAdapter implements SalesOrderAdapterInterface
 {

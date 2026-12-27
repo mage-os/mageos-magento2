@@ -20,6 +20,7 @@ class Data extends \Magento\Framework\Config\Data
      * @param string|null $cacheId
      * @param SerializerInterface|null $serializer
      */
+    // phpcs:ignore Generic.CodeAnalysis.UselessOverridingMethod.Found -- Preserve the sales cache ID.
     public function __construct(
         \Magento\Sales\Model\Config\Reader $reader,
         \Magento\Framework\Config\CacheInterface $cache,

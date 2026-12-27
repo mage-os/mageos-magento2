@@ -6,7 +6,7 @@
 namespace Magento\Sales\Model\Status;
 
 /**
- * Class ListFactory
+ * Create a collection of status messages for a sales entity.
  * @internal
  */
 class ListFactory
