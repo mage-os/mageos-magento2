@@ -758,42 +758,18 @@ class Symfony implements FrontendInterface
 
         $cleanTags = $this->cleanIdentifiers($tags);
 
-        // OPTIMIZATION: Use adapter for batch tag processing (faster than TagAwareAdapter)
-        // The adapter uses a single Redis SUNION command to get all IDs for all tags,
-        // then batch-deletes them. This is 3-5× faster than TagAwareAdapter's approach.
-        if ($this->adapter && !empty($cleanTags)) {
-            $ids = $this->adapter->getIdsMatchingAnyTags($cleanTags);
-
-            if (empty($ids)) {
-                return true;
-            }
-
-            // Batch delete all IDs at once; the source tags let the adapter sweep
-            // stale members whose reverse index already expired
-            return $this->adapter->deleteByIds($ids, $cleanTags);
+        // Generic pools cannot enumerate matching IDs. Only a tag-aware pool can invalidate them.
+        if ($this->adapter instanceof GenericTagAdapter) {
+            return $this->isTagAware() && $cache->invalidateTags($cleanTags);
         }
 
-        // Fallback: Try Symfony's native invalidateTags (OR logic)
-        // This path is used only if adapter is not available
-        if ($this->isTagAware()) {
-            // Note: commit() is called internally by invalidateTags, no need to call explicitly
-            return $cache->invalidateTags($cleanTags);
+        $ids = $this->adapter->getIdsMatchingAnyTags($cleanTags);
+        if (empty($ids)) {
+            return true;
         }
 
-        // Last resort: iterate tags (should rarely happen)
-        $success = true;
-        foreach ($cleanTags as $tag) {
-            if (!$cache->clear($tag)) {
-                $success = false;
-            }
-        }
-
-        // Ensure changes are committed immediately (matches Zend behavior)
-        if (method_exists($cache, 'commit')) {
-            $cache->commit();
-        }
-
-        return $success;
+        // Pass the source tags so indexed adapters can sweep expired reverse-index entries.
+        return $this->adapter->deleteByIds($ids, $cleanTags);
     }
 
     /**
