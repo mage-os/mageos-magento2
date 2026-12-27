@@ -68,6 +68,7 @@ class AttributesTest extends TestCase
     protected function setUp(): void
     {
         $this->attribute = $this->createMock(AbstractAttribute::class);
+        $this->attribute->method('getId')->willReturn(42);
         $this->attribute
             ->method('getIsVisibleOnFront')->willReturn(true);
         $this->attribute
@@ -104,6 +105,7 @@ class AttributesTest extends TestCase
             ->method('getValue')->willReturn($this->phrase);
         $attributes = $this->attributesBlock->getAdditionalData();
         $this->assertEmpty($attributes);
+        $this->assertSame([], $this->attributesBlock->getIdentities());
     }
 
     /**
@@ -115,6 +117,7 @@ class AttributesTest extends TestCase
         $this->frontendAttribute
             ->method('getValue')->willReturn($this->phrase);
         $attributes = $this->attributesBlock->getAdditionalData();
+        $this->assertSame(['EAV_ATTRIBUTE_42'], $this->attributesBlock->getIdentities());
         $this->assertNotEmpty($attributes['phrase']);
         $this->assertNotEmpty($attributes['phrase']['value']);
         $this->assertEquals('Yes', $attributes['phrase']['value']);

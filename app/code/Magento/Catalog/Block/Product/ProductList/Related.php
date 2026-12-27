@@ -9,6 +9,7 @@ namespace Magento\Catalog\Block\Product\ProductList;
 use Magento\Catalog\Block\Product\AbstractProduct;
 use Magento\Catalog\Block\Product\Context;
 use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\Product\Link;
 use Magento\Catalog\Model\Product\Visibility as ProductVisibility;
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
 use Magento\Checkout\Model\ResourceModel\Cart as CartResourceModel;
@@ -32,22 +33,16 @@ class Related extends AbstractProduct implements IdentityInterface
     protected $_itemCollection;
 
     /**
-     * Checkout session
-     *
      * @var CheckoutSession
      */
     protected $_checkoutSession;
 
     /**
-     * Catalog product visibility
-     *
      * @var ProductVisibility
      */
     protected $_catalogProductVisibility;
 
     /**
-     * Checkout cart
-     *
      * @var CartResourceModel
      */
     protected $_checkoutCart;
@@ -147,7 +142,18 @@ class Related extends AbstractProduct implements IdentityInterface
         foreach ($this->getItems() as $item) {
             $identities[] = $item->getIdentities();
         }
-        return array_merge([], ...$identities);
+        // Filtered links must also expire this page when their products become visible again.
+        $product = $this->getProduct();
+        if ($product && $product->getId()) {
+            $links = $product->getLinkInstance()->getResource()->getChildrenIds(
+                $product->getId(),
+                Link::LINK_TYPE_RELATED
+            );
+            foreach ($links[Link::LINK_TYPE_RELATED] as $id) {
+                $identities[] = [Product::CACHE_TAG . '_' . $id];
+            }
+        }
+        return array_values(array_unique(array_merge([], ...$identities)));
     }
 
     /**

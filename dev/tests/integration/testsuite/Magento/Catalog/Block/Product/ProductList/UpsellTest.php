@@ -86,6 +86,11 @@ class UpsellTest extends AbstractLinksTest
             $this->getActualLinks($items),
             'Expected up-sell products do not match actual up-sell products!'
         );
+
+        $tags = $this->block->getIdentities();
+        foreach (array_keys($this->existingProducts) as $sku) {
+            $this->assertContains('cat_p_' . $this->productRepository->get($sku)->getId(), $tags);
+        }
     }
 
     /**

@@ -97,6 +97,11 @@ class RelatedTest extends AbstractLinksTest
             $this->getActualLinks($items),
             'Expected related products do not match actual related products!'
         );
+
+        $tags = $this->block->getIdentities();
+        foreach (array_keys($this->existingProducts) as $sku) {
+            $this->assertContains('cat_p_' . $this->productRepository->get($sku)->getId(), $tags);
+        }
     }
 
     /**
