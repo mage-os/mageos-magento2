@@ -48,6 +48,13 @@ class CustomerUser
         return $object;
     }
 
+    /**
+     * Revoke access tokens after the customer is deleted.
+     *
+     * @param Customer $subject
+     * @param AbstractModel $return
+     * @return AbstractModel
+     */
     public function afterDelete(Customer $subject, AbstractModel $return): AbstractModel
     {
         $this->customerTokenService->revokeCustomerAccessToken((int) $subject->getId());
