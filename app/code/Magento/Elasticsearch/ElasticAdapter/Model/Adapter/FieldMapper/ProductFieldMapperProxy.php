@@ -45,7 +45,9 @@ class ProductFieldMapperProxy implements FieldMapperInterface
      */
     private function getProductFieldMapper()
     {
-        return $this->productFieldMappers[$this->clientResolver->getCurrentEngine()];
+        $engine = $this->clientResolver->getCurrentEngine();
+        return $this->productFieldMappers[$engine]
+            ?? throw new \LogicException('No product field mapper configured for search engine ' . $engine);
     }
 
     /**

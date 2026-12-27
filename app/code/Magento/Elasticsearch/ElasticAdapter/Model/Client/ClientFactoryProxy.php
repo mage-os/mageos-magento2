@@ -45,7 +45,9 @@ class ClientFactoryProxy implements ClientFactoryInterface
      */
     private function getClientFactory()
     {
-        return $this->clientFactories[$this->clientResolver->getCurrentEngine()];
+        $engine = $this->clientResolver->getCurrentEngine();
+        return $this->clientFactories[$engine]
+            ?? throw new \LogicException('No client factory configured for search engine ' . $engine);
     }
 
     /**

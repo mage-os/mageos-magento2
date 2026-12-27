@@ -45,7 +45,9 @@ class CategoryFieldsProviderProxy implements AdditionalFieldsProviderInterface
      */
     private function getCategoryFieldsProvider()
     {
-        return $this->categoryFieldsProviders[$this->clientResolver->getCurrentEngine()];
+        $engine = $this->clientResolver->getCurrentEngine();
+        return $this->categoryFieldsProviders[$engine]
+            ?? throw new \LogicException('No category fields provider configured for search engine ' . $engine);
     }
 
     /**

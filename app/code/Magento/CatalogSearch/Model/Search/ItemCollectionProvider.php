@@ -8,6 +8,7 @@ namespace Magento\CatalogSearch\Model\Search;
 
 use Magento\Framework\Search\EngineResolverInterface;
 use Magento\Framework\Data\Collection;
+use Magento\Framework\Exception\RuntimeException;
 
 /**
  * Search collection provider.
@@ -42,9 +43,10 @@ class ItemCollectionProvider implements ItemCollectionProviderInterface
      */
     public function getCollection(): Collection
     {
-        if (!isset($this->factories[$this->engineResolver->getCurrentSearchEngine()])) {
-            return $this->factories['default'];
-        }
-        return $this->factories[$this->engineResolver->getCurrentSearchEngine()]->create();
+        $engine = $this->engineResolver->getCurrentSearchEngine();
+        $factory = $this->factories[$engine] ?? $this->factories['default']
+            ?? throw new RuntimeException(__('No search collection factory is configured.'));
+        // Existing extensions can supply a collection directly as the default.
+        return $factory instanceof Collection ? $factory : $factory->create();
     }
 }
