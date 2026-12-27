@@ -8,7 +8,7 @@ namespace Magento\Customer\Block\Adminhtml\Edit;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderInterface;
 
 /**
- * Class OrderButton
+ * Provide the create order button on the customer edit page.
  */
 class OrderButton extends GenericButton implements ButtonProviderInterface
 {
@@ -32,6 +32,8 @@ class OrderButton extends GenericButton implements ButtonProviderInterface
     }
 
     /**
+     * Get the create order button configuration.
+     *
      * @return array
      */
     public function getButtonData()

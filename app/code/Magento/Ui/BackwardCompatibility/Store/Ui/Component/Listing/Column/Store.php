@@ -13,27 +13,21 @@ use Magento\Ui\Component\Listing\Columns\Column;
 use Magento\Store\Model\StoreManagerInterface as StoreManager;
 
 /**
- * Class Store
+ * Render the store hierarchy for each row in an admin listing.
  */
 class Store extends Column
 {
     /**
-     * Escaper
-     *
      * @var \Magento\Framework\Escaper
      */
     protected $escaper;
 
     /**
-     * System store
-     *
      * @var SystemStore
      */
     protected $systemStore;
 
     /**
-     * Store manager
-     *
      * @var StoreManager
      */
     protected $storeManager;
@@ -141,6 +135,7 @@ class Store extends Column
      * @return StoreManager
      *
      * @deprecated 100.1.0
+     * @see \Magento\Store\Model\StoreManagerInterface
      */
     private function getStoreManager()
     {

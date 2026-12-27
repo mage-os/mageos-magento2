@@ -18,7 +18,7 @@ class Environment implements PlaceholderInterface
     /**
      * @const string Prefix for placeholder
      */
-    const PREFIX = 'CONFIG__';
+    public const PREFIX = 'CONFIG__';
 
     /**
      * @var DeploymentConfig
@@ -36,7 +36,10 @@ class Environment implements PlaceholderInterface
     /**
      * Generates placeholder like CONFIG__DEFAULT__TEST__TEST_VALUE
      *
-     * @inheritdoc
+     * @param string $path
+     * @param string $scopeType
+     * @param string|null $scopeCode
+     * @return string
      * @since 100.1.2
      */
     public function generate($path, $scopeType = ScopeConfigInterface::SCOPE_TYPE_DEFAULT, $scopeCode = null)
