@@ -33,8 +33,9 @@
                                 <?= $block->getProductPriceHtml($_product, '-widget-new-' . $suffix) ?>
                                 <div class="product-item-actions">
                                     <div class="actions-primary">
-                                        <?php if ($block->isCartEnabled() && $_product->isSaleable()) :?>
-                                            <?php if (!$_product->getTypeInstance()->isPossibleBuyFromList($_product)) :?>
+                                        <?php if ($block->isCartEnabled() && $_product->isSaleable()):?>
+                                            <?php $type = $_product->getTypeInstance(); ?>
+                                            <?php if (!$type->isPossibleBuyFromList($_product)): ?>
                                                 <button type="button" title="<?= $block->escapeHtmlAttr(__('Add to Cart')) ?>"
                                                         class="action tocart primary"
                                                         data-mage-init='{"redirectUrl":{"url":"<?= $block->escapeUrl($block->getAddToCartUrl($_product)) ?>"}}'>
@@ -52,7 +53,7 @@
                                                 </button>
                                             <?php endif; ?>
                                         <?php elseif ($block->isCartEnabled()):?>
-                                            <?php if ($_product->isAvailable()) :?>
+                                            <?php if ($_product->isAvailable()):?>
                                                 <div class="stock available" title="<?= $block->escapeHtmlAttr(__('Availability')) ?>">
                                                     <span><?= $block->escapeHtml(__('In stock')) ?></span>
                                                 </div>

@@ -9,6 +9,7 @@
 /**
  * Product view template
  *
+ * @var \Magento\Framework\Escaper $escaper
  * @var $block \Magento\Catalog\Block\Product\View
  */
 ?>
@@ -18,9 +19,10 @@
 <?php $submitUrl = $block->getSubmitUrl($_product); ?>
 <?php if ($submitUrl): ?>
 <div class="product-add-form">
-    <form data-product-sku="<?= $block->escapeHtml($_product->getSku()) ?>"
-          action="<?= $block->escapeUrl($submitUrl) ?>" method="post"
-          id="product_addtocart_form"<?php if ($_product->getOptions()) :?> enctype="multipart/form-data"<?php endif; ?>>
+    <form data-product-sku="<?= $escaper->escapeHtml($_product->getSku()) ?>"
+          action="<?= $escaper->escapeUrl($submitUrl) ?>" method="post"
+          id="product_addtocart_form"
+          <?php if ($_product->getOptions()): ?> enctype="multipart/form-data"<?php endif; ?>>
         <input type="hidden" name="product" value="<?= (int)$_product->getId() ?>" />
         <input type="hidden" name="selected_configurable_option" value="" />
         <input type="hidden" name="related_product" id="related-products-field" value="" />
