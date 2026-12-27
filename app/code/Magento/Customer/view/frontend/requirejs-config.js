@@ -6,6 +6,8 @@
 var config = {
     map: {
         '*': {
+            'Magento_Theme/js/view/welcome': 'Magento_Customer/js/view/customer',
+            'Magento_Theme/js/model/message-storage': 'Magento_Customer/js/customer-data',
             checkoutBalance:    'Magento_Customer/js/checkout-balance',
             address:            'Magento_Customer/js/address',
             changeEmailPassword: 'Magento_Customer/js/change-email-password',

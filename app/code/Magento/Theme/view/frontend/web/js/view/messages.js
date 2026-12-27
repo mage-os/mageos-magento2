@@ -9,7 +9,7 @@
 define([
     'jquery',
     'uiComponent',
-    'Magento_Customer/js/customer-data',
+    'Magento_Theme/js/model/message-storage',
     'underscore',
     'escaper',
     'jquery/jquery-storageapi'
