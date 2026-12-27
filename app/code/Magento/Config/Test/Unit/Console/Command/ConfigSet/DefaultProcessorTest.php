@@ -9,6 +9,7 @@ namespace Magento\Config\Test\Unit\Console\Command\ConfigSet;
 
 use Magento\Config\App\Config\Type\System;
 use Magento\Config\Console\Command\ConfigSet\DefaultProcessor;
+use Magento\Config\Console\Command\ConfigSetCommand;
 use Magento\Config\Model\Config;
 use Magento\Config\Model\Config\Factory as ConfigFactory;
 use Magento\Config\Model\PreparedValueFactory;
@@ -16,7 +17,7 @@ use Magento\Framework\App\Config\ConfigPathResolver;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Config\Value;
 use Magento\Framework\App\DeploymentConfig;
-use Magento\Framework\App\DeploymentConfig\Reader;
+use Magento\Framework\App\DeploymentConfig\FileReader;
 use Magento\Framework\Config\File\ConfigFilePool;
 use Magento\Framework\Model\ResourceModel\Db\AbstractDb;
 use Magento\Framework\Stdlib\ArrayManager;
@@ -69,9 +70,14 @@ class DefaultProcessorTest extends TestCase
     private $configFactory;
 
     /**
-     * @var Reader|Mock
+     * @var FileReader|Mock
      */
-    private Reader $readerMock;
+    private $fileReader;
+
+    /**
+     * @var ArrayManager
+     */
+    private $arrayManager;
 
     /**
      * @inheritdoc
@@ -84,15 +90,16 @@ class DefaultProcessorTest extends TestCase
         $this->valueMock = $this->createPartialMock(Value::class, ['getResource']);
         $this->preparedValueFactoryMock = $this->createMock(PreparedValueFactory::class);
         $this->configFactory = $this->createMock(ConfigFactory::class);
-        $this->readerMock = $this->createMock(Reader::class);
+        $this->fileReader = $this->createStub(FileReader::class);
+        $this->arrayManager = new ArrayManager();
 
         $this->model = new DefaultProcessor(
             $this->preparedValueFactoryMock,
             $this->deploymentConfigMock,
             $this->configPathResolverMock,
             $this->configFactory,
-            $this->readerMock,
-            new ArrayManager()
+            $this->fileReader,
+            $this->arrayManager
         );
     }
 
@@ -120,8 +127,6 @@ class DefaultProcessorTest extends TestCase
         $config->expects($this->once())
             ->method('save')
             ->willReturnSelf();
-        $this->readerMock->expects($this->never())
-            ->method('load');
 
         $this->model->process($path, $value, $scope, $scopeCode);
     }
@@ -157,17 +162,15 @@ class DefaultProcessorTest extends TestCase
     }
 
     /**
-     * @param array $envConfig
-     * @param string $expectedMessage
-     * @return void
      * @codingStandardsIgnoreStart
      * @codingStandardsIgnoreEnd
      */
-    #[DataProvider('processLockedValueDataProvider')]
-    public function testProcessLockedValue(array $envConfig, string $expectedMessage)
+    public function testProcessLockedValue()
     {
         $this->expectException('Magento\Framework\Exception\LocalizedException');
-        $this->expectExceptionMessage($expectedMessage);
+        $this->expectExceptionMessage(
+            'The value you set has already been locked. To change the value, use the --lock-env option.'
+        );
         $path = 'test/test/test';
         $value = 'value';
 
@@ -180,10 +183,7 @@ class DefaultProcessorTest extends TestCase
         $this->configPathResolverMock->expects($this->exactly(2))
             ->method('resolve')
             ->willReturn('system/default/test/test/test');
-        $this->readerMock->expects($this->once())
-            ->method('load')
-            ->with(ConfigFilePool::APP_ENV)
-            ->willReturn($envConfig);
+        $this->fileReader->method('load')->willReturn([]);
 
         $this->configFactory->expects($this->never())
             ->method('create');
@@ -192,19 +192,128 @@ class DefaultProcessorTest extends TestCase
     }
 
     /**
+     * Locked value lives only in config.php, so the hint is --lock-config.
+     */
+    public function testProcessLockedValueInConfigPhp()
+    {
+        $this->expectException('Magento\Framework\Exception\LocalizedException');
+        $this->expectExceptionMessage(
+            'The value you set has already been locked. To change the value, use the --'
+            . ConfigSetCommand::OPTION_LOCK_CONFIG
+            . ' option.'
+        );
+
+        $this->deploymentConfigMock->expects($this->once())
+            ->method('get')
+            ->willReturn('locked');
+        $this->configPathResolverMock->expects($this->exactly(2))
+            ->method('resolve')
+            ->willReturn('system/default/test/test/test');
+        $this->fileReader->method('load')->willReturnMap([
+            [ConfigFilePool::APP_ENV, []],
+            [
+                ConfigFilePool::APP_CONFIG,
+                ['system' => ['default' => ['test' => ['test' => ['test' => 5]]]]],
+            ],
+        ]);
+        $this->configFactory->expects($this->never())->method('create');
+
+        $this->model->process('test/test/test', 'value', ScopeConfigInterface::SCOPE_TYPE_DEFAULT, null);
+    }
+
+    /**
+     * Locked value is in both files, so the hint stays --lock-env.
+     */
+    public function testProcessLockedValueInEnvAndConfigPhp()
+    {
+        $this->expectException('Magento\Framework\Exception\LocalizedException');
+        $this->expectExceptionMessage(
+            'The value you set has already been locked. To change the value, use the --'
+            . ConfigSetCommand::OPTION_LOCK_ENV
+            . ' option.'
+        );
+
+        $locked = ['system' => ['default' => ['test' => ['test' => ['test' => 5]]]]];
+        $this->deploymentConfigMock->expects($this->once())
+            ->method('get')
+            ->willReturn('locked');
+        $this->configPathResolverMock->expects($this->exactly(2))
+            ->method('resolve')
+            ->willReturn('system/default/test/test/test');
+        $this->fileReader->method('load')->willReturnMap([
+            [ConfigFilePool::APP_ENV, $locked],
+            [ConfigFilePool::APP_CONFIG, $locked],
+        ]);
+        $this->configFactory->expects($this->never())->method('create');
+
+        $this->model->process('test/test/test', 'value', ScopeConfigInterface::SCOPE_TYPE_DEFAULT, null);
+    }
+
+    /**
+     * Locked value comes only from an environment variable, so the hint stays --lock-env.
+     */
+    public function testProcessLockedValueInNeitherFile()
+    {
+        $this->expectException('Magento\Framework\Exception\LocalizedException');
+        $this->expectExceptionMessage(
+            'The value you set has already been locked. To change the value, use the --'
+            . ConfigSetCommand::OPTION_LOCK_ENV
+            . ' option.'
+        );
+
+        $this->deploymentConfigMock->expects($this->once())
+            ->method('get')
+            ->willReturn('locked');
+        $this->configPathResolverMock->expects($this->exactly(2))
+            ->method('resolve')
+            ->willReturn('system/default/test/test/test');
+        $this->fileReader->method('load')->willReturnMap([
+            [ConfigFilePool::APP_ENV, []],
+            [ConfigFilePool::APP_CONFIG, []],
+        ]);
+        $this->configFactory->expects($this->never())->method('create');
+
+        $this->model->process('test/test/test', 'value', ScopeConfigInterface::SCOPE_TYPE_DEFAULT, null);
+    }
+
+    /**
+     * A null in env.php still wins over config.php, so the hint stays --lock-env.
+     *
+     * @param array $config
+     */
+    #[DataProvider('nullInEnvPhpDataProvider')]
+    public function testProcessLockedValueWithNullInEnvPhp(array $config)
+    {
+        $this->expectException('Magento\Framework\Exception\LocalizedException');
+        $this->expectExceptionMessage(
+            'The value you set has already been locked. To change the value, use the --'
+            . ConfigSetCommand::OPTION_LOCK_ENV
+            . ' option.'
+        );
+
+        $this->deploymentConfigMock->expects($this->once())
+            ->method('get')
+            ->willReturn('');
+        $this->configPathResolverMock->expects($this->exactly(2))
+            ->method('resolve')
+            ->willReturn('system/default/test/test/test');
+        $this->fileReader->method('load')->willReturnMap([
+            [ConfigFilePool::APP_ENV, ['system' => ['default' => ['test' => ['test' => ['test' => null]]]]]],
+            [ConfigFilePool::APP_CONFIG, $config],
+        ]);
+        $this->configFactory->expects($this->never())->method('create');
+
+        $this->model->process('test/test/test', 'value', ScopeConfigInterface::SCOPE_TYPE_DEFAULT, null);
+    }
+
+    /**
      * @return array
      */
-    public static function processLockedValueDataProvider()
+    public static function nullInEnvPhpDataProvider(): array
     {
         return [
-            'env' => [
-                ['system' => ['default' => ['test' => ['test' => ['test' => 5]]]]],
-                'The value you set has already been locked. To change the value, use the --lock-env option.',
-            ],
-            'config' => [
-                [],
-                'The value you set has already been locked. To change the value, use the --lock-config option.',
-            ],
+            'without a value in config.php' => [[]],
+            'with a value in config.php' => [['system' => ['default' => ['test' => ['test' => ['test' => 5]]]]]],
         ];
     }
 }
