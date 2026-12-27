@@ -16,7 +16,7 @@ class Report extends ReportsIndexController implements HttpGetActionInterface
      *
      * @see _isAllowed()
      */
-    const ADMIN_RESOURCE = 'Magento_Reports::report_search';
+    public const ADMIN_RESOURCE = 'Magento_Reports::report_search';
 
     /**
      * Search terms report action
