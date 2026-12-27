@@ -15,9 +15,9 @@ use Magento\Ui\Component\Form\Fieldset;
 
 class Alerts extends AbstractModifier
 {
-    const DATA_SCOPE       = 'data';
-    const DATA_SCOPE_STOCK = 'stock';
-    const DATA_SCOPE_PRICE = 'price';
+    public const DATA_SCOPE       = 'data';
+    public const DATA_SCOPE_STOCK = 'stock';
+    public const DATA_SCOPE_PRICE = 'price';
 
     /**
      * @var string
@@ -53,7 +53,7 @@ class Alerts extends AbstractModifier
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function modifyData(array $data)
     {
@@ -61,7 +61,7 @@ class Alerts extends AbstractModifier
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function modifyMeta(array $meta)
     {
@@ -102,6 +102,8 @@ class Alerts extends AbstractModifier
     }
 
     /**
+     * Check whether the product can display the alerts tab.
+     *
      * @return bool
      */
     private function canShowTab()
@@ -120,6 +122,7 @@ class Alerts extends AbstractModifier
 
     /**
      * Prepares config for the alert stock products fieldset
+     *
      * @return array
      */
     private function getAlertStockFieldset()
@@ -145,6 +148,7 @@ class Alerts extends AbstractModifier
 
     /**
      * Prepares config for the alert price products fieldset
+     *
      * @return array
      */
     private function getAlertPriceFieldset()

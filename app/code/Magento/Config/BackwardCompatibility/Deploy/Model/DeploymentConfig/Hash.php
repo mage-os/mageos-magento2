@@ -24,7 +24,7 @@ class Hash
     /**
      * Name of the section where deployment configuration hash is stored.
      */
-    const CONFIG_KEY = 'config_hash';
+    public const CONFIG_KEY = 'config_hash';
 
     /**
      * Hash generator.

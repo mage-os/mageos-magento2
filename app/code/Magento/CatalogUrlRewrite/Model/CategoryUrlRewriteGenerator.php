@@ -21,7 +21,7 @@ use Magento\UrlRewrite\Model\MergeDataProviderFactory;
 class CategoryUrlRewriteGenerator
 {
     /** Entity type code */
-    const ENTITY_TYPE = CategoryUrlPathGenerator::ENTITY_TYPE;
+    public const ENTITY_TYPE = CategoryUrlPathGenerator::ENTITY_TYPE;
 
     /**
      * @var \Magento\CatalogUrlRewrite\Service\V1\StoreViewService

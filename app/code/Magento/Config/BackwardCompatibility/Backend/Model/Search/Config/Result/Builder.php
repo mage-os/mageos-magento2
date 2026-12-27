@@ -41,6 +41,8 @@ class Builder
     }
 
     /**
+     * Get all collected search results.
+     *
      * @return array
      */
     public function getAll()
@@ -49,6 +51,8 @@ class Builder
     }
 
     /**
+     * Add an entry to the configuration search results.
+     *
      * @param StructureElementInterface $structureElement
      * @param string $elementPathLabel
      * @return void
