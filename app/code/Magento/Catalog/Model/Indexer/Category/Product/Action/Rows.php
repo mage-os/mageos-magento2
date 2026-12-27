@@ -16,6 +16,7 @@ use Magento\Framework\EntityManager\MetadataPool;
 use Magento\Framework\Indexer\IndexerRegistry;
 use Magento\Catalog\Model\Config;
 use Magento\Catalog\Model\Category;
+use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Indexer\Product\Category as ProductCategoryIndexer;
 use Magento\Catalog\Model\Indexer\Category\Product as CategoryProductIndexer;
 use Magento\Catalog\Model\Indexer\Category\Product\TableMaintainer;
@@ -177,6 +178,11 @@ class Rows extends \Magento\Catalog\Model\Indexer\Category\Product\AbstractActio
     {
         if ($categoryIds) {
             $this->cacheContext->registerEntities(Category::CACHE_TAG, $categoryIds);
+            // Anchor parents, widgets and search results list these products too, but only carry the listing tag.
+            $this->cacheContext->registerEntities(
+                Product::CACHE_PRODUCT_CATEGORY_TAG,
+                array_values($this->limitationByCategories)
+            );
         }
     }
 
