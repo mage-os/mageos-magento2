@@ -59,6 +59,11 @@ class CartTest extends TestCase
      */
     protected $helper;
 
+    /**
+     * @var bool
+     */
+    private bool $enabled = true;
+
     protected function setUp(): void
     {
         $this->requestMock = $this->getMockBuilder(Http::class)
@@ -72,6 +77,7 @@ class CartTest extends TestCase
                 'httpRequest' => $this->requestMock,
             ]
         );
+        $context->getModuleManager()->method('isEnabled')->willReturnCallback(fn () => $this->enabled);
         $className = Cart::class;
         $arguments = $objectManagerHelper->getConstructArguments($className, ['context' => $context]);
         $this->urlBuilderMock = $context->getUrlBuilder();
@@ -86,6 +92,21 @@ class CartTest extends TestCase
         $this->checkoutSessionMock = $arguments['checkoutSession'];
 
         $this->helper = $objectManagerHelper->getObject($className, $arguments);
+    }
+
+    public function testNoCheckoutRoutesWhenCartModulesAreAbsent(): void
+    {
+        $this->enabled = false;
+        $this->urlBuilderMock->expects(self::never())->method('getUrl');
+        $this->checkoutSessionMock->expects(self::never())->method('getQuote');
+
+        self::assertFalse($this->helper->isEnabled());
+        self::assertSame('', $this->helper->getAddUrl($this->createStub(Product::class)));
+        self::assertSame('', $this->helper->getRemoveUrl($this->createStub(Item::class)));
+        self::assertSame('{}', $this->helper->getDeletePostJson($this->createStub(Item::class)));
+        self::assertSame('', $this->helper->getCartUrl());
+        self::assertFalse($this->helper->getIsVirtualQuote());
+        self::assertFalse($this->helper->getShouldRedirectToCart());
     }
 
     public function testGetCart()

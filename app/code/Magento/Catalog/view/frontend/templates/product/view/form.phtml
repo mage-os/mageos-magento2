@@ -15,9 +15,11 @@
 <?php $_helper = $this->helper(Magento\Catalog\Helper\Output::class); ?>
 <?php $_product = $block->getProduct(); ?>
 
+<?php $submitUrl = $block->getSubmitUrl($_product); ?>
+<?php if ($submitUrl): ?>
 <div class="product-add-form">
     <form data-product-sku="<?= $block->escapeHtml($_product->getSku()) ?>"
-          action="<?= $block->escapeUrl($block->getSubmitUrl($_product)) ?>" method="post"
+          action="<?= $block->escapeUrl($submitUrl) ?>" method="post"
           id="product_addtocart_form"<?php if ($_product->getOptions()) :?> enctype="multipart/form-data"<?php endif; ?>>
         <input type="hidden" name="product" value="<?= (int)$_product->getId() ?>" />
         <input type="hidden" name="selected_configurable_option" value="" />
@@ -39,6 +41,7 @@
         <?= $block->getChildHtml('form_bottom') ?>
     </form>
 </div>
+<?php endif; ?>
 
 <script type="text/x-magento-init">
     {

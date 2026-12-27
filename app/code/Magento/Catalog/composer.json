@@ -35,6 +35,7 @@
         "magento/module-catalog-sample-data": "*",
         "magento/module-catalog-inventory": "*",
         "magento/module-checkout": "*",
+        "magento/module-configurable-product": "*",
         "magento/module-msrp": "*",
         "magento/module-quote": "*",
         "magento/module-tax": "*",

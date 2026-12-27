@@ -32,6 +32,38 @@ class ResourceModelDependencyTest extends TestCase
     }
 
     /**
+     * @param string $source
+     * @param string $type
+     */
+    #[DataProvider('serviceQueries')]
+    public function testTableReferencesOutsideResourceModels(string $source, string $type): void
+    {
+        $rule = new DbRule(['foreign_table' => 'Magento\Provider']);
+        $file = '/module/Pricing/Price/BulkResolver.php';
+        $deps = $rule->getDependencyInfo('Magento\Consumer', 'php', $file, $source);
+
+        self::assertSame([['modules' => ['Magento\Provider'], 'type' => $type, 'source' => 'foreign_table']], $deps);
+    }
+
+    /**
+     * @return array
+     */
+    public static function serviceQueries(): array
+    {
+        $read = '$this->resource->getTableName("foreign_table");';
+        $guard = 'if (!$this->moduleManager->isEnabled("Magento_Provider")) { return false; }';
+        return [
+            [$read, RuleInterface::TYPE_HARD],
+            [$guard . $read, RuleInterface::TYPE_SOFT],
+            [str_replace('return false;', 'return [];', $guard) . $read, RuleInterface::TYPE_SOFT],
+            [str_replace('Provider', 'Other', $guard) . $read, RuleInterface::TYPE_HARD],
+            [$guard . '} public function load() {' . $read, RuleInterface::TYPE_HARD],
+            [$read . $guard, RuleInterface::TYPE_HARD],
+            [str_replace('return false;', '$this->log();', $guard) . $read, RuleInterface::TYPE_HARD]
+        ];
+    }
+
+    /**
      * @return array
      */
     public static function queries(): array

@@ -10,6 +10,7 @@ namespace Magento\Catalog\Test\Unit\BackwardCompatibility\Checkout\Model\Resourc
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
 use Magento\Checkout\Model\ResourceModel\Cart;
 use Magento\Framework\Model\ResourceModel\Db\Context;
+use Magento\Framework\Module\Manager;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -19,7 +20,9 @@ class CartTest extends TestCase
 {
     public function testNoCartStorage(): void
     {
-        $resource = new Cart($this->createStub(Context::class));
+        $modules = $this->createStub(Manager::class);
+        $modules->method('isEnabled')->willReturn(false);
+        $resource = new Cart($this->createStub(Context::class), moduleManager: $modules);
         $collection = $this->createMock(Collection::class);
         $collection->expects(self::never())->method('getSelect');
 

@@ -60,7 +60,9 @@ $wishlist = $this->helper(Magento\Wishlist\Helper\Data::class);
                             $info['price'] = $block->getProductPrice($_product);
                             $info['review'] = $block->getReviewsSummaryHtml($_product, $templateType);
 
-                            if ($_product->isSaleable()) {
+                            if (!$block->isCartEnabled()) {
+                                $info['button'] = '';
+                            } elseif ($_product->isSaleable()) {
                                 $info['button'] = '<button type="button" title="' . $block->escapeHtmlAttr(__('Add to Cart')) . '" class="action tocart"'
                                     . ' data-mage-init=\'{ "redirectUrl": { "event": "click", url: "' . $block->escapeUrl($block->getAddToCartUrl($_product)) . '"} }\'>'
                                     . '<span>' . $block->escapeHtml(__('Add to Cart')) . '</span></button>';

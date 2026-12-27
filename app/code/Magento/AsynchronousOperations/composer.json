@@ -10,6 +10,7 @@
         "magento/framework-bulk": "*",
         "magento/module-authorization": "*",
         "magento/module-backend": "*",
+        "magento/module-message-queue": "*",
         "magento/module-ui": "*",
         "php": "~8.3.0||~8.4.0||~8.5.0"
     },

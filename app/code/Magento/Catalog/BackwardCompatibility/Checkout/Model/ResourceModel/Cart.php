@@ -5,6 +5,9 @@
  */
 namespace Magento\Checkout\Model\ResourceModel;
 
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\Module\Manager;
+
 /**
  * Resource model for Checkout Cart
  *
@@ -13,17 +16,21 @@ namespace Magento\Checkout\Model\ResourceModel;
 class Cart extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
 {
     /**
-     * The quote provider supplies the table names when its storage is available.
-     *
+     * @var Manager
+     */
+    private readonly Manager $moduleManager;
+
+    /**
      * @param \Magento\Framework\Model\ResourceModel\Db\Context $context
      * @param string|null $connectionName
-     * @param array $quoteTables
+     * @param Manager|null $moduleManager
      */
     public function __construct(
         \Magento\Framework\Model\ResourceModel\Db\Context $context,
         $connectionName = null,
-        private readonly array $quoteTables = []
+        ?Manager $moduleManager = null
     ) {
+        $this->moduleManager = $moduleManager ?? ObjectManager::getInstance()->get(Manager::class);
         parent::__construct($context, $connectionName);
     }
 
@@ -35,9 +42,10 @@ class Cart extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
      */
     protected function _construct()
     {
-        if (isset($this->quoteTables['cart'])) {
-            $this->_init($this->quoteTables['cart'], 'entity_id');
+        if (!$this->moduleManager->isEnabled('Magento_Quote')) {
+            return;
         }
+        $this->_init('quote', 'entity_id');
     }
 
     /**
@@ -48,7 +56,7 @@ class Cart extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
      */
     public function fetchItemsSummary($quoteId)
     {
-        if (!isset($this->quoteTables['cart'])) {
+        if (!$this->moduleManager->isEnabled('Magento_Quote')) {
             return ['items_qty' => 0, 'items_count' => 0];
         }
         $connection = $this->getConnection();
@@ -71,11 +79,11 @@ class Cart extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
      */
     public function fetchItems($quoteId)
     {
-        if (!isset($this->quoteTables['item'])) {
+        if (!$this->moduleManager->isEnabled('Magento_Quote')) {
             return [];
         }
         $connection = $this->getConnection();
-        $items = $this->getTable($this->quoteTables['item']);
+        $items = $this->getTable('quote_item');
         $select = $connection->select()->from(
             ['qi' => $items],
             ['id' => 'item_id', 'product_id']
@@ -99,12 +107,12 @@ class Cart extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
      */
     public function addExcludeProductFilter($collection, $quoteId)
     {
-        if (!isset($this->quoteTables['item'])) {
+        if (!$this->moduleManager->isEnabled('Magento_Quote')) {
             return $this;
         }
         $connection = $this->getConnection();
         $exclusionSelect = $connection->select()->from(
-            $this->getTable($this->quoteTables['item']),
+            $this->getTable('quote_item'),
             ['product_id']
         )->where(
             'quote_id = ?',
