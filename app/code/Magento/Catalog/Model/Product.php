@@ -2412,6 +2412,7 @@ class Product extends \Magento\Catalog\Model\AbstractModel implements
         }
 
         $isProductNew = $this->getOrigData('news_from_date') != $this->getData('news_from_date')
+            || $this->getOrigData('news_to_date') != $this->getData('news_to_date')
             || $this->isObjectNew();
         if ($isProductNew && ($isStatusChanged || $this->getStatus() == Status::STATUS_ENABLED)) {
             $identities[] = \Magento\Catalog\Block\Product\NewProduct::CACHE_TAG;
