@@ -18,7 +18,7 @@ use Magento\Framework\File\UploaderFactory;
  */
 class Type extends \Magento\Catalog\Model\Product\Type\Virtual
 {
-    public const TYPE_DOWNLOADABLE = 'downloadable';
+    public const TYPE_DOWNLOADABLE = \Magento\Catalog\Model\Product\Type::TYPE_DOWNLOADABLE;
 
     /**
      * @var \Magento\Downloadable\Helper\File

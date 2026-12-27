@@ -397,6 +397,7 @@
                 <item name="custom_option_price" xsi:type="string">Magento\Catalog\Pricing\Price\CustomOptionPrice</item>
                 <item name="configured_price" xsi:type="string">Magento\Catalog\Pricing\Price\ConfiguredPrice</item>
                 <item name="configured_regular_price" xsi:type="string">Magento\Catalog\Pricing\Price\ConfiguredRegularPrice</item>
+                <item name="msrp_price" xsi:type="string">Magento\Msrp\Pricing\Price\MsrpPrice</item>
             </argument>
         </arguments>
     </virtualType>
@@ -1450,6 +1451,13 @@
                     <item name="sortOrder" xsi:type="number">20</item>
                 </item>
             </argument>
+        </arguments>
+    </type>
+    <preference for="\Magento\Msrp\Pricing\MsrpPriceCalculatorInterface" type="\Magento\Msrp\Pricing\MsrpPriceCalculator"/>
+    <type name="Magento\Msrp\Model\Product\Options" shared="true"/>
+    <type name="Magento\Msrp\Helper\Data" shared="true">
+        <arguments>
+            <argument name="productOptions" xsi:type="object">Magento\Msrp\Model\Product\Options\Proxy</argument>
         </arguments>
     </type>
 </config>

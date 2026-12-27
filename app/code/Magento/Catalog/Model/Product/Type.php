@@ -31,6 +31,8 @@ class Type implements OptionSourceInterface, ResetAfterRequestInterface, Product
 
     public const TYPE_VIRTUAL = 'virtual';
 
+    public const TYPE_DOWNLOADABLE = 'downloadable';
+
     public const DEFAULT_TYPE = 'simple';
 
     public const DEFAULT_TYPE_MODEL = Simple::class;

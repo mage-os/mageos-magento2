@@ -7,14 +7,6 @@
 -->
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
     <preference for="\Magento\Msrp\Api\Data\ProductRender\MsrpPriceInfoInterface" type="\Magento\Msrp\Model\ProductRender\MsrpPriceInfo" />
-    <preference for="\Magento\Msrp\Pricing\MsrpPriceCalculatorInterface" type="\Magento\Msrp\Pricing\MsrpPriceCalculator"/>
-    <virtualType name="Magento\Catalog\Pricing\Price\Pool">
-        <arguments>
-            <argument name="prices" xsi:type="array">
-                <item name="msrp_price" xsi:type="string">Magento\Msrp\Pricing\Price\MsrpPrice</item>
-            </argument>
-        </arguments>
-    </virtualType>
     <virtualType name="Magento\Bundle\Pricing\Price\Pool">
         <arguments>
             <argument name="prices" xsi:type="array">
@@ -30,12 +22,6 @@
                     <item name="msrp_display_actual_price_type" xsi:type="string">msrp_display_actual_price_type</item>
                 </item>
             </argument>
-        </arguments>
-    </type>
-    <type name="Magento\Msrp\Model\Product\Options" shared="true"/>
-    <type name="Magento\Msrp\Helper\Data" shared="true">
-        <arguments>
-            <argument name="productOptions" xsi:type="object">Magento\Msrp\Model\Product\Options\Proxy</argument>
         </arguments>
     </type>
     <type name="Magento\Catalog\Ui\DataProvider\Product\ProductRenderCollectorComposite">

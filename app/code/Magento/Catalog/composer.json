@@ -21,7 +21,6 @@
         "magento/module-eav": "*",
         "magento/module-indexer": "*",
         "magento/module-media-storage": "*",
-        "magento/module-msrp": "*",
         "magento/module-page-cache": "*",
         "magento/module-quote": "*",
         "magento/module-store": "*",
@@ -38,7 +37,8 @@
     "suggest": {
         "magento/module-cookie": "*",
         "magento/module-sales": "*",
-        "magento/module-catalog-sample-data": "*"
+        "magento/module-catalog-sample-data": "*",
+        "magento/module-msrp": "*"
     },
     "type": "magento2-module",
     "license": [
@@ -57,7 +57,8 @@
             "Magento\\Widget\\": "BackwardCompatibility/Widget/",
             "Magento\\Eav\\": "BackwardCompatibility/Eav/",
             "Magento\\CatalogUrlRewrite\\": "BackwardCompatibility/CatalogUrlRewrite/",
-            "Magento\\Customer\\": "BackwardCompatibility/Customer/"
+            "Magento\\Customer\\": "BackwardCompatibility/Customer/",
+            "Magento\\Msrp\\": "BackwardCompatibility/Msrp/"
         }
     }
 }

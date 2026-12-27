@@ -14,7 +14,6 @@
         "magento/module-customer": "*",
         "magento/module-eav": "*",
         "magento/module-media-storage": "*",
-        "magento/module-msrp": "*",
         "magento/module-quote": "*",
         "magento/module-sales": "*",
         "magento/module-store": "*",
@@ -23,7 +22,8 @@
         "magento/module-wishlist": "*"
     },
     "suggest": {
-        "magento/module-grouped-product-sample-data": "*"
+        "magento/module-grouped-product-sample-data": "*",
+        "magento/module-reports": "*"
     },
     "type": "magento2-module",
     "license": [

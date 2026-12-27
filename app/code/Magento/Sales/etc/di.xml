@@ -127,7 +127,6 @@
             </argument>
         </arguments>
     </type>
-    <type name="Magento\Sales\Model\ResourceModel\Report" shared="false"/>
     <type name="Magento\Sales\Model\Order\Pdf\Config\Reader">
         <arguments>
             <argument name="fileName" xsi:type="string">pdf.xml</argument>
@@ -425,16 +424,6 @@
         </arguments>
     </type>
     <type name="Magento\SalesSequence\Model\ResourceModel\Profile">
-        <arguments>
-            <argument name="connectionName" xsi:type="string">sales</argument>
-        </arguments>
-    </type>
-    <type name="Magento\Sales\Model\ResourceModel\Report\Order\Createdat">
-        <arguments>
-            <argument name="connectionName" xsi:type="string">sales</argument>
-        </arguments>
-    </type>
-    <type name="Magento\Sales\Model\ResourceModel\Report\Bestsellers">
         <arguments>
             <argument name="connectionName" xsi:type="string">sales</argument>
         </arguments>

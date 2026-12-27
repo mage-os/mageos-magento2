@@ -43,6 +43,39 @@ class ChangeOutputArrayTest extends TestCase
         $this->changeOutputArray = new ChangeOutputArray($this->priceRendererMock, $this->defaultRendererMock);
     }
 
+    /**
+     * @param string $type
+     * @param int $childPrice
+     * @param int $expected
+     */
+    #[DataProvider('parentTypes')]
+    public function testChildPrice(string $type, int $childPrice, int $expected): void
+    {
+        $this->priceRendererMock->method('getTotalAmount')->willReturn(0);
+        $this->priceRendererMock->method('getBaseTotalAmount')->willReturn(0);
+        $this->defaultRendererMock->method('getTotalAmount')->willReturn(0);
+        $result = $this->changeOutputArray->execute($this->createStub(OrderItemInterface::class), [
+            OrderItemInterface::PRICE => $childPrice,
+            OrderItemInterface::PARENT_ITEM => [
+                OrderItemInterface::PRODUCT_TYPE => $type,
+                OrderItemInterface::PRICE => 50
+            ]
+        ]);
+        self::assertSame($expected, $result[OrderItemInterface::PRICE]);
+    }
+
+    /**
+     * @return array
+     */
+    public static function parentTypes(): array
+    {
+        return [
+            ['bundle', 0, 50],
+            ['bundle', 10, 10],
+            ['configurable', 0, 0]
+        ];
+    }
+
     #[DataProvider('negativeTotals')]
     public function testNoNegativeValue($totals, $expected)
     {

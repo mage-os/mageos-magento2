@@ -65,16 +65,6 @@
     <type name="Magento\Quote\Model\Cart\TotalsConverter">
         <plugin name="add_tax_details" type="Magento\Tax\Model\Quote\GrandTotalDetailsPlugin"/>
     </type>
-    <type name="Magento\Tax\Model\ResourceModel\Report\Tax\Createdat">
-        <arguments>
-            <argument name="connectionName" xsi:type="string">sales</argument>
-        </arguments>
-    </type>
-    <type name="Magento\Tax\Model\ResourceModel\Report\Tax\Updatedat">
-        <arguments>
-            <argument name="connectionName" xsi:type="string">sales</argument>
-        </arguments>
-    </type>
     <type name="Magento\Sales\Api\OrderRepositoryInterface">
         <plugin name="add_taxes_extension_attributes" type="Magento\Tax\Model\Plugin\AddTaxesExtensionAttribute"/>
     </type>
