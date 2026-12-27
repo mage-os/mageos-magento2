@@ -52,7 +52,7 @@ class DeployStaticOptions
     /**
      * Use specific deployment strategy
      */
-    const STRATEGY = Strategy::OPTION;
+    public const STRATEGY = Strategy::OPTION;
 
     /**
      * Key for jobs option
