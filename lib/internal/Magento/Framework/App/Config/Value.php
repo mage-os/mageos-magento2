@@ -121,13 +121,13 @@ class Value extends \Magento\Framework\Model\AbstractModel implements \Magento\F
     /**
      * Processing object after save data
      *
-     * {@inheritdoc}. In addition, it sets status 'invalidate' for config caches
+     * Invalidate config for standalone writes. Section saves reload it at the end of the batch.
      *
      * @return $this
      */
     public function afterSave()
     {
-        if ($this->isValueChanged()) {
+        if (!ConfigSave::isReloadPending() && $this->isValueChanged()) {
             $this->cacheTypeList->invalidate(\Magento\Framework\App\Cache\Type\Config::TYPE_IDENTIFIER);
         }
 
@@ -137,14 +137,16 @@ class Value extends \Magento\Framework\Model\AbstractModel implements \Magento\F
     /**
      * Processing object after delete data
      *
-     * {@inheritdoc}. In addition, it sets status 'invalidate' for config caches
+     * Invalidate config for standalone writes. Section saves reload it at the end of the batch.
      *
      * @return $this
      * @since 100.1.0
      */
     public function afterDelete()
     {
-        $this->cacheTypeList->invalidate(\Magento\Framework\App\Cache\Type\Config::TYPE_IDENTIFIER);
+        if (!ConfigSave::isReloadPending()) {
+            $this->cacheTypeList->invalidate(\Magento\Framework\App\Cache\Type\Config::TYPE_IDENTIFIER);
+        }
 
         return parent::afterDelete();
     }

@@ -8,6 +8,7 @@ namespace Magento\Config\Model;
 use Magento\Config\Model\Config\Reader\Source\Deployed\SettingChecker;
 use Magento\Config\Model\Config\Structure\Element\Group;
 use Magento\Config\Model\Config\Structure\Element\Field;
+use Magento\Framework\App\Config\ConfigSave;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\ScopeInterface;
 use Magento\Framework\App\ScopeResolverPool;
@@ -19,7 +20,6 @@ use Magento\Store\Model\ScopeTypeNormalizer;
  *
  * Used to save configuration
  *
- * @author     Magento Core Team <core@magentocommerce.com>
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @api
  * @since 100.0.2
@@ -174,11 +174,13 @@ class Config extends \Magento\Framework\DataObject
      */
     public function save()
     {
+        $this->unsetData('changed_paths');
         $this->initScope();
 
         $sectionId = $this->getSection();
         $groups = $this->getGroups();
         if (empty($groups)) {
+            $this->setData('changed_paths', []);
             return $this;
         }
 
@@ -212,14 +214,14 @@ class Config extends \Magento\Framework\DataObject
             $changedPaths[] = $this->getChangedPaths($sectionId, $groupId, $groupData, $oldConfig, $extraOldGroups);
         }
         $changedPaths = array_merge([], ...$changedPaths);
+        $previousValues = $this->getEffectiveValues($changedPaths);
 
-        try {
+        ConfigSave::execute($this->_appConfig, static function () use ($deleteTransaction, $saveTransaction) {
             $deleteTransaction->delete();
             $saveTransaction->save();
+        });
 
-            // re-init configuration
-            $this->_appConfig->reinit();
-
+        try {
             // website and store codes can be used in event implementation, so set them as well
             $this->_eventManager->dispatch(
                 "admin_system_config_changed_section_{$this->getSection()}",
@@ -236,8 +238,42 @@ class Config extends \Magento\Framework\DataObject
         }
 
         $this->pillPut->put();
+        // Forms can post defaults, arrays and masked values. Keep the section event's original path list.
+        $effectiveChanges = [];
+        foreach ($this->getEffectiveValues($changedPaths) as $path => $values) {
+            if ($previousValues[$path] !== $values) {
+                $effectiveChanges[] = $path;
+            }
+        }
+        $this->setData('changed_paths', $effectiveChanges);
 
         return $this;
+    }
+
+    /**
+     * Read the effective values for the same scopes as _processGroup().
+     *
+     * @param string[] $paths
+     * @return array
+     */
+    private function getEffectiveValues(array $paths): array
+    {
+        $scopes = [[$this->getScope(), $this->getScopeCode()]];
+        if ($paths && $this->_storeManager->isSingleStoreMode()) {
+            // _checkSingleStoreMode() can redirect website-only fields in the same form.
+            $websites = $this->_storeManager->getWebsites();
+            if ($websites) {
+                $scopes[] = [StoreScopeInterface::SCOPE_WEBSITES, reset($websites)->getCode()];
+            }
+        }
+
+        $values = [];
+        foreach ($paths as $path) {
+            foreach ($scopes as [$scope, $code]) {
+                $values[$path][] = $this->_appConfig->getValue($path, $scope, $code);
+            }
+        }
+        return $values;
     }
 
     /**
@@ -324,13 +360,12 @@ class Config extends \Magento\Framework\DataObject
      */
     private function isValueChanged(array $oldConfig, string $path, array $fieldData): bool
     {
-        if (isset($oldConfig[$path]['value'])) {
-            $result = !isset($fieldData['value']) || $oldConfig[$path]['value'] !== $fieldData['value'];
-        } else {
-            $result = empty($fieldData['inherit']);
+        if (!empty($fieldData['inherit'])) {
+            return isset($oldConfig[$path]);
         }
 
-        return $result;
+        return !isset($oldConfig[$path]['value'], $fieldData['value'])
+            || $oldConfig[$path]['value'] !== $fieldData['value'];
     }
 
     /**

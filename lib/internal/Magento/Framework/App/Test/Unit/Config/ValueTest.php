@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace Magento\Framework\App\Test\Unit\Config;
 
 use Magento\Framework\App\Cache\TypeListInterface;
+use Magento\Framework\App\Config\ConfigSave;
+use Magento\Framework\App\Config\ReinitableConfigInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Config\Value;
 use Magento\Framework\Event\ManagerInterface;
@@ -175,6 +177,49 @@ class ValueTest extends TestCase
             [0, 'some_value'],
             [1, 'other_value']
         ];
+    }
+
+    /**
+     * @return void
+     */
+    public function testSectionSaveReloadsConfigurationAfterBothTransactions(): void
+    {
+        $config = $this->createMock(ReinitableConfigInterface::class);
+        $config->expects($this->once())->method('reinit');
+        $this->cacheTypeListMock->expects($this->never())->method('invalidate');
+        ConfigSave::execute($config, function (): void {
+            $this->model->setValue('new value');
+            $this->model->afterSave();
+            $this->model->afterDelete();
+        });
+    }
+
+    /**
+     * A failed nested write cannot suppress invalidations from the rest of the request.
+     */
+    public function testFailureRestoresThePreviousReloadState(): void
+    {
+        $config = $this->createMock(ReinitableConfigInterface::class);
+        $config->expects($this->exactly(2))->method('reinit');
+        $this->cacheTypeListMock->expects($this->once())->method('invalidate')->with('config');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Write failed');
+        try {
+            ConfigSave::execute($config, function () use ($config): void {
+                try {
+                    ConfigSave::execute($config, static function (): void {
+                        throw new \RuntimeException('Write failed');
+                    });
+                } finally {
+                    self::assertTrue(ConfigSave::isReloadPending());
+                    $this->model->afterDelete();
+                }
+            });
+        } finally {
+            self::assertFalse(ConfigSave::isReloadPending());
+            $this->model->afterDelete();
+        }
     }
 
     /**
