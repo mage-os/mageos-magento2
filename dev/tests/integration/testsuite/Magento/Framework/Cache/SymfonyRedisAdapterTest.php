@@ -9,8 +9,11 @@ namespace Magento\Framework\Cache;
 
 use Magento\Framework\App\Cache\Frontend\Factory;
 use Magento\Framework\App\DeploymentConfig;
+use Magento\Framework\Cache\Frontend\Adapter\SymfonyAdapterProvider;
 use Magento\TestFramework\Helper\Bootstrap;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\TagAwareAdapter;
 
 /**
  * Integration test for Symfony cache with Redis backend
@@ -920,6 +923,46 @@ class SymfonyRedisAdapterTest extends TestCase
 
         // After clean, preloaded key should not exist (was removed)
         $this->assertFalse($cache->load($preloadKey1), 'Preloaded key should be removed after clean all');
+    }
+
+    /**
+     * Another worker can purge the shared store without access to this worker's fast cache.
+     *
+     * @param string $backend
+     */
+    #[DataProvider('persistentBackendProvider')]
+    public function testTwoLevelCacheObservesRemoteTagInvalidation(string $backend): void
+    {
+        $provider = Bootstrap::getObjectManager()->get(SymfonyAdapterProvider::class);
+        $namespace = uniqid('twolevel_');
+        $connection = ['server' => self::$redisServer, 'database' => 2, 'persistent' => false];
+        $options = ['slow_backend' => $backend, 'slow_backend_options' => $connection];
+        $local = $provider->createAdapter('twolevel', $options, $namespace, 600);
+        $remote = new TagAwareAdapter($provider->createAdapter('redis', $connection, $namespace . '_slow', 600));
+
+        try {
+            self::assertTrue($local->save($local->getItem('page')->set('before')->tag('CONTENT')));
+            self::assertTrue($local->save($local->getItem('other')->set('control')->tag('OTHER')));
+            self::assertSame('before', $local->getItem('page')->get());
+            self::assertSame('before', $remote->getItem('page')->get());
+            self::assertTrue($remote->invalidateTags(['CONTENT']));
+
+            $reader = $provider->createAdapter('twolevel', $options, $namespace, 600);
+            self::assertFalse($reader->getItem('page')->isHit());
+            self::assertSame('control', $reader->getItem('other')->get());
+            self::assertTrue($reader->save($reader->getItem('page')->set('after')->tag('CONTENT')));
+            self::assertSame('after', $remote->getItem('page')->get());
+        } finally {
+            $local->clear();
+        }
+    }
+
+    /**
+     * @return array
+     */
+    public static function persistentBackendProvider(): array
+    {
+        return [['redis'], ['valkey']];
     }
 
     /**
