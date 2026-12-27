@@ -85,6 +85,20 @@ class MagentoDatabaseAdapterTest extends TestCase
     }
 
     /**
+     * Resolving a table or connection can load configuration through the still-initializing cache pool.
+     */
+    public function testConstructionDoesNotAccessTheDatabase(): void
+    {
+        $resource = $this->createMock(ResourceConnection::class);
+        $resource->expects($this->never())->method('getConnection');
+        $resource->expects($this->never())->method('getTableName');
+
+        $adapter = new MagentoDatabaseAdapter($resource, $this->serializerMock);
+
+        $this->assertInstanceOf(Database::class, $adapter->getBackend());
+    }
+
+    /**
      * Test constructor with empty namespace
      */
     public function testConstructorWithEmptyNamespace(): void

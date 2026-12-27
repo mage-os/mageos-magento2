@@ -253,6 +253,12 @@ class DatabaseTest extends TestCase
                 ),
                 'expected' => true
             ],
+            'identical_upsert' => [
+                'options' => static fn (self $testCase) => $testCase->getOptionsWithStoreData(
+                    static fn (self $testCase) => $testCase->getSaveAdapterMock(0)
+                ),
+                'expected' => true
+            ],
             'minor_case_with_store_data' => [
                 'options' => static fn (self $testCase) => $testCase->getOptionsWithStoreData(
                     static fn (self $testCase) => $testCase->getSaveAdapterMock(false)
@@ -267,7 +273,7 @@ class DatabaseTest extends TestCase
     }
 
     /**
-     * @param bool $result
+     * @param bool|int $result
      * @return Mysql|MockObject
      */
     protected function getSaveAdapterMock($result): Mysql

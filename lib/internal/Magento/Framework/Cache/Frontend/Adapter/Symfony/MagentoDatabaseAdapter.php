@@ -66,11 +66,11 @@ class MagentoDatabaseAdapter implements AdapterInterface
         $this->namespace = $namespace;
         $this->defaultLifetime = $defaultLifetime;
 
-        // Create Database backend with Magento's resource connection
+        // Resolving the connection can read configuration through the cache pool being constructed.
         $this->backend = new Database([
-            'adapter' => $resource->getConnection(),
-            'data_table' => $resource->getTableName('cache'),
-            'tags_table' => $resource->getTableName('cache_tag'),
+            'adapter_callback' => static fn () => $resource->getConnection(),
+            'data_table_callback' => static fn () => $resource->getTableName('cache'),
+            'tags_table_callback' => static fn () => $resource->getTableName('cache_tag'),
             'store_data' => true
         ]);
     }

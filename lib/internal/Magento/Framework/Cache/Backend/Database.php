@@ -240,7 +240,8 @@ class Database extends AbstractBackend implements ExtendedBackendInterface
                     "VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE {$dataCol}=VALUES({$dataCol}), " .
                     "{$updateCol}=VALUES({$updateCol}), {$expireCol}=VALUES({$expireCol})";
 
-                $result = $connection->query($query, [$id, $data, $time, $time, $expire])->rowCount();
+                // An identical upsert affects zero rows but still needs to save any new tags.
+                $result = $connection->query($query, [$id, $data, $time, $time, $expire])->rowCount() !== false;
             }
             if ($result) {
                 $result = $this->_saveTags($id, $tags);
