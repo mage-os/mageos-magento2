@@ -12,6 +12,8 @@ namespace Magento\Directory\Block\Adminhtml\Frontend\Currency;
 class Base extends \Magento\Config\Block\System\Config\Form\Field
 {
     /**
+     * Render the base currency field.
+     *
      * @param \Magento\Framework\Data\Form\Element\AbstractElement $element
      * @return string
      */
