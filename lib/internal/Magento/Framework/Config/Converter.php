@@ -72,11 +72,12 @@ class Converter implements \Magento\Framework\Config\ConverterInterface
             case 'media':
                 foreach ($childNode->childNodes as $mediaNode) {
                     if ($mediaNode instanceof \DOMElement) {
-                        $mediaNodesArray =
-                            $this->extractorPool->nodeProcessor($mediaNode->tagName)->process(
-                                $mediaNode,
-                                $childNode->tagName
-                            );
+                        $processor = $this->extractorPool->nodeProcessor($mediaNode->tagName);
+                        if ($processor === null) {
+                            // A theme can declare media for a module that is not installed.
+                            continue;
+                        }
+                        $mediaNodesArray = $processor->process($mediaNode, $childNode->tagName);
                         $output = array_merge_recursive($output, $mediaNodesArray);
                     }
                 }

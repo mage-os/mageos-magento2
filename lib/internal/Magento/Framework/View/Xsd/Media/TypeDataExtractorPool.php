@@ -44,7 +44,7 @@ class TypeDataExtractorPool
      * Get node processor from corresponding module
      *
      * @param string $tagName
-     * @return object
+     * @return TypeDataExtractorInterface|null
      */
     public function nodeProcessor($tagName)
     {
