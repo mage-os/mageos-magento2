@@ -26,8 +26,6 @@ class TypeFactory
     ];
 
     /**
-     * Object manager
-     *
      * @var \Magento\Framework\ObjectManagerInterface
      */
     protected $_objectManager;
