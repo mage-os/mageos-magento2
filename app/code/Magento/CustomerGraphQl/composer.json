@@ -11,7 +11,7 @@
         "magento/module-graph-ql": "*",
         "magento/module-newsletter": "*",
         "magento/module-integration": "*",
-        "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/framework": "*",
         "magento/module-directory": "*",
         "magento/module-tax": "*",

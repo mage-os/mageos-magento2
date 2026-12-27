@@ -7,13 +7,14 @@
     "require": {
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
-        "magento/module-backup": "*",
+        "magento/module-authorization": "*",
         "magento/module-config": "*",
         "magento/module-developer": "*",
         "magento/module-directory": "*",
         "magento/module-eav": "*",
         "magento/module-require-js": "*",
         "magento/module-security": "*",
+        "magento/module-store-config": "*",
         "magento/module-store": "*",
         "magento/module-translation": "*",
         "magento/module-ui": "*",
@@ -34,7 +35,9 @@
             "cli_commands.php"
         ],
         "psr-4": {
-            "Magento\\Backend\\": ""
+            "Magento\\Backend\\": "",
+            "Magento\\Store\\": "BackwardCompatibility/Store/",
+            "Magento\\Directory\\": "BackwardCompatibility/Directory/"
         }
     }
 }

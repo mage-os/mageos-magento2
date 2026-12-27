@@ -9,7 +9,8 @@
         "magento/framework": "*",
         "magento/module-cookie": "*",
         "magento/module-sales": "*",
-        "magento/module-store": "*"
+        "magento/module-store": "*",
+        "magento/module-store-config": "*"
     },
     "suggest": {
         "magento/module-config": "*"

@@ -45,6 +45,14 @@ class Delete extends \Magento\Backend\Block\Widget\Form\Container
     }
 
     /**
+     * @inheritDoc
+     */
+    protected function _buildFormClassName()
+    {
+        return Delete\StoreForm::class;
+    }
+
+    /**
      * Get edit form container header text
      *
      * @return \Magento\Framework\Phrase

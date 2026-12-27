@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace Magento\Translation\Test\Unit\Model\Json;
 
-use Magento\Backend\App\Area\FrontNameResolver;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\AreaList;
 use Magento\Framework\TranslateInterface;
@@ -150,7 +149,7 @@ class PreProcessorTest extends TestCase
         return [
             'adminhtml_area' => [
                 [
-                    'area_code' => FrontNameResolver::AREA_CODE
+                    'area_code' => Area::AREA_ADMINHTML
                 ],
                 [
                     'areaList_getArea' => 0,

@@ -4,7 +4,7 @@
     "type": "magento2-module",
     "require": {
         "php": "~8.3.0||~8.4.0||~8.5.0",
-        "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-catalog": "*",
         "magento/module-catalog-graph-ql": "*",
         "magento/module-url-rewrite-graph-ql": "*",

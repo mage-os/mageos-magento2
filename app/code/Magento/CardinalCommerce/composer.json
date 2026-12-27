@@ -9,7 +9,7 @@
         "magento/framework": "*",
         "magento/module-checkout": "*",
         "magento/module-payment": "*",
-        "magento/module-store": "*"
+        "magento/module-store-config": "*"
     },
     "type": "magento2-module",
     "license": [

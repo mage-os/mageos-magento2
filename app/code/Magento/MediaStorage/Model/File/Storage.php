@@ -306,7 +306,7 @@ class Storage extends AbstractModel
 
         $config['update_time'] = $this->_scopeConfig->getValue(
             self::XML_PATH_MEDIA_UPDATE_TIME,
-            \Magento\Store\Model\ScopeInterface::SCOPE_STORE
+            \Magento\Framework\App\Config::SCOPE_STORE
         );
 
         return $config;

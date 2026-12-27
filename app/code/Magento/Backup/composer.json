@@ -9,7 +9,7 @@
         "magento/framework": "*",
         "magento/module-backend": "*",
         "magento/module-cron": "*",
-        "magento/module-store": "*"
+        "magento/module-store-config": "*"
     },
     "type": "magento2-module",
     "license": [
@@ -21,7 +21,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\Backup\\": ""
+            "Magento\\Backup\\": "",
+            "Magento\\Backend\\": "BackwardCompatibility/Backend/"
         }
     }
 }

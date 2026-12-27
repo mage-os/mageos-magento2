@@ -352,4 +352,21 @@ class DataTest extends TestCase
 
         return $elementHtmlSelect;
     }
+
+    public function testRegionLoaderWithoutAdminRoute(): void
+    {
+        self::assertSame('', $this->block->getLoadrRegionUrl());
+    }
+
+    public function testRegionLoaderWithAdminRoute(): void
+    {
+        $this->helperDataMock->method('getRegionLoaderRoute')->willReturn('directory/json/countryRegion');
+        $url = $this->createMock(\Magento\Framework\UrlInterface::class);
+        (new ObjectManager($this))->setBackwardCompatibleProperty($this->block, '_urlBuilder', $url);
+        $url->expects(self::once())
+            ->method('getUrl')
+            ->with('directory/json/countryRegion')
+            ->willReturn('https://example.test/region');
+        self::assertSame('https://example.test/region', $this->block->getLoadrRegionUrl());
+    }
 }

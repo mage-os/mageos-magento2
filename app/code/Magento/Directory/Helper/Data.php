@@ -145,6 +145,16 @@ class Data extends AbstractHelper implements ResetAfterRequestInterface
     }
 
     /**
+     * Return the optional region loader route contributed by the admin module.
+     *
+     * @return string
+     */
+    public function getRegionLoaderRoute(): string
+    {
+        return $this->_moduleManager->isEnabled('Magento_Backend') ? 'directory/json/countryRegion' : '';
+    }
+
+    /**
      * Retrieve region collection
      *
      * @return \Magento\Directory\Model\ResourceModel\Region\Collection

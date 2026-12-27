@@ -13,6 +13,7 @@
         "magento/module-google-analytics": "*",
         "magento/module-google-gtag": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-ui": "*"
     },
     "type": "magento2-module",

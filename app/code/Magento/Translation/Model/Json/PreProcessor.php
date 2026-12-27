@@ -14,7 +14,6 @@ use Magento\Framework\View\Asset\File\FallbackContext;
 use Magento\Framework\View\Asset\PreProcessor\Chain;
 use Magento\Framework\View\Asset\PreProcessorInterface;
 use Magento\Framework\View\DesignInterface;
-use Magento\Backend\App\Area\FrontNameResolver;
 use Magento\Translation\Model\Js\Config;
 use Magento\Translation\Model\Js\DataProviderInterface;
 
@@ -86,7 +85,7 @@ class PreProcessor implements PreProcessorInterface
             $context = $chain->getAsset()->getContext();
 
             $themePath = '*/*';
-            $areaCode = FrontNameResolver::AREA_CODE;
+            $areaCode = Area::AREA_ADMINHTML;
 
             if ($context instanceof FallbackContext) {
                 $themePath = $context->getThemePath();
@@ -95,7 +94,7 @@ class PreProcessor implements PreProcessorInterface
                 $this->viewDesign->setDesignTheme($themePath, $areaCode);
             }
 
-            if ($areaCode !== FrontNameResolver::AREA_CODE) {
+            if ($areaCode !== Area::AREA_ADMINHTML) {
                 $area = $this->areaList->getArea($areaCode);
                 $area->load(Area::PART_TRANSLATE);
             }

@@ -7,6 +7,7 @@
         "magento/framework": "*",
         "magento/module-wishlist": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-quote-graph-ql": "*",
         "magento/module-quote": "*",
         "magento/module-catalog": "*",

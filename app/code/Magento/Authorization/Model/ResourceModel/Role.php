@@ -5,6 +5,7 @@
  */
 namespace Magento\Authorization\Model\ResourceModel;
 
+use Magento\Authorization\Model\Acl\Admin;
 use Magento\Authorization\Model\Acl\Role\User as RoleUser;
 use Magento\Framework\Cache\CacheConstants;
 
@@ -102,7 +103,7 @@ class Role extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
      */
     protected function _afterSave(\Magento\Framework\Model\AbstractModel $role)
     {
-        $this->_cache->clean(CacheConstants::CLEANING_MODE_MATCHING_TAG, [\Magento\Backend\Block\Menu::CACHE_TAGS]);
+        $this->_cache->clean(CacheConstants::CLEANING_MODE_MATCHING_TAG, [Admin::MENU_CACHE_TAG]);
         return $this;
     }
 
@@ -120,7 +121,7 @@ class Role extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
 
         $connection->delete($this->_ruleTable, ['role_id = ?' => (int)$role->getId()]);
 
-        $this->_cache->clean(CacheConstants::CLEANING_MODE_MATCHING_TAG, [\Magento\Backend\Block\Menu::CACHE_TAGS]);
+        $this->_cache->clean(CacheConstants::CLEANING_MODE_MATCHING_TAG, [Admin::MENU_CACHE_TAG]);
 
         return $this;
     }

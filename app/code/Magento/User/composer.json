@@ -13,6 +13,7 @@
         "magento/module-integration": "*",
         "magento/module-security": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-ui": "*"
     },
     "type": "magento2-module",

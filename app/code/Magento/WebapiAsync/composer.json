@@ -9,7 +9,7 @@
         "magento/framework": "*",
         "magento/module-webapi": "*",
         "magento/module-asynchronous-operations": "*",
-        "magento/module-store": "*"
+        "magento/module-store-config": "*"
     },
     "suggest": {
         "magento/module-user": "*",

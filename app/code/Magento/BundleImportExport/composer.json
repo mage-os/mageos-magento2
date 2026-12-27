@@ -9,6 +9,7 @@
         "magento/framework": "*",
         "magento/module-bundle": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-catalog": "*",
         "magento/module-catalog-import-export": "*",
         "magento/module-eav": "*",

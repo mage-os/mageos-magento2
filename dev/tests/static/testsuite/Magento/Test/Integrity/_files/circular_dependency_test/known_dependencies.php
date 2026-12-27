@@ -12,25 +12,12 @@
 declare(strict_types=1);
 
 return [
-    'magento/module-authorization' => [
-        'magento/module-backend',
-    ],
     'magento/module-backend' => [
-        'magento/module-backup',
         'magento/module-config',
-        'magento/module-developer',
-        'magento/module-directory',
         'magento/module-eav',
         'magento/module-security',
-        'magento/module-store',
-        'magento/module-translation',
         'magento/module-ui',
         'magento/module-user',
-    ],
-    'magento/module-backup' => [
-        'magento/module-backend',
-        'magento/module-cron',
-        'magento/module-store',
     ],
     'magento/module-bundle' => [
         'magento/module-catalog',
@@ -100,23 +87,14 @@ return [
     ],
     'magento/module-config' => [
         'magento/module-backend',
-        'magento/module-cron',
         'magento/module-deploy',
-        'magento/module-directory',
         'magento/module-email',
-        'magento/module-media-storage',
-        'magento/module-store',
     ],
     'magento/module-contact' => [
         'magento/module-customer',
     ],
-    'magento/module-cron' => [
-        'magento/module-config',
-        'magento/module-store',
-    ],
     'magento/module-csp' => [
         'magento/module-deploy',
-        'magento/module-store',
     ],
     'magento/module-customer' => [
         'magento/module-captcha',
@@ -130,17 +108,7 @@ return [
     ],
     'magento/module-deploy' => [
         'magento/module-config',
-        'magento/module-store',
         'magento/module-user',
-    ],
-    'magento/module-developer' => [
-        'magento/module-config',
-        'magento/module-store',
-    ],
-    'magento/module-directory' => [
-        'magento/module-backend',
-        'magento/module-config',
-        'magento/module-store',
     ],
     'magento/module-downloadable' => [
         'magento/module-catalog',
@@ -155,14 +123,10 @@ return [
     'magento/module-eav' => [
         'magento/module-backend',
         'magento/module-config',
-        'magento/module-media-storage',
-        'magento/module-store',
     ],
     'magento/module-email' => [
         'magento/module-backend',
         'magento/module-config',
-        'magento/module-media-storage',
-        'magento/module-store',
         'magento/module-theme',
         'magento/module-ui',
         'magento/module-variable',
@@ -178,17 +142,10 @@ return [
         'magento/module-catalog',
     ],
     'magento/module-integration' => [
-        'magento/module-authorization',
         'magento/module-backend',
         'magento/module-security',
-        'magento/module-store',
         'magento/module-ui',
         'magento/module-user',
-    ],
-    'magento/module-media-storage' => [
-        'magento/module-backend',
-        'magento/module-config',
-        'magento/module-store',
     ],
     'magento/module-msrp' => [
         'magento/module-catalog',
@@ -282,7 +239,6 @@ return [
     'magento/module-security' => [
         'magento/module-backend',
         'magento/module-config',
-        'magento/module-store',
         'magento/module-user',
     ],
     'magento/module-shipping' => [
@@ -294,14 +250,6 @@ return [
         'magento/module-quote',
         'magento/module-sales',
         'magento/module-tax',
-    ],
-    'magento/module-store' => [
-        'magento/module-authorization',
-        'magento/module-backend',
-        'magento/module-config',
-        'magento/module-directory',
-        'magento/module-media-storage',
-        'magento/module-ui',
     ],
     'magento/module-tax' => [
         'magento/module-catalog',
@@ -317,37 +265,23 @@ return [
         'magento/module-config',
         'magento/module-csp',
         'magento/module-eav',
-        'magento/module-media-storage',
-        'magento/module-store',
         'magento/module-ui',
     ],
-    'magento/module-translation' => [
-        'magento/module-backend',
-        'magento/module-deploy',
-        'magento/module-developer',
-        'magento/module-store',
-        'magento/module-theme',
-    ],
     'magento/module-ui' => [
-        'magento/module-authorization',
         'magento/module-backend',
         'magento/module-eav',
-        'magento/module-store',
         'magento/module-user',
     ],
     'magento/module-user' => [
-        'magento/module-authorization',
         'magento/module-backend',
         'magento/module-email',
         'magento/module-integration',
         'magento/module-security',
-        'magento/module-store',
         'magento/module-ui',
     ],
     'magento/module-variable' => [
         'magento/module-backend',
         'magento/module-config',
-        'magento/module-store',
         'magento/module-ui',
     ],
     'magento/module-wishlist' => [

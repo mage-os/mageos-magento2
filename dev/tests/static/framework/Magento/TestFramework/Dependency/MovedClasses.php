@@ -43,8 +43,8 @@ class MovedClasses
      */
     public function useOwnerNames(string $contents, string $file): string
     {
-        if (str_contains($file, '/' . self::DIRECTORY . '/')) {
-            // Its own namespace doesn't make a moved class depend on the old module
+        if (str_ends_with($file, '.php')) {
+            // A namespace can have the same name as a class that moved to another module.
             $contents = preg_replace('~\bnamespace\s+[\w\\\\]+\s*;~', '', $contents, 1);
         }
 
@@ -66,7 +66,12 @@ class MovedClasses
         $this->ownerNames ??= $this->findMovedClasses();
         $sourceClass = preg_replace('~(?:Factory|\\\\Proxy|\\\\Interceptor)$~', '', $className);
 
-        return $this->ownerNames[$className] ?? $this->ownerNames[$sourceClass] ?? $className;
+        if (isset($this->ownerNames[$className]) || isset($this->ownerNames[$sourceClass])) {
+            return $this->ownerNames[$className] ?? $this->ownerNames[$sourceClass];
+        }
+        // Extension attributes are generated from the data interface, which may have moved too.
+        $dataInterface = preg_replace('~Extension(?:Interface)?$~', 'Interface', $sourceClass);
+        return $this->ownerNames[$dataInterface] ?? $className;
     }
 
     /**

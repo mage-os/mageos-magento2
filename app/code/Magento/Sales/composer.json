@@ -26,6 +26,7 @@
         "magento/module-sales-sequence": "*",
         "magento/module-shipping": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-tax": "*",
         "magento/module-theme": "*",
         "magento/module-ui": "*",

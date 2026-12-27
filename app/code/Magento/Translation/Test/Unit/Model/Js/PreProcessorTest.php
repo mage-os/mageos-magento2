@@ -16,6 +16,7 @@ use Magento\Framework\View\Asset\PreProcessor\Chain;
 use Magento\Translation\Model\Js\Config;
 use Magento\Translation\Model\Js\PreProcessor;
 use Symfony\Component\Console\Input\ArgvInput;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class PreProcessorTest extends TestCase
@@ -60,6 +61,37 @@ class PreProcessorTest extends TestCase
             $this->translateMock,
             $this->inputMock
         );
+    }
+
+    /**
+     * @param array $options
+     * @param bool $expected
+     * @return void
+     */
+    #[DataProvider('strategyOptions')]
+    public function testCompactStrategy(array $options, bool $expected): void
+    {
+        $model = new PreProcessor(
+            $this->configMock,
+            $this->areaListMock,
+            $this->translateMock,
+            new ArgvInput(array_merge(['bin/magento', 'setup:static-content:deploy'], $options))
+        );
+
+        self::assertSame($expected, $model->isCheckStrategyCompact());
+    }
+
+    /**
+     * @return array
+     */
+    public static function strategyOptions(): array
+    {
+        return [
+            'default' => [[], false],
+            'long option' => [['--strategy=compact'], true],
+            'short option' => [['-s', 'compact'], true],
+            'standard' => [['--strategy', 'standard'], false],
+        ];
     }
 
     /**

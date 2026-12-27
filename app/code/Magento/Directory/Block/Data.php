@@ -77,7 +77,8 @@ class Data extends \Magento\Framework\View\Element\Template
      */
     public function getLoadrRegionUrl()
     {
-        return $this->getUrl('directory/json/countryRegion');
+        $route = $this->directoryHelper->getRegionLoaderRoute();
+        return $route ? $this->getUrl($route) : '';
     }
 
     /**

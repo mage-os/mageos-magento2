@@ -11,7 +11,8 @@
         "magento/module-config": "*",
         "magento/module-directory": "*",
         "magento/module-page-cache": "*",
-        "magento/module-store": "*"
+        "magento/module-store": "*",
+        "magento/module-store-config": "*"
     },
     "type": "magento2-module",
     "license": [

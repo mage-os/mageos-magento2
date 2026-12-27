@@ -20,6 +20,7 @@ class MovedClassesTest extends TestCase
     public function testUseOwnerNames(string $contents, string $expected): void
     {
         $movedClasses = new MovedClasses([
+            'Magento\Old\Api\Data\ItemInterface' => 'Magento\Owner\BackwardCompatibility\Old\Api\Data\ItemInterface',
             'Magento\Old\Model\Moved' => 'Magento\Owner\BackwardCompatibility\Old\Model\Moved',
         ]);
 
@@ -32,6 +33,10 @@ class MovedClassesTest extends TestCase
     public static function contentsDataProvider(): array
     {
         return [
+            'namespace sharing a name with a moved class' => [
+                '<?php namespace Magento\Old\Model\Moved; class Options {}',
+                '<?php  class Options {}',
+            ],
             'moved class' => [
                 'new \Magento\Old\Model\Moved();',
                 'new \Magento\Owner\BackwardCompatibility\Old\Model\Moved();',
@@ -39,6 +44,14 @@ class MovedClassesTest extends TestCase
             'generated class of a moved class' => [
                 'use Magento\Old\Model\MovedFactory;',
                 'use Magento\Owner\BackwardCompatibility\Old\Model\Moved;',
+            ],
+            'generated extension attributes interface' => [
+                'use Magento\Old\Api\Data\ItemExtensionInterface;',
+                'use Magento\Owner\BackwardCompatibility\Old\Api\Data\ItemInterface;',
+            ],
+            'generated extension attributes factory' => [
+                'use Magento\Old\Api\Data\ItemExtensionFactory;',
+                'use Magento\Owner\BackwardCompatibility\Old\Api\Data\ItemInterface;',
             ],
             'layout block' => [
                 '<block class="Magento\Old\Model\Moved" name="moved"/>',

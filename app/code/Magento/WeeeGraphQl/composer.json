@@ -6,7 +6,7 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
         "magento/module-sales": "*",
-        "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-tax": "*",
         "magento/module-weee": "*"
     },

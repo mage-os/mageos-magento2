@@ -7,9 +7,9 @@ declare(strict_types=1);
 
 namespace Magento\Developer\Model\Logger\Handler;
 
-use Magento\Config\Setup\ConfigOptionsList;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\DeploymentConfig;
+use Magento\Framework\Config\ConfigOptionsListConstants;
 use Monolog\LogRecord;
 
 /**
@@ -56,7 +56,7 @@ class Syslog extends \Magento\Framework\Logger\Handler\Syslog
      */
     private function isLoggingEnabled(): bool
     {
-        $configValue = $this->deploymentConfig->get(ConfigOptionsList::CONFIG_PATH_SYSLOG_LOGGING);
+        $configValue = $this->deploymentConfig->get(ConfigOptionsListConstants::CONFIG_PATH_SYSLOG_LOGGING);
         return (bool)$configValue;
     }
 }

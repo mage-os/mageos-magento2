@@ -10,6 +10,7 @@
         "magento/module-backend": "*",
         "magento/module-directory": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-ui": "*"
     },
     "type": "magento2-module",

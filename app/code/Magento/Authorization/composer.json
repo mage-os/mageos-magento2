@@ -6,7 +6,9 @@
     },
     "require": {
         "php": "~8.3.0||~8.4.0||~8.5.0",
-        "magento/framework": "*",
+        "magento/framework": "*"
+    },
+    "suggest": {
         "magento/module-backend": "*"
     },
     "type": "magento2-module",

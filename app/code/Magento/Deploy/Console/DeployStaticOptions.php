@@ -7,6 +7,7 @@
 namespace Magento\Deploy\Console;
 
 use Magento\Deploy\Process\Queue;
+use Magento\Framework\App\View\Deployment\Strategy;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
 
@@ -51,7 +52,7 @@ class DeployStaticOptions
     /**
      * Use specific deployment strategy
      */
-    const STRATEGY = 'strategy';
+    const STRATEGY = Strategy::OPTION;
 
     /**
      * Key for jobs option

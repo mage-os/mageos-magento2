@@ -6,7 +6,7 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/module-catalog": "*",
         "magento/module-review": "*",
-        "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/framework": "*"
     },
     "suggest": {

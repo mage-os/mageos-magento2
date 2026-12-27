@@ -10,7 +10,7 @@ namespace Magento\Translation\Model\Inline;
 use DOMDocument;
 use Normalizer;
 use Laminas\Filter\FilterInterface;
-use Magento\Backend\App\Area\FrontNameResolver;
+use Magento\Framework\App\Area;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Translate\Inline\ParserInterface;
 use Magento\Translation\Model\ResourceModel\StringFactory;
@@ -245,7 +245,7 @@ class Parser implements ParserInterface
         /** @var $resource StringUtils */
         $resource = $this->_resourceFactory->create();
         foreach ($translateParams as $param) {
-            if ($this->_appState->getAreaCode() == FrontNameResolver::AREA_CODE) {
+            if ($this->_appState->getAreaCode() == Area::AREA_ADMINHTML) {
                 $storeId = 0;
             } elseif (empty($param['perstore'])) {
                 $resource->deleteTranslate($param['original'], null, false);

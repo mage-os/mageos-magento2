@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace Magento\Config\Setup;
 
 use Magento\Framework\App\DeploymentConfig;
+use Magento\Framework\Config\ConfigOptionsListConstants;
 use Magento\Framework\Config\Data\ConfigData;
 use Magento\Framework\Config\Data\ConfigDataFactory;
 use Magento\Framework\Config\File\ConfigFilePool;
@@ -27,7 +28,7 @@ class ConfigOptionsList implements ConfigOptionsListInterface
     /**
      * Path to the debug_logging value in the deployment config.
      */
-    public const CONFIG_PATH_DEBUG_LOGGING = 'dev/debug/debug_logging';
+    public const CONFIG_PATH_DEBUG_LOGGING = ConfigOptionsListConstants::CONFIG_PATH_DEBUG_LOGGING;
 
     /**
      * Input key for the syslog_logging option.
@@ -37,7 +38,7 @@ class ConfigOptionsList implements ConfigOptionsListInterface
     /**
      * Path to the syslog_logging value in the deployment config.
      */
-    public const CONFIG_PATH_SYSLOG_LOGGING = 'dev/syslog/syslog_logging';
+    public const CONFIG_PATH_SYSLOG_LOGGING = ConfigOptionsListConstants::CONFIG_PATH_SYSLOG_LOGGING;
 
     /**
      * @var ConfigDataFactory

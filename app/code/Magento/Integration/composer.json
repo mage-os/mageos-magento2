@@ -10,7 +10,7 @@
         "magento/module-authorization": "*",
         "magento/module-backend": "*",
         "magento/module-security": "*",
-        "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-user": "*",
         "magento/module-ui": "*"
     },

@@ -11,6 +11,7 @@
         "magento/module-media-gallery-ui-api": "*",
         "magento/module-media-storage": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-theme": "*",
         "magento/module-ui": "*",
         "magento/module-variable": "*",

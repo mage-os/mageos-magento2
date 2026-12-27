@@ -168,4 +168,17 @@
     </type>
     <preference for="CsrfRequestValidator" type="Magento\Backend\App\Request\BackendValidator" />
     <preference for="Magento\Backend\Model\Image\UploadResizeConfigInterface" type="Magento\Backend\Model\Image\UploadResizeConfig" />
+    <preference for="Magento\Framework\Translate\Inline\ConfigInterface" type="Magento\Backend\Model\Translate\Inline\Config" />
+    <type name="Magento\Framework\Translate\Inline">
+        <arguments>
+            <argument name="url" xsi:type="object">Magento\Backend\Model\UrlInterface</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\Notification\MessageList">
+        <arguments>
+            <argument name="messages" xsi:type="array">
+                <item name="empty_assigned_group_category" xsi:type="string">Magento\Store\Model\Message\EmptyGroupCategory</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

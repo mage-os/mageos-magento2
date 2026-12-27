@@ -8,6 +8,7 @@
         "magento/module-integration": "*",
         "magento/module-reports": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/framework": "*"
     },
     "type": "magento2-module",

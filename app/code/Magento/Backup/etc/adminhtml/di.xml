@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage-OS. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Magento\Backend\Model\Store\BackupInterface" type="Magento\Backup\Model\StoreBackup"/>
+    <preference for="Magento\Backend\Block\System\Store\Delete\StoreForm"
+                type="Magento\Backend\Block\System\Store\Delete\Form"/>
+</config>
