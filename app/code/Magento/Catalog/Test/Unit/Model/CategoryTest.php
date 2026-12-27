@@ -19,6 +19,7 @@ use Magento\CatalogUrlRewrite\Model\CategoryUrlPathGenerator;
 use Magento\Framework\Api\AttributeValue;
 use Magento\Framework\Api\AttributeValueFactory;
 use Magento\Framework\Api\MetadataObjectInterface;
+use Magento\Framework\App\CacheInterface;
 use Magento\Framework\Filter\FilterManager;
 use Magento\Framework\Indexer\IndexerInterface;
 use Magento\Framework\Indexer\IndexerRegistry;
@@ -659,6 +660,45 @@ class CategoryTest extends TestCase
                 ['moved_category_id' => 4, 'affected_category_ids' => [4, 3, 5]],
                 'cat_c_menu'
             ],
+        ];
+    }
+
+    /**
+     * A visitor can cache the previous navigation again until the save is committed and indexed.
+     *
+     * @param array $change
+     * @param bool $isCleaned
+     * @return void
+     */
+    #[DataProvider('navigationCachedDuringSaveDataProvider')]
+    public function testReindexCleansNavigationCachedDuringSave(array $change, bool $isCleaned): void
+    {
+        $cache = $this->createMock(CacheInterface::class);
+        $cache->expects($isCleaned ? $this->once() : $this->never())
+            ->method('clean')
+            ->with([Category::CACHE_TAG_MENU]);
+        (new \ReflectionProperty(Category::class, '_cacheManager'))->setValue($this->category, $cache);
+        $this->flatState->method('isFlatEnabled')->willReturn(false);
+        $this->productIndexer->method('isScheduled')->willReturn(true);
+        $this->indexerRegistry->method('get')->willReturn($this->productIndexer);
+
+        $this->category->setData(['path' => '1/2/4', 'parent_id' => 2, 'name' => 'Bags', 'is_active' => '1']);
+        $this->category->setId(4);
+        $this->category->setOrigData();
+        $this->category->addData($change);
+
+        $this->category->reindex();
+    }
+
+    /**
+     * @return array
+     */
+    public static function navigationCachedDuringSaveDataProvider(): array
+    {
+        return [
+            'disabled' => [['is_active' => '0'], true],
+            'renamed' => [['name' => 'Backpacks'], true],
+            'description' => [['description' => 'New'], false],
         ];
     }
 }

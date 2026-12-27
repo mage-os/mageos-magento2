@@ -1148,6 +1148,13 @@ class Category extends \Magento\Catalog\Model\AbstractModel implements
                 $productIndexer->reindexList($this->getPathIds());
             }
         }
+
+        $menuTags = array_values(preg_grep('/^' . self::CACHE_TAG_MENU . '(_|$)/', $this->getIdentities()));
+        if ($menuTags) {
+            // Until now, other requests could read the previous navigation and cache it again.
+            $this->_cacheManager->clean($menuTags);
+            $this->_eventManager->dispatch('clean_cache_by_tags', ['object' => $this]);
+        }
     }
 
     /**
