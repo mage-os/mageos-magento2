@@ -493,7 +493,9 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
         $runtimeDependencies = [
             // The page cache plugin needs the preference for GetLoggedAsCustomerAdminIdInterface.
             'Magento\LoginAsCustomerPageCache' => 'Magento\LoginAsCustomer',
-            // The coupon field uses the AppliedCoupon type defined in QuoteGraphQl.
+            // Order addresses use CountryCodeEnum from the customer schema.
+            'Magento\SalesGraphQl' => 'Magento\CustomerGraphQl',
+            // The rules field extends the Cart type defined in QuoteGraphQl.
             'Magento\SalesRuleGraphQl' => 'Magento\QuoteGraphQl',
         ];
         foreach ($runtimeDependencies as $module => $dependency) {

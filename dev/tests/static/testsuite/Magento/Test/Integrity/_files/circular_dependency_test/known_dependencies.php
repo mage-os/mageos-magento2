@@ -232,9 +232,6 @@ return [
         'magento/module-shipping',
         'magento/module-tax',
     ],
-    'magento/module-quote-graph-ql' => [
-        'magento/module-sales-graph-ql',
-    ],
     'magento/module-reports' => [
         'magento/module-catalog',
         'magento/module-catalog-inventory',
@@ -272,9 +269,6 @@ return [
         'magento/module-shipping',
         'magento/module-tax',
         'magento/module-wishlist',
-    ],
-    'magento/module-sales-graph-ql' => [
-        'magento/module-quote-graph-ql',
     ],
     'magento/module-sales-rule' => [
         'magento/module-captcha',

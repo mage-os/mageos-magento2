@@ -31,7 +31,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\CatalogGraphQl\\": ""
+            "Magento\\CatalogGraphQl\\": "",
+            "Magento\\QuoteGraphQl\\": "BackwardCompatibility/QuoteGraphQl/"
         }
     }
 }

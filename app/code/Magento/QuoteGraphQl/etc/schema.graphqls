@@ -8,6 +8,7 @@ type Query {
 }
 
 type Mutation {
+    reorderItems(orderNumber: String!): ReorderItemsOutput @doc(description:"Add all products from a customer's previous order to the cart.") @resolver(class: "Magento\\SalesGraphQl\\Model\\Resolver\\Reorder")
     createGuestCart(input: CreateGuestCartInput): CreateGuestCartOutput @doc(description: "Create a new shopping cart") @resolver(class: "\\Magento\\QuoteGraphQl\\Model\\Resolver\\CreateGuestCart")
     createEmptyCart(input: createEmptyCartInput @doc(description: "An optional input object that assigns the specified ID to the cart.")): String @deprecated(reason: "Use `Mutation.createGuestCart` or `Query.customerCart` for logged in customer") @resolver(class: "\\Magento\\QuoteGraphQl\\Model\\Resolver\\CreateEmptyCart") @doc(description:"Create an empty shopping cart for a guest or logged in user")
     addSimpleProductsToCart(input: AddSimpleProductsToCartInput @doc(description: "An input object that defines which simple products to add to the cart.")): AddSimpleProductsToCartOutput @resolver(class: "Magento\\QuoteGraphQl\\Model\\Resolver\\AddSimpleProductsToCart") @doc(description:"Add one or more simple products to the specified cart. We recommend using `addProductsToCart` instead.")
@@ -30,6 +31,17 @@ type Mutation {
     addProductsToCart(cartId: String! @doc(description: "The cart ID of the shopper."), cartItems: [CartItemInput!]! @doc(description: "An array that defines the products to add to the cart.")): AddProductsToCartOutput @doc(description:"Add any type of product to the cart.") @resolver(class: "Magento\\QuoteGraphQl\\Model\\Resolver\\AddProductsToCart")
     estimateTotals(input: EstimateTotalsInput! @doc(description: "An input object that specifies details for cart totals estimation")): EstimateTotalsOutput! @resolver(class: "Magento\\QuoteGraphQl\\Model\\Resolver\\EstimateTotals") @doc(description: "Estimate totals for cart based on the address")
     estimateShippingMethods(input: EstimateTotalsInput! @doc(description: "An input object that specifies details for estimation of available shipping methods")): [AvailableShippingMethod] @resolver(class: "Magento\\QuoteGraphQl\\Model\\Resolver\\EstimateShippingMethods") @doc(description: "Estimate shipping method(s) for cart based on address")
+}
+
+type ReorderItemsOutput @doc(description:"Contains the cart and any errors after adding products.") {
+    cart: Cart! @doc(description:"Detailed information about the customer's cart.")
+    userInputErrors:[CheckoutUserInputError]! @doc(description:"An array of reordering errors.")
+}
+
+type CheckoutUserInputError @doc(description:"An error encountered while adding an item to the cart."){
+    message: String! @doc(description: "A localized error message.")
+    path: [String]! @doc(description: "The path to the input field that caused an error. See the GraphQL specification about path errors for details: http://spec.graphql.org/draft/#sec-Errors")
+    code: CheckoutUserInputErrorCodes! @doc(description: "An error code that is specific to Checkout.")
 }
 
 input CreateGuestCartInput {
@@ -387,10 +399,6 @@ type SelectedPaymentMethod @doc(description: "Describes the payment method the s
     purchase_order_number: String @doc(description: "The purchase order number.")
 }
 
-type AppliedCoupon @doc(description: "Contains the applied coupon code.") {
-    code: String! @doc(description: "The coupon code the shopper applied to the card.")
-}
-
 input RemoveCouponFromCartInput @doc(description: "Specifies the cart from which to remove a coupon.") {
     cart_id: String! @doc(description: "The unique ID of a `Cart` object.")
 }
@@ -447,17 +455,6 @@ enum CartItemErrorType {
     UNDEFINED
     ITEM_QTY
     ITEM_INCREMENTS
-}
-
-type Discount @doc(description:"Defines an individual discount. A discount can be applied to the cart as a whole or to an item, shipping.") {
-    amount: Money! @doc(description:"The amount of the discount.")
-    applied_to: CartDiscountType! @doc(description:"The type of the entity the discount is applied to.")
-    label: String! @doc(description:"A description of the discount.")
-}
-
-enum CartDiscountType {
-    ITEM
-    SHIPPING
 }
 
 type CartItemPrices @doc(description: "Contains details about the price of the item, including taxes and discounts.") {
