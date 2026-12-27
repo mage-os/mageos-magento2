@@ -230,6 +230,54 @@ class SymfonyDatabaseAdapterTest extends TestCase
     }
 
     /**
+     * Rows of the Zend based cache survive an upgrade. They never expire and contain the plain string.
+     */
+    #[DbIsolation(true)]
+    public function testRowOfThePreviousCacheIsReplaced(): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $resource = $objectManager->get(ResourceConnection::class);
+        $resource->getConnection()->insert($resource->getTableName('cache'), [
+            'id' => 'dbold_RECORD',
+            'data' => '{"system":"plain JSON"}',
+            'create_time' => time(),
+            'update_time' => time(),
+            'expire_time' => 0
+        ]);
+        $cache = $objectManager->get(Factory::class)->create(['backend' => 'database', 'id_prefix' => 'dbold_']);
+        self::assertFalse($cache->load('record'));
+        self::assertTrue($cache->save('value', 'record', ['test_tag']));
+        self::assertSame('value', $cache->load('record'));
+    }
+
+    /**
+     * The daily cron job must keep the tables from growing with every page that has expired.
+     */
+    #[DbIsolation(true)]
+    public function testCleanOldRemovesExpiredEntries(): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $resource = $objectManager->get(ResourceConnection::class);
+        $connection = $resource->getConnection();
+        $cache = $objectManager->get(Factory::class)->create(['backend' => 'database', 'id_prefix' => 'dbprune_']);
+        foreach (['expired' => 3600, 'valid' => 3600, 'unlimited' => null] as $id => $lifetime) {
+            self::assertTrue($cache->save($id, $id, ['test_tag'], $lifetime));
+            self::assertSame($id, $cache->load($id));
+        }
+        $table = $resource->getTableName('cache');
+        $connection->update($table, ['expire_time' => time() - 1], ['id = ?' => 'dbprune_EXPIRED']);
+        self::assertTrue($cache->clean(CacheConstants::CLEANING_MODE_OLD));
+
+        $expected = ['dbprune_VALID', 'dbprune_UNLIMITED'];
+        $select = $connection->select()->from($table, 'id')->where('id LIKE ?', 'dbprune%');
+        self::assertEqualsCanonicalizing($expected, $connection->fetchCol($select));
+        $select = $connection->select()->distinct()
+            ->from($resource->getTableName('cache_tag'), 'cache_id')
+            ->where('cache_id LIKE ?', 'dbprune%');
+        self::assertEqualsCanonicalizing($expected, $connection->fetchCol($select));
+    }
+
+    /**
      * An explicit PSR-6 expiry of zero is different from the backend's unlimited lifetime.
      */
     #[DbIsolation(true)]

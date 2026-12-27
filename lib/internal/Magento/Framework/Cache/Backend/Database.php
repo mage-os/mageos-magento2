@@ -32,6 +32,7 @@ namespace Magento\Framework\Cache\Backend;
 
 use Magento\Framework\Cache\CacheConstants;
 use Magento\Framework\Cache\Exception\CacheException;
+use Magento\Framework\DB\Adapter\DeadlockException;
 
 /**
  * Database cache backend.
@@ -40,6 +41,9 @@ use Magento\Framework\Cache\Exception\CacheException;
  */
 class Database extends AbstractBackend implements ExtendedBackendInterface
 {
+    private const EXPIRED_BATCH_SIZE = 500;
+    private const MAX_ATTEMPTS = 5;
+
     /**
      * Available options
      *
@@ -293,22 +297,44 @@ class Database extends AbstractBackend implements ExtendedBackendInterface
                 return $operation(null);
             }
             $connection = $this->_getConnection();
-            $connection->beginTransaction();
-            try {
-                $result = $operation($connection);
-            } catch (\Throwable $e) {
-                $connection->rollBack();
-                throw $e;
+            // A deadlock also rolls back the transaction of the caller. Only the caller can repeat that one.
+            $attempts = $connection->getTransactionLevel() === 0 ? self::MAX_ATTEMPTS : 1;
+            while (true) {
+                try {
+                    return $this->executeInTransaction($connection, $operation);
+                } catch (DeadlockException $exception) {
+                    if (--$attempts === 0) {
+                        throw $exception;
+                    }
+                }
             }
-            if ($result === false) {
-                $connection->rollBack();
-            } else {
-                $connection->commit();
-            }
-            return $result;
         } finally {
             $this->_options['infinite_loop_flag'] = false;
         }
+    }
+
+    /**
+     * Commit the changes of an operation, unless it fails.
+     *
+     * @param \Magento\Framework\DB\Adapter\AdapterInterface $connection
+     * @param callable $operation
+     * @return int|bool
+     */
+    private function executeInTransaction($connection, callable $operation): int|bool
+    {
+        $connection->beginTransaction();
+        try {
+            $result = $operation($connection);
+        } catch (\Throwable $e) {
+            $connection->rollBack();
+            throw $e;
+        }
+        if ($result === false) {
+            $connection->rollBack();
+        } else {
+            $connection->commit();
+        }
+        return $result;
     }
 
     /**
@@ -331,6 +357,9 @@ class Database extends AbstractBackend implements ExtendedBackendInterface
      */
     public function clean($mode = CacheConstants::CLEANING_MODE_ALL, $tags = [])
     {
+        if ($mode === CacheConstants::CLEANING_MODE_OLD) {
+            return $this->cleanOld();
+        }
         $result = false;
         if (!$this->_options['infinite_loop_flag']) {
             $this->_options['infinite_loop_flag'] = true;
@@ -338,9 +367,6 @@ class Database extends AbstractBackend implements ExtendedBackendInterface
             switch ($mode) {
                 case CacheConstants::CLEANING_MODE_ALL:
                     $result = $this->cleanAll($connection);
-                    break;
-                case CacheConstants::CLEANING_MODE_OLD:
-                    $result = $this->cleanOld($connection);
                     break;
                 case CacheConstants::CLEANING_MODE_MATCHING_TAG:
                 case CacheConstants::CLEANING_MODE_NOT_MATCHING_TAG:
@@ -395,20 +421,24 @@ class Database extends AbstractBackend implements ExtendedBackendInterface
      */
     public function getIdsMatchingTags($tags = [])
     {
-        $select = $this->_getConnection()->select()->from(
-            $this->_getTagsTable(),
-            'cache_id'
-        )->distinct(
-            true
-        )->where(
-            'tag IN(?)',
-            $tags
-        )->group(
-            'cache_id'
-        )->having(
-            'COUNT(cache_id)=' . count($tags)
-        );
-        return $this->_getConnection()->fetchCol($select);
+        $tags = array_values(array_unique((array)$tags));
+        if (!$tags) {
+            return [];
+        }
+        // Almost every entry has the scope tags. Joining lets the database start with the rarest tag.
+        $connection = $this->_getConnection();
+        $select = $connection->select()
+            ->from(['tag_0' => $this->_getTagsTable()], 'cache_id')
+            ->where('tag_0.tag = ?', array_shift($tags));
+        foreach ($tags as $index => $tag) {
+            $alias = 'tag_' . ($index + 1);
+            $select->join(
+                [$alias => $this->_getTagsTable()],
+                $connection->quoteInto("{$alias}.cache_id = tag_0.cache_id AND {$alias}.tag = ?", $tag),
+                []
+            );
+        }
+        return $connection->fetchCol($select);
     }
 
     /**
@@ -634,33 +664,39 @@ class Database extends AbstractBackend implements ExtendedBackendInterface
      */
     private function cleanAll(\Magento\Framework\DB\Adapter\AdapterInterface $connection)
     {
+        // An entry saved in between may lose its data, but never its tags: no tag clean could find it afterwards.
+        $result = $connection->query('TRUNCATE TABLE ' . $this->_getTagsTable());
         if ($this->_options['store_data']) {
-            $result = $connection->query('TRUNCATE TABLE ' . $this->_getDataTable());
-        } else {
-            $result = true;
+            $result = $result && $connection->query('TRUNCATE TABLE ' . $this->_getDataTable());
         }
-        $result = $result && $connection->query('TRUNCATE TABLE ' . $this->_getTagsTable());
         return $result;
     }
 
     /**
-     * Clean old cache entries
+     * Remove expired entries and their index rows in batches, so that other requests only wait briefly.
      *
-     * @param \Magento\Framework\DB\Adapter\AdapterInterface $connection
      * @return bool
      * @throws CacheException
      */
-    private function cleanOld(\Magento\Framework\DB\Adapter\AdapterInterface $connection)
+    private function cleanOld(): bool
     {
-        if ($this->_options['store_data']) {
-            $result = $connection->delete(
-                $this->_getDataTable(),
-                ['expire_time> ?' => 0, 'expire_time<= ?' => time()]
-            );
-            return $result;
-        } else {
-            $result = true;
-            return $result;
+        if (!$this->_options['store_data']) {
+            return true;
         }
+        $connection = $this->_getConnection();
+        do {
+            // Do not lock the rows here. An entry refreshed in the meantime is only cached again.
+            $select = $connection->select()
+                ->from($this->_getDataTable(), 'id')
+                ->where('expire_time > 0')
+                ->where('expire_time <= ?', time())
+                ->limit(self::EXPIRED_BATCH_SIZE);
+            $ids = $connection->fetchCol($select);
+            if ($this->removeMany($ids) === false) {
+                return false;
+            }
+        } while (count($ids) === self::EXPIRED_BATCH_SIZE);
+
+        return true;
     }
 }

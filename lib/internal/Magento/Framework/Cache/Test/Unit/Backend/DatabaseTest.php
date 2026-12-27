@@ -10,6 +10,7 @@ namespace Magento\Framework\Cache\Test\Unit\Backend;
 use Magento\Framework\Cache\Backend\Database;
 use Magento\Framework\Cache\CacheConstants;
 use Magento\Framework\Cache\Exception\CacheException;
+use Magento\Framework\DB\Adapter\DeadlockException;
 use Magento\Framework\DB\Adapter\Pdo\Mysql;
 use Magento\Framework\DB\Select;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
@@ -354,6 +355,42 @@ class DatabaseTest extends TestCase
         self::assertSame(1, $database->remove('record'));
     }
 
+    /**
+     * Parallel requests that save and remove entries must not fail each other.
+     */
+    public function testDeadlockIsRepeated(): void
+    {
+        $connection = $this->createMock(Mysql::class);
+        $connection->method('getTransactionLevel')->willReturn(0);
+        $connection->expects(self::exactly(3))->method('beginTransaction');
+        $connection->expects(self::exactly(2))->method('rollBack');
+        $connection->expects(self::once())->method('commit');
+        $attempts = 0;
+        $connection->method('delete')->willReturnCallback(static function () use (&$attempts): int {
+            if (++$attempts < 3) {
+                throw new DeadlockException('Deadlock');
+            }
+            return 1;
+        });
+
+        self::assertSame(1, (new Database($this->getOptionsWithStoreData($connection)))->remove('record'));
+    }
+
+    /**
+     * The deadlock has rolled back the changes of the caller too. Repeating only the cache change would hide that.
+     */
+    public function testDeadlockInsideAnotherTransactionIsReported(): void
+    {
+        $connection = $this->createMock(Mysql::class);
+        $connection->method('getTransactionLevel')->willReturn(1);
+        $connection->expects(self::once())->method('beginTransaction');
+        $connection->expects(self::once())->method('rollBack');
+        $connection->method('delete')->willThrowException(new DeadlockException('Deadlock'));
+
+        $this->expectException(DeadlockException::class);
+        (new Database($this->getOptionsWithStoreData($connection)))->remove('record');
+    }
+
     protected function getMockForMysqlClassTwo()
     {
         $connectionMock = $this->getMockBuilder(Mysql::class)
@@ -410,7 +447,7 @@ class DatabaseTest extends TestCase
     protected function getMockForMysqlClassThree()
     {
         $connectionMock = $this->getMockBuilder(Mysql::class)
-            ->onlyMethods(['query', 'delete'])
+            ->onlyMethods(['query', 'delete', 'select', 'fetchCol', 'beginTransaction', 'commit'])
             ->disableOriginalConstructor()
             ->getMock();
 
@@ -421,6 +458,13 @@ class DatabaseTest extends TestCase
         $connectionMock->expects($this->any())
             ->method('delete')
             ->willReturn(true);
+
+        $select = $this->createStub(Select::class);
+        foreach (['from', 'where', 'limit'] as $method) {
+            $select->method($method)->willReturnSelf();
+        }
+        $connectionMock->method('select')->willReturn($select);
+        $connectionMock->method('fetchCol')->willReturn(['expired']);
 
         return $connectionMock;
     }
@@ -470,6 +514,51 @@ class DatabaseTest extends TestCase
                 'expected' => true
             ]
         ];
+    }
+
+    /**
+     * An entry saved between the two statements must not lose its tag rows. No tag clean could find it afterwards.
+     */
+    public function testCleanAllEmptiesTheIndexFirst(): void
+    {
+        $queries = [];
+        $connection = $this->createStub(Mysql::class);
+        $connection->method('query')->willReturnCallback(static function (string $query) use (&$queries): bool {
+            $queries[] = $query;
+            return true;
+        });
+
+        self::assertTrue((new Database($this->getOptionsWithStoreData($connection)))->clean());
+        self::assertSame(['TRUNCATE TABLE tags_table', 'TRUNCATE TABLE data_table'], $queries);
+    }
+
+    /**
+     * Expired entries are removed in short transactions, together with their tag rows.
+     */
+    public function testCleanOldRemovesDataAndTagsInBatches(): void
+    {
+        $batches = [array_map(strval(...), range(1, 500)), ['501']];
+        $deleted = [];
+        $select = $this->createStub(Select::class);
+        foreach (['from', 'where', 'limit'] as $method) {
+            $select->method($method)->willReturnSelf();
+        }
+        $connection = $this->createMock(Mysql::class);
+        $connection->method('select')->willReturn($select);
+        $connection->method('fetchCol')->willReturnOnConsecutiveCalls(...$batches);
+        $connection->expects($this->exactly(2))->method('beginTransaction');
+        $connection->expects($this->exactly(2))->method('commit');
+        $connection->method('delete')->willReturnCallback(
+            static function (string $table, array $where) use (&$deleted): int {
+                $deleted[$table][] = reset($where);
+                return count(reset($where));
+            }
+        );
+
+        $database = new Database($this->getOptionsWithStoreData($connection));
+
+        self::assertTrue($database->clean(CacheConstants::CLEANING_MODE_OLD));
+        self::assertSame(['data_table' => $batches, 'tags_table' => $batches], $deleted);
     }
 
     /**
@@ -587,29 +676,24 @@ class DatabaseTest extends TestCase
     public function testGetIdsMatchingTags(): void
     {
         $connectionMock = $this->getMockBuilder(Mysql::class)
-            ->onlyMethods(['select', 'fetchCol'])
+            ->onlyMethods(['select', 'fetchCol', 'quoteInto'])
             ->disableOriginalConstructor()
             ->getMock();
 
         $selectMock = $this->createPartialMock(
             Select::class,
-            ['from', 'distinct', 'where', 'group', 'having']
+            ['from', 'where', 'join']
         );
 
-        $selectMock->expects($this->any())
+        $selectMock->expects($this->once())
             ->method('from')->willReturnSelf();
 
-        $selectMock->expects($this->any())
-            ->method('distinct')->willReturnSelf();
-
-        $selectMock->expects($this->any())
+        $selectMock->expects($this->once())
             ->method('where')->willReturnSelf();
 
-        $selectMock->expects($this->any())
-            ->method('group')->willReturnSelf();
-
-        $selectMock->expects($this->any())
-            ->method('having')->willReturnSelf();
+        // Two of the three tags are different.
+        $selectMock->expects($this->once())
+            ->method('join')->willReturnSelf();
 
         $connectionMock->expects($this->any())
             ->method('select')
@@ -625,7 +709,8 @@ class DatabaseTest extends TestCase
             ['options' => $this->getOptionsWithStoreData($connectionMock)]
         );
 
-        $this->assertEquals(['value_one', 'value_two'], $database->getIdsMatchingTags());
+        $this->assertEquals(['value_one', 'value_two'], $database->getIdsMatchingTags(['one', 'two', 'two']));
+        $this->assertSame([], $database->getIdsMatchingTags());
     }
 
     /**

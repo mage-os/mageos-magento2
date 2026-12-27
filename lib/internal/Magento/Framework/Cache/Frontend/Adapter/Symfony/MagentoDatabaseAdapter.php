@@ -15,6 +15,7 @@ use Magento\Framework\Serialize\Serializer\Serialize;
 use Psr\Cache\CacheItemInterface;
 use Symfony\Component\Cache\Adapter\TagAwareAdapterInterface;
 use Symfony\Component\Cache\CacheItem;
+use Symfony\Component\Cache\PruneableInterface;
 
 /**
  * PSR-6 adapter for Magento's Database backend
@@ -22,7 +23,7 @@ use Symfony\Component\Cache\CacheItem;
  * Wraps Magento\Framework\Cache\Backend\Database to make it PSR-6 compliant.
  * Allows using Magento's existing cache/cache_tag tables with Symfony architecture.
  */
-class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInterface
+class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInterface, PruneableInterface
 {
     private const MAX_TAG_LENGTH = 100;
     private const LONG_TAG_PREFIX = 'LONG|';
@@ -97,9 +98,15 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
         $expiry = null;
 
         if ($serializedData !== false) {
-            // Unserialize the data structure using Magento's serializer
-            $unserialized = $this->serializer->unserialize($serializedData);
+            try {
+                $unserialized = $this->serializer->unserialize($serializedData);
+            } catch (\InvalidArgumentException) {
+                // Rows of the previous cache backend contain the plain string. The next save replaces them.
+                $serializedData = false;
+            }
+        }
 
+        if ($serializedData !== false) {
             if ($unserialized !== false && is_array($unserialized)) {
                 // New format with tag_versions
                 if (array_key_exists('data', $unserialized)) {
@@ -166,6 +173,14 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
     {
         $this->deferred = [];
         return $this->backend->clean(CacheConstants::CLEANING_MODE_ALL);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function prune(): bool
+    {
+        return $this->backend->clean(CacheConstants::CLEANING_MODE_OLD);
     }
 
     /**

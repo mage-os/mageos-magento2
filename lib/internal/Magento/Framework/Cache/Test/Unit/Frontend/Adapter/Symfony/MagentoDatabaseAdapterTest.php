@@ -12,6 +12,7 @@ use Magento\Framework\Cache\Backend\Database;
 use Magento\Framework\Cache\CacheConstants;
 use Magento\Framework\Cache\Frontend\Adapter\Symfony\MagentoDatabaseAdapter;
 use Magento\Framework\DB\Adapter\AdapterInterface as DbAdapterInterface;
+use Magento\Framework\DB\Select;
 use Magento\Framework\Serialize\Serializer\Serialize;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -111,6 +112,24 @@ class MagentoDatabaseAdapterTest extends TestCase
         );
 
         $this->assertInstanceOf(Database::class, $adapter->getBackend());
+    }
+
+    /**
+     * Rows of the Zend based cache contain the plain string. They must be replaced instead of failing every request.
+     */
+    public function testGetItemTreatsUnreadableRowAsMiss(): void
+    {
+        $select = $this->createStub(Select::class);
+        $select->method('from')->willReturnSelf();
+        $select->method('where')->willReturnSelf();
+        $this->dbAdapterMock->method('select')->willReturn($select);
+        $this->dbAdapterMock->method('fetchOne')->willReturn('{"system":"plain JSON"}');
+        $adapter = new MagentoDatabaseAdapter($this->resourceMock, new Serialize(), 'test_', 3600);
+
+        $item = $adapter->getItem('SYSTEM_DEFAULT');
+
+        self::assertFalse($item->isHit());
+        self::assertNull($item->get());
     }
 
     /**
