@@ -1059,6 +1059,13 @@ class Address extends AbstractAddress implements
         $baseSubtotalWithDiscount = $baseSubtotal + $this->getBaseDiscountAmount();
         $packageWithDiscount = $item ? $item->getBaseRowTotal() -
             $item->getBaseDiscountAmount() : $baseSubtotalWithDiscount;
+        if (!$taxInclude && $this->isDiscountAppliedOnPriceInclTax($storeId)) {
+            // The discount includes tax, but the package value does not
+            $packageWithDiscount = round(
+                $packageWithDiscount + $this->getBaseDiscountTax($item ? [$item] : $this->getAllItems()),
+                4
+            );
+        }
         $request->setPackageValueWithDiscount($packageWithDiscount);
         $request->setPackageWeight($item ? $item->getRowWeight() : $this->getWeight());
         $request->setPackageQty($item ? $item->getQty() : $this->getItemQty());
@@ -1122,6 +1129,46 @@ class Address extends AbstractAddress implements
         }
 
         return $found;
+    }
+
+    /**
+     * Check if discounts are applied on prices including tax
+     *
+     * @param int|string $storeId
+     * @return bool
+     */
+    private function isDiscountAppliedOnPriceInclTax($storeId): bool
+    {
+        return (bool)$this->_scopeConfig->getValue(
+            'tax/calculation/discount_tax',
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+    }
+
+    /**
+     * Get the tax part of the items discount for discounts applied on prices including tax
+     *
+     * @param AbstractItem[] $items
+     * @return float
+     */
+    private function getBaseDiscountTax(array $items): float
+    {
+        $discountTax = 0.0;
+        foreach ($items as $item) {
+            $parentItem = $item->getParentItem();
+            if ($parentItem && !$parentItem->isChildrenCalculated()) {
+                // The discount and the row total are set on the parent item
+                continue;
+            }
+            $rowTotalInclTax = (float)$item->getBaseRowTotalInclTax();
+            if ($rowTotalInclTax > 0) {
+                $taxShare = 1 - (float)$item->getBaseRowTotal() / $rowTotalInclTax;
+                $discountTax += (float)$item->getBaseDiscountAmount() * $taxShare;
+            }
+        }
+
+        return $discountTax;
     }
 
     /******************************* Total Collector Interface *******************************************/

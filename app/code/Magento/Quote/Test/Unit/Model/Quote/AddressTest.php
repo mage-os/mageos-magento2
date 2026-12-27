@@ -25,6 +25,7 @@ use Magento\Quote\Model\Quote\Address\RateFactory;
 use Magento\Quote\Model\Quote\Address\RateRequest;
 use Magento\Quote\Model\Quote\Address\RateRequestFactory;
 use Magento\Quote\Model\Quote\Address\RateResult\AbstractResult;
+use Magento\Quote\Model\Quote\Item;
 use Magento\Quote\Model\ResourceModel\Quote\Address\Item\Collection;
 use Magento\Quote\Model\ResourceModel\Quote\Address\Item\CollectionFactory;
 use Magento\Quote\Model\ResourceModel\Quote\Address\Rate\Collection as RatesCollection;
@@ -517,5 +518,110 @@ class AddressTest extends TestCase
             ->with(null, $currentCurrencyCode);
 
         $this->address->requestShippingRates();
+    }
+
+    /**
+     * Package value with discount must be on the same tax basis as the subtotal it is calculated from
+     *
+     * @param int $isPriceInclTax
+     * @param int $isDiscountOnPriceInclTax
+     * @param array $items
+     * @param float $expected
+     * @return void
+     */
+    #[DataProvider('packageValueWithDiscountDataProvider')]
+    public function testRequestShippingRatesPackageValueWithDiscount(
+        int $isPriceInclTax,
+        int $isDiscountOnPriceInclTax,
+        array $items,
+        float $expected
+    ): void {
+        $storeId = 1;
+        $this->quote->method('getStoreId')->willReturn($storeId);
+        $this->storeManager->method('getStore')->willReturn($this->store);
+        $this->region->method('loadByCode')->willReturnSelf();
+        $this->regionFactory->method('create')->willReturn($this->region);
+        $this->scopeConfig->method('getValue')->willReturnMap([
+            ['tax/calculation/price_includes_tax', ScopeInterface::SCOPE_STORE, $storeId, $isPriceInclTax],
+            ['tax/calculation/discount_tax', ScopeInterface::SCOPE_STORE, $storeId, $isDiscountOnPriceInclTax],
+        ]);
+
+        $request = $this->createPartialMock(RateRequest::class, []);
+        $this->requestFactory->method('create')->willReturn($request);
+        $this->rateCollector->method('create')->willReturn($this->rateCollection);
+        $this->rateCollection->method('getResult')->willReturn(null);
+
+        $quoteItems = [];
+        $subtotal = $subtotalInclTax = $discount = 0;
+        foreach ($items as $itemData) {
+            $children = [];
+            foreach ($itemData['children'] ?? [] as $childData) {
+                $children[] = $this->createQuoteItem($childData);
+                $discount += $childData['base_discount_amount'];
+            }
+            $item = $this->createQuoteItem($itemData, $children);
+            foreach ($children as $child) {
+                $child->method('getParentItem')->willReturn($item);
+            }
+            array_push($quoteItems, $item, ...$children);
+            $subtotal += $itemData['base_row_total'];
+            $subtotalInclTax += $itemData['base_row_total_incl_tax'];
+            $discount += $itemData['base_discount_amount'];
+        }
+        $this->address->setData('cached_items_all', $quoteItems);
+        $this->address->setBaseSubtotal($subtotal);
+        $this->address->setBaseSubtotalTotalInclTax($subtotalInclTax);
+        $this->address->setBaseDiscountAmount(-$discount);
+
+        $this->address->requestShippingRates();
+
+        // Compared strictly, because a rate for "0 and above" is not found for a value like -0.0000000001
+        $this->assertSame($expected, (float)$request->getPackageValueWithDiscount());
+    }
+
+    /**
+     * @return array
+     */
+    public static function packageValueWithDiscountDataProvider(): array
+    {
+        $item = static fn (float $rowTotal, float $rowTotalInclTax, float $discount, array $children = []) => [
+            'base_row_total' => $rowTotal,
+            'base_row_total_incl_tax' => $rowTotalInclTax,
+            'base_discount_amount' => $discount,
+            'children' => $children,
+        ];
+
+        return [
+            'discount incl. tax, fully discounted' => [0, 1, [$item(20, 24, 24)], 0.0],
+            'discount incl. tax, half discounted' => [0, 1, [$item(20, 24, 12)], 10.0],
+            'discount incl. tax, fully discounted with rounded tax' => [0, 1, [$item(9.99, 10.81, 10.81)], 0.0],
+            'discount incl. tax, items with different tax' => [
+                0, 1, [$item(20, 24, 24), $item(30, 30, 15), $item(10, 10.7, 0)], 25.0
+            ],
+            'discount incl. tax, free item' => [0, 1, [$item(20, 24, 24), $item(0, 0, 0)], 0.0],
+            'discount incl. tax, discounts on bundle children' => [
+                0, 1, [$item(30, 35, 0, [$item(20, 24, 24), $item(10, 11, 0)])], 10.0
+            ],
+            'discount excl. tax' => [0, 0, [$item(20, 24, 20)], 0.0],
+            'prices and discount incl. tax' => [1, 1, [$item(20, 24, 24)], 0.0],
+        ];
+    }
+
+    /**
+     * Create quote item with the given amounts
+     *
+     * @param array $data
+     * @param array $children
+     * @return Item|MockObject
+     */
+    private function createQuoteItem(array $data, array $children = []): Item
+    {
+        unset($data['children']);
+        $item = $this->createPartialMock(Item::class, ['getParentItem', 'getChildren', 'isChildrenCalculated']);
+        $item->method('getChildren')->willReturn($children);
+        $item->method('isChildrenCalculated')->willReturn((bool)$children);
+        $item->addData($data);
+
+        return $item;
     }
 }
