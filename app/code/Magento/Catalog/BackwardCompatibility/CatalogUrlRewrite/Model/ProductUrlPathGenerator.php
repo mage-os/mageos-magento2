@@ -28,7 +28,7 @@ class ProductUrlPathGenerator implements EntityUrlPathGeneratorInterface
 
     public const URL_REWRITE_SCOPE_CONFIG_PATH = 'catalog/seo/product_rewrite_context';
 
-    const XML_PATH_PRODUCT_URL_SUFFIX = 'catalog/seo/product_url_suffix';
+    public const XML_PATH_PRODUCT_URL_SUFFIX = 'catalog/seo/product_url_suffix';
 
     /**
      * Cache for product rewrite suffix

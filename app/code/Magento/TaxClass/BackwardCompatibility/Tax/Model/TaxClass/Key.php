@@ -16,12 +16,12 @@ class Key extends AbstractExtensibleModel implements TaxClassKeyInterface
     /**#@+
      * Constants defined for keys of array, makes typos less likely
      */
-    const KEY_TYPE  = 'type';
-    const KEY_VALUE = 'value';
+    public const KEY_TYPE  = 'type';
+    public const KEY_VALUE = 'value';
     /**#@-*/
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getType()
     {
@@ -29,7 +29,7 @@ class Key extends AbstractExtensibleModel implements TaxClassKeyInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getValue()
     {
@@ -59,7 +59,7 @@ class Key extends AbstractExtensibleModel implements TaxClassKeyInterface
     }
 
     /**
-     * {@inheritdoc}
+     * Get the extension attributes.
      *
      * @return \Magento\Tax\Api\Data\TaxClassKeyExtensionInterface|null
      */
@@ -69,7 +69,7 @@ class Key extends AbstractExtensibleModel implements TaxClassKeyInterface
     }
 
     /**
-     * {@inheritdoc}
+     * Set the extension attributes.
      *
      * @param \Magento\Tax\Api\Data\TaxClassKeyExtensionInterface $extensionAttributes
      * @return $this

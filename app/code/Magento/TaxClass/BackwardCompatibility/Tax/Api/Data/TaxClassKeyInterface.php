@@ -9,7 +9,7 @@ namespace Magento\Tax\Api\Data;
 use Magento\Framework\Api\ExtensibleDataInterface;
 
 /**
- * Tax class key interface.
+ * Identify a tax class by its name or ID.
  * @api
  * @since 100.0.2
  */
@@ -18,8 +18,8 @@ interface TaxClassKeyInterface extends ExtensibleDataInterface
     /**#@+
      * Constants defined for type of tax class key
      */
-    const TYPE_ID   = 'id';
-    const TYPE_NAME = 'name';
+    public const TYPE_ID   = 'id';
+    public const TYPE_NAME = 'name';
     /**#@-*/
 
     /**

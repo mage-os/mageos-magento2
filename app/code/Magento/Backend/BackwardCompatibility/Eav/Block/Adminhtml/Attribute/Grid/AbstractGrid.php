@@ -8,6 +8,7 @@ namespace Magento\Eav\Block\Adminhtml\Attribute\Grid;
 /**
  * Product attributes grid
  *
+ * @phpcs:ignore Magento2.Classes.AbstractApi.AbstractApi -- Preserve the published extension point.
  * @api
  * @SuppressWarnings(PHPMD.DepthOfInheritance)
  * @deprecated 101.0.0
@@ -23,6 +24,8 @@ abstract class AbstractGrid extends \Magento\Backend\Block\Widget\Grid\Extended
     protected $_module = 'adminhtml';
 
     /**
+     * Initialize the attribute grid and its default sorting.
+     *
      * @return void
      */
     protected function _construct()

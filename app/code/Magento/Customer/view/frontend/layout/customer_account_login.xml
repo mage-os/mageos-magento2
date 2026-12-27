@@ -19,7 +19,8 @@
                         <argument name="button_lock_manager" xsi:type="object">Magento\Framework\View\Element\ButtonLockManager</argument>
                     </arguments>
                 </block>
-                <block class="Magento\Customer\Block\Form\Login\RegistrationInfo" name="customer.new" template="Magento_Customer::newcustomer.phtml"/>
+                <block class="Magento\Customer\Block\Form\Login\RegistrationInfo" name="customer.new"
+                       template="Magento_Customer::newcustomer.phtml"/>
             </container>
             <block class="Magento\Cookie\Block\RequireCookie" name="require-cookie" template="Magento_Cookie::require_cookie.phtml">
                 <arguments>
