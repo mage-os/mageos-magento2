@@ -6,7 +6,7 @@
 namespace Magento\Tax\Api\Data;
 
 /**
- * Quote details item interface.
+ * Provide the price, quantity and tax classification of an item.
  * @api
  * @since 100.0.2
  */

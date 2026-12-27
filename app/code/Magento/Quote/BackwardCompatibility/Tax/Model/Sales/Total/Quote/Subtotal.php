@@ -15,8 +15,7 @@ use Magento\Quote\Api\Data\ShippingAssignmentInterface;
 class Subtotal extends CommonTaxCollector
 {
     /**
-     * Calculate tax on product items. The result will be used to determine shipping
-     * and discount later.
+     * Calculate item taxes for subsequent shipping and discount calculations.
      *
      * @param \Magento\Quote\Model\Quote $quote
      * @param ShippingAssignmentInterface $shippingAssignment
@@ -57,6 +56,8 @@ class Subtotal extends CommonTaxCollector
     }
 
     /**
+     * Leave subtotal display to the quote subtotal collector.
+     *
      * @param \Magento\Quote\Model\Quote $quote
      * @param Address\Total $total
      * @return null

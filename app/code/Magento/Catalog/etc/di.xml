@@ -1465,5 +1465,6 @@
     </type>
     <preference for="Magento\Tax\Api\TaxCalculationInterface"
                 type="Magento\Catalog\Model\Product\Price\UnavailableTaxCalculation"/>
-    <preference for="Magento\Catalog\Pricing\Price\TaxRateIdsInterface" type="Magento\Catalog\Pricing\Price\NoTaxRateIds"/>
+    <preference for="Magento\Catalog\Pricing\Price\TaxRateIdsInterface"
+                type="Magento\Catalog\Pricing\Price\NoTaxRateIds"/>
 </config>
