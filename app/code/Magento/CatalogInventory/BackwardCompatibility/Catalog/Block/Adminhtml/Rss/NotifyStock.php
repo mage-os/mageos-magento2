@@ -8,9 +8,7 @@ namespace Magento\Catalog\Block\Adminhtml\Rss;
 use Magento\Framework\App\Rss\DataProviderInterface;
 
 /**
- * Class NotifyStock
- *
- * @package Magento\Catalog\Block\Adminhtml\Rss
+ * Render the low-stock product feed.
  */
 class NotifyStock extends \Magento\Backend\Block\AbstractBlock implements DataProviderInterface
 {

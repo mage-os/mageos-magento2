@@ -123,6 +123,16 @@ class ListProduct extends AbstractProduct implements IdentityInterface
     }
 
     /**
+     * Check whether product listings may offer the wishlist action.
+     *
+     * @return bool
+     */
+    public function isWishlistEnabled(): bool
+    {
+        return $this->_wishlistHelper->isAllow();
+    }
+
+    /**
      * Retrieve loaded product collection
      *
      * The goal of this method is to choose whether the existing collection should be returned

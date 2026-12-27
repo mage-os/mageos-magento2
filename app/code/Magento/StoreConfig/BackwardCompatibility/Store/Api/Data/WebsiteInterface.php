@@ -6,7 +6,7 @@
 namespace Magento\Store\Api\Data;
 
 /**
- * Website interface
+ * Identify a website and its default store group.
  *
  * @api
  * @since 100.0.2
@@ -16,25 +16,33 @@ interface WebsiteInterface extends \Magento\Framework\Api\ExtensibleDataInterfac
     /**
      * contains code of admin website
      */
-    const ADMIN_CODE = 'admin';
+    public const ADMIN_CODE = 'admin';
 
     /**
+     * Get the website ID.
+     *
      * @return int
      */
     public function getId();
 
     /**
+     * Set the website ID.
+     *
      * @param int $id
      * @return $this
      */
     public function setId($id);
 
     /**
+     * Get the website code.
+     *
      * @return string
      */
     public function getCode();
 
     /**
+     * Set the website code.
+     *
      * @param string $code
      * @return $this
      */
@@ -56,11 +64,15 @@ interface WebsiteInterface extends \Magento\Framework\Api\ExtensibleDataInterfac
     public function setName($name);
 
     /**
+     * Get the default store group ID.
+     *
      * @return int
      */
     public function getDefaultGroupId();
 
     /**
+     * Set the default store group ID.
+     *
      * @param int $defaultGroupId
      * @return $this
      */

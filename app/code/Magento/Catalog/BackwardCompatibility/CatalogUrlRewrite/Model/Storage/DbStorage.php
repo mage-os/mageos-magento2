@@ -12,7 +12,7 @@ use Magento\UrlRewrite\Model\Storage\DbStorage as BaseDbStorage;
 use Magento\UrlRewrite\Service\V1\Data\UrlRewrite;
 
 /**
- * Class DbStorage
+ * Filter product URL rewrites by their category association.
  */
 class DbStorage extends BaseDbStorage
 {

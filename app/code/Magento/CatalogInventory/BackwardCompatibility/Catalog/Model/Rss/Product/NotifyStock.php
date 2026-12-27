@@ -6,8 +6,7 @@
 namespace Magento\Catalog\Model\Rss\Product;
 
 /**
- * Class NotifyStock
- * @package Magento\Catalog\Model\Rss\Product
+ * Select products for the low-stock feed.
  */
 class NotifyStock extends \Magento\Framework\Model\AbstractModel
 {
@@ -52,6 +51,8 @@ class NotifyStock extends \Magento\Framework\Model\AbstractModel
     }
 
     /**
+     * Get products that meet the low-stock notification threshold.
+     *
      * @return \Magento\Catalog\Model\ResourceModel\Product\Collection
      */
     public function getProductsCollection()

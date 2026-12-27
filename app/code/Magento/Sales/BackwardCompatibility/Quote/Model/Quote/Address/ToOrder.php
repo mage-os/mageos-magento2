@@ -56,6 +56,8 @@ class ToOrder
     }
 
     /**
+     * Convert a quote address into an order.
+     *
      * @param Address $object
      * @param array $data
      * @return OrderInterface

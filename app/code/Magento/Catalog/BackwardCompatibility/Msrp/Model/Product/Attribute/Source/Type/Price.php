@@ -13,18 +13,14 @@ class Price extends \Magento\Msrp\Model\Product\Attribute\Source\Type
     /**
      * Get value from the store configuration settings
      */
-    const TYPE_USE_CONFIG = 0;
+    public const TYPE_USE_CONFIG = 0;
 
     /**
-     * Entity attribute factory
-     *
      * @var \Magento\Eav\Model\ResourceModel\Entity\AttributeFactory
      */
     protected $entityAttributeFactory;
 
     /**
-     * Eav resource helper
-     *
      * @var \Magento\Eav\Model\ResourceModel\Helper
      */
     protected $eavResourceHelper;

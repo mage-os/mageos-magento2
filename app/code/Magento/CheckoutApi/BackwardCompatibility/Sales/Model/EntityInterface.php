@@ -14,6 +14,8 @@ namespace Magento\Sales\Model;
 interface EntityInterface
 {
     /**
+     * Get the increment ID.
+     *
      * @return string
      */
     public function getIncrementId();

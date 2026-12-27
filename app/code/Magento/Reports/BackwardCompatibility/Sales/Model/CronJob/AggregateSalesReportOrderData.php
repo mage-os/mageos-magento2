@@ -6,7 +6,7 @@
 namespace Magento\Sales\Model\CronJob;
 
 /**
- * Class AggregateSalesReportOrderData
+ * Refresh aggregated order data for sales reports.
  */
 class AggregateSalesReportOrderData
 {

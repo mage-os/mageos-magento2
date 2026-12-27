@@ -6,7 +6,7 @@
 namespace Magento\Checkout\Model\Cart;
 
 /**
- * Class RequestInfoFilterComposite
+ * Apply the configured filters to a cart request in sequence.
  * @api
  * @since 100.1.2
  */

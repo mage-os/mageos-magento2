@@ -18,9 +18,9 @@ class Message extends \Magento\Framework\App\Helper\AbstractHelper
      * Gift messages allow section in configuration
      *
      */
-    const XPATH_CONFIG_GIFT_MESSAGE_ALLOW_ITEMS = 'sales/gift_options/allow_items';
+    public const XPATH_CONFIG_GIFT_MESSAGE_ALLOW_ITEMS = 'sales/gift_options/allow_items';
 
-    const XPATH_CONFIG_GIFT_MESSAGE_ALLOW_ORDER = 'sales/gift_options/allow_order';
+    public const XPATH_CONFIG_GIFT_MESSAGE_ALLOW_ORDER = 'sales/gift_options/allow_order';
 
     /**
      * Next id for edit gift message block
@@ -30,8 +30,6 @@ class Message extends \Magento\Framework\App\Helper\AbstractHelper
     protected $_nextId = 0;
 
     /**
-     * Inner cache
-     *
      * @var array
      */
     protected $_innerCache = [];

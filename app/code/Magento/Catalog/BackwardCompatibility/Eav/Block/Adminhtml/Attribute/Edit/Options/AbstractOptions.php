@@ -8,6 +8,7 @@ namespace Magento\Eav\Block\Adminhtml\Attribute\Edit\Options;
 /**
  * Attribute add/edit form options tab
  *
+ * @phpcs:ignore Magento2.Classes.AbstractApi.AbstractApi -- Preserve the published extension point.
  * @api
  * @deprecated 101.0.0
  * @since 100.0.2
@@ -27,7 +28,8 @@ abstract class AbstractOptions extends \Magento\Framework\View\Element\AbstractB
     }
 
     /**
-     * {@inheritdoc}
+     * Render the child blocks for the attribute options tab.
+     *
      * @return string
      */
     protected function _toHtml()

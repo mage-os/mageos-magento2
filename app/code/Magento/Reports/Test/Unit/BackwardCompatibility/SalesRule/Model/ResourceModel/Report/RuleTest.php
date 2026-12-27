@@ -23,7 +23,7 @@ class RuleTest extends TestCase
     /**
      * Test table name
      */
-    const TABLE_NAME = 'test';
+    public const TABLE_NAME = 'test';
 
     /**
      * List of test rules;

@@ -29,12 +29,12 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
     /**
      * Default tax class for customers
      */
-    const CONFIG_DEFAULT_CUSTOMER_TAX_CLASS = 'tax/classes/default_customer_tax_class';
+    public const CONFIG_DEFAULT_CUSTOMER_TAX_CLASS = 'tax/classes/default_customer_tax_class';
 
     /**
      * Default tax class for products
      */
-    const CONFIG_DEFAULT_PRODUCT_TAX_CLASS = 'tax/classes/default_product_tax_class';
+    public const CONFIG_DEFAULT_PRODUCT_TAX_CLASS = 'tax/classes/default_product_tax_class';
 
     /**
      * Tax configuration object
@@ -51,8 +51,6 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
     protected $_postCodeSubStringLength = 10;
 
     /**
-     * Json Helper
-     *
      * @var \Magento\Framework\Json\Helper\Data
      */
     protected $jsonHelper;
@@ -202,6 +200,7 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
 
     /**
      * Check if necessary do product price conversion
+     *
      * If it necessary will be returned conversion type (minus or plus)
      *
      * @param  null|int|string|Store $store
@@ -573,8 +572,7 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
      *  )
      * )
      *
-     * @param  \Magento\Sales\Model\Order|\Magento\Sales\Model\Order\Invoice
-     * |\Magento\Sales\Model\Order\Creditmemo $source
+     * @param EntityInterface $source Order, invoice or credit memo
      * @return array
      */
     public function getCalculatedTaxes($source)
@@ -693,6 +691,8 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
     }
 
     /**
+     * Collect calculated tax amounts for an order.
+     *
      * @param  EntityInterface $current
      * @return array
      */
@@ -714,6 +714,8 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
     }
 
     /**
+     * Collect calculated tax amounts for document items.
+     *
      * @param  EntityInterface $order
      * @param  EntityInterface $salesItem
      * @return array
