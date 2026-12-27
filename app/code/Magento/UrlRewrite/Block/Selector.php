@@ -5,6 +5,12 @@
  */
 namespace Magento\UrlRewrite\Block;
 
+use Magento\Backend\Block\Template\Context;
+use Magento\Directory\Helper\Data as DirectoryHelper;
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\Json\Helper\Data as JsonHelper;
+use Magento\Framework\Module\Manager as ModuleManager;
+
 class Selector extends \Magento\Backend\Block\Template
 {
     /**
@@ -21,6 +27,29 @@ class Selector extends \Magento\Backend\Block\Template
     protected $_template = 'Magento_UrlRewrite::selector.phtml';
 
     /**
+     * @var ModuleManager
+     */
+    private $moduleManager;
+
+    /**
+     * @param Context $context
+     * @param array $data
+     * @param JsonHelper|null $jsonHelper
+     * @param DirectoryHelper|null $directoryHelper
+     * @param ModuleManager|null $moduleManager
+     */
+    public function __construct(
+        Context $context,
+        array $data = [],
+        ?JsonHelper $jsonHelper = null,
+        ?DirectoryHelper $directoryHelper = null,
+        ?ModuleManager $moduleManager = null
+    ) {
+        $this->moduleManager = $moduleManager ?? ObjectManager::getInstance()->get(ModuleManager::class);
+        parent::__construct($context, $data, $jsonHelper, $directoryHelper);
+    }
+
+    /**
      * Set block template and get available modes
      *
      * @return void
@@ -33,6 +62,12 @@ class Selector extends \Magento\Backend\Block\Template
             'product' => __('For Product'),
             'cms_page' => __('For CMS page'),
         ];
+        if (!$this->moduleManager->isEnabled('Magento_CatalogUrlRewrite')) {
+            unset($this->_modes['category'], $this->_modes['product']);
+        }
+        if (!$this->moduleManager->isEnabled('Magento_CmsUrlRewrite')) {
+            unset($this->_modes['cms_page']);
+        }
     }
 
     /**

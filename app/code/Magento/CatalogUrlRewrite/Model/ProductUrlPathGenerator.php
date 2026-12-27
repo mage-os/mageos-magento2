@@ -13,11 +13,12 @@ use Magento\Catalog\Model\Product;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Magento\UrlRewrite\Model\EntityUrlPathGeneratorInterface;
 
 /**
  * Model product url path generator
  */
-class ProductUrlPathGenerator
+class ProductUrlPathGenerator implements EntityUrlPathGeneratorInterface
 {
     const XML_PATH_PRODUCT_URL_SUFFIX = 'catalog/seo/product_url_suffix';
 

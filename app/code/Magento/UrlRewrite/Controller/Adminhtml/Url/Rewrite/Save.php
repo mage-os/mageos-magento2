@@ -7,7 +7,9 @@
 namespace Magento\UrlRewrite\Controller\Adminhtml\Url\Rewrite;
 
 use Magento\Framework\App\Action\HttpPostActionInterface as HttpPostActionInterface;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\UrlRewrite\Model\EntityUrlPathGeneratorInterface;
 use Magento\UrlRewrite\Model\UrlFinderInterface;
 use Magento\UrlRewrite\Service\V1\Data\UrlRewrite;
 
@@ -35,23 +37,23 @@ class Save extends \Magento\UrlRewrite\Controller\Adminhtml\Url\Rewrite implemen
 
     /**
      * @param \Magento\Backend\App\Action\Context $context
-     * @param \Magento\CatalogUrlRewrite\Model\ProductUrlPathGenerator $productUrlPathGenerator
-     * @param \Magento\CatalogUrlRewrite\Model\CategoryUrlPathGenerator $categoryUrlPathGenerator
-     * @param \Magento\CmsUrlRewrite\Model\CmsPageUrlPathGenerator $cmsPageUrlPathGenerator
-     * @param UrlFinderInterface $urlFinder
+     * @param \Magento\CatalogUrlRewrite\Model\ProductUrlPathGenerator|null $productUrlPathGenerator
+     * @param \Magento\CatalogUrlRewrite\Model\CategoryUrlPathGenerator|null $categoryUrlPathGenerator
+     * @param \Magento\CmsUrlRewrite\Model\CmsPageUrlPathGenerator|null $cmsPageUrlPathGenerator
+     * @param UrlFinderInterface|null $urlFinder
      */
     public function __construct(
         \Magento\Backend\App\Action\Context $context,
-        \Magento\CatalogUrlRewrite\Model\ProductUrlPathGenerator $productUrlPathGenerator,
-        \Magento\CatalogUrlRewrite\Model\CategoryUrlPathGenerator $categoryUrlPathGenerator,
-        \Magento\CmsUrlRewrite\Model\CmsPageUrlPathGenerator $cmsPageUrlPathGenerator,
-        UrlFinderInterface $urlFinder
+        ?EntityUrlPathGeneratorInterface $productUrlPathGenerator = null,
+        ?EntityUrlPathGeneratorInterface $categoryUrlPathGenerator = null,
+        ?EntityUrlPathGeneratorInterface $cmsPageUrlPathGenerator = null,
+        ?UrlFinderInterface $urlFinder = null
     ) {
         parent::__construct($context);
         $this->productUrlPathGenerator = $productUrlPathGenerator;
         $this->categoryUrlPathGenerator = $categoryUrlPathGenerator;
         $this->cmsPageUrlPathGenerator = $cmsPageUrlPathGenerator;
-        $this->urlFinder = $urlFinder;
+        $this->urlFinder = $urlFinder ?? ObjectManager::getInstance()->get(UrlFinderInterface::class);
     }
 
     /**
