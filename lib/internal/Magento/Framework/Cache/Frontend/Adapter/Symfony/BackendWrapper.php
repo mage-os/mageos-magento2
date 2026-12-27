@@ -10,6 +10,7 @@ namespace Magento\Framework\Cache\Frontend\Adapter\Symfony;
 use InvalidArgumentException;
 use Magento\Framework\Cache\Backend\BackendInterface;
 use Magento\Framework\Cache\CacheConstants;
+use Magento\Framework\Cache\Frontend\Adapter\SymfonyAdapters\GenericTagAdapter;
 use Magento\Framework\Cache\Frontend\Adapter\SymfonyAdapters\TagAdapterInterface;
 use Magento\Framework\Cache\FrontendInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -159,5 +160,15 @@ class BackendWrapper implements BackendInterface
         // Symfony backend options are not stored in the wrapper
         // This method exists for Zend compatibility but returns null
         return null;
+    }
+
+    /**
+     * Only generic pools need to distinguish scope tags from content tags on write.
+     *
+     * @return bool
+     */
+    public function usesScopedTagVersions(): bool
+    {
+        return $this->adapter instanceof GenericTagAdapter;
     }
 }

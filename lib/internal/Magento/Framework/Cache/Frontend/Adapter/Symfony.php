@@ -780,16 +780,6 @@ class Symfony implements FrontendInterface
     }
 
     /**
-     * Only generic pools need to distinguish scope tags from content tags on write.
-     *
-     * @return bool
-     */
-    public function usesScopedTagVersions(): bool
-    {
-        return $this->adapter instanceof GenericTagAdapter;
-    }
-
-    /**
      * @inheritDoc
      */
     public function getBackend()

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace Magento\Framework\Cache\Test\Unit\Frontend\Adapter;
 
 use Magento\Framework\Cache\CacheConstants;
+use Magento\Framework\Cache\Frontend\Adapter\PreloadingSymfonyAdapter;
 use Magento\Framework\Cache\Frontend\Adapter\Symfony;
 use Magento\Framework\Cache\Frontend\Adapter\SymfonyAdapters\GenericTagAdapter;
 use Magento\Framework\Cache\Frontend\Adapter\SymfonyAdapters\TagAdapterInterface;
@@ -123,6 +124,27 @@ class SymfonyTagInvalidationTest extends TestCase
         self::assertTrue($app->clean());
         self::assertFalse($app->load('b'));
         self::assertSame('outside', $frontend->load('c'));
+    }
+
+    /**
+     * The frontend factory can insert a preloader between the global tag scopes.
+     */
+    public function testScopesSurvivePreloading(): void
+    {
+        $pool = new TagAwareAdapter(new ArrayAdapter());
+        $frontend = new Symfony(static fn () => $pool);
+        $preloader = new PreloadingSymfonyAdapter(new TagScope($frontend, 'MAGE'), ['page', 'other']);
+        $app = new TagScope($preloader, 'MAGE');
+        $page = new TagScope($app, 'FPC');
+        $page->save('first', 'page', ['shared', 'product']);
+        $page->save('second', 'other', ['product']);
+        $app->save('block', 'block', ['shared']);
+
+        self::assertSame('first', $page->load('page'));
+        self::assertTrue($page->clean(CacheConstants::CLEANING_MODE_MATCHING_ANY_TAG, ['shared']));
+        self::assertFalse($page->load('page'));
+        self::assertSame('second', $page->load('other'));
+        self::assertSame('block', $app->load('block'));
     }
 
     /**

@@ -8,7 +8,7 @@ declare(strict_types=1);
 namespace Magento\Framework\Cache\Frontend\Decorator;
 
 use Magento\Framework\Cache\CacheConstants;
-use Magento\Framework\Cache\Frontend\Adapter\Symfony;
+use Magento\Framework\Cache\Frontend\Adapter\Symfony\BackendWrapper;
 use Magento\Framework\Cache\Frontend\Adapter\SymfonyAdapters\GenericTagAdapter;
 
 /**
@@ -116,11 +116,8 @@ class TagScope extends \Magento\Framework\Cache\Frontend\Decorator\Bare
     private function usesScopedVersions(): bool
     {
         if ($this->useScopedVersions === null) {
-            $frontend = $this->_getFrontend();
-            while ($frontend instanceof Bare) {
-                $frontend = $frontend->_getFrontend();
-            }
-            $this->useScopedVersions = $frontend instanceof Symfony && $frontend->usesScopedTagVersions();
+            $backend = $this->getBackend();
+            $this->useScopedVersions = $backend instanceof BackendWrapper && $backend->usesScopedTagVersions();
         }
         return $this->useScopedVersions;
     }
