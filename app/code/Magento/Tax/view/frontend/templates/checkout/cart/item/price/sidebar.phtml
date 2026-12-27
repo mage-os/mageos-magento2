@@ -6,6 +6,7 @@
 
 // phpcs:disable Magento2.Templates.ThisInTemplate
 
+/** @var \Magento\Framework\Escaper $escaper */
 /** @var $block \Magento\Tax\Block\Item\Price\Renderer */
 ?>
 <?php $_item = $block->getItem() ?>
@@ -16,7 +17,7 @@
         </span>
     <?php endif; ?>
     <?php if ($block->displayPriceExclTax() || $block->displayBothPrices()) : ?>
-        <span class="price-wrapper price-excluding-tax" data-label="<?= $block->escapeHtmlAttr(__('Excl. Tax')) ?>">
+        <span class="price-wrapper price-excluding-tax" data-label="<?= $escaper->escapeHtmlAttr(__('Excl. Tax')) ?>">
             <?= /* @noEscape */ $block->getCheckoutHelper()->formatPrice($_item->getCalculationPrice()) ?>
         </span>
     <?php endif; ?>

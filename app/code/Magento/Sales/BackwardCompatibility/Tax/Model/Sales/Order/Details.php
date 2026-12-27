@@ -15,12 +15,12 @@ class Details extends \Magento\Framework\Model\AbstractExtensibleModel implement
     /**#@+
      * Constants defined for keys of array, makes typos less likely
      */
-    const KEY_APPLIED_TAXES = 'applied_taxes';
-    const KEY_ITEMS         = 'items';
+    public const KEY_APPLIED_TAXES = 'applied_taxes';
+    public const KEY_ITEMS         = 'items';
     /**#@-*/
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getAppliedTaxes()
     {
@@ -28,7 +28,7 @@ class Details extends \Magento\Framework\Model\AbstractExtensibleModel implement
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getItems()
     {
@@ -58,7 +58,7 @@ class Details extends \Magento\Framework\Model\AbstractExtensibleModel implement
     }
 
     /**
-     * {@inheritdoc}
+     * Get the extension attributes.
      *
      * @return \Magento\Tax\Api\Data\OrderTaxDetailsExtensionInterface|null
      */
@@ -68,7 +68,7 @@ class Details extends \Magento\Framework\Model\AbstractExtensibleModel implement
     }
 
     /**
-     * {@inheritdoc}
+     * Set the extension attributes.
      *
      * @param \Magento\Tax\Api\Data\OrderTaxDetailsExtensionInterface $extensionAttributes
      * @return $this

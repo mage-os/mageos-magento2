@@ -43,6 +43,8 @@ class UpdateOrderStatusForPaymentMethodsObserver implements ObserverInterface
     }
 
     /**
+     * Reset affected payment methods to the default new order status.
+     *
      * @param \Magento\Framework\Event\Observer $observer
      * @return void
      */

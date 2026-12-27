@@ -16,15 +16,11 @@ use Magento\Customer\Controller\RegistryConstants;
 class Orders extends \Magento\Backend\Block\Widget\Grid\Extended
 {
     /**
-     * Sales reorder
-     *
      * @var \Magento\Sales\Helper\Reorder
      */
     protected $_salesReorder = null;
 
     /**
-     * Core registry
-     *
      * @var \Magento\Framework\Registry
      */
     protected $_coreRegistry = null;

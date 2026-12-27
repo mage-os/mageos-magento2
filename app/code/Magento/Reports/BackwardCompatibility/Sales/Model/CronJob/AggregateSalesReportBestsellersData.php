@@ -9,7 +9,7 @@ use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 
 /**
- * Class AggregateSalesReportBestsellersData
+ * Refresh the sales report for best-selling products.
  */
 class AggregateSalesReportBestsellersData
 {

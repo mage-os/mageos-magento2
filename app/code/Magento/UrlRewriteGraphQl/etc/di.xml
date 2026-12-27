@@ -15,7 +15,8 @@
     <type name="Magento\GraphQl\Plugin\OptionalEnumValues">
         <arguments>
             <argument name="fallbacks" xsi:type="array">
-                <item name="UrlRewriteEntityTypeEnum" xsi:type="string">No URL rewrite entity types are available.</item>
+                <item name="UrlRewriteEntityTypeEnum"
+                    xsi:type="string">No URL rewrite entity types are available.</item>
             </argument>
         </arguments>
     </type>

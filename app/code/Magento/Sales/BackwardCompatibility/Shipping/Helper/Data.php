@@ -11,13 +11,12 @@ namespace Magento\Shipping\Helper;
 
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\UrlInterface;
+use Magento\Sales\Model\Order;
 use Magento\Store\Model\StoreManagerInterface;
 
 class Data extends \Magento\Framework\App\Helper\AbstractHelper
 {
     /**
-     * Allowed hash keys
-     *
      * @var array
      */
     protected $_allowedHashKeys = ['ship_id', 'order_id', 'track_id'];
@@ -66,10 +65,9 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
     /**
      * Retrieve tracking url with params
      *
-     * @param  string $key
-     * @param  \Magento\Sales\Model\Order
-     * |\Magento\Sales\Model\Order\Shipment|\Magento\Sales\Model\Order\Shipment\Track $model
-     * @param  string $method Optional - method of a model to get id
+     * @param string $key
+     * @param Order|Order\Shipment|Order\Shipment\Track $model
+     * @param string $method Optional - method of a model to get id
      * @return string
      */
     protected function _getTrackingUrl($key, $model, $method = 'getId')

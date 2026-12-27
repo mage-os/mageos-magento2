@@ -13,7 +13,7 @@ use Magento\Framework\DataObject\Copy;
 use Magento\Payment\Model\Method\Substitution;
 
 /**
- * Class ToOrderPayment
+ * Copy quote payment data into an order payment.
  */
 class ToOrderPayment
 {
@@ -48,6 +48,8 @@ class ToOrderPayment
     }
 
     /**
+     * Create an order payment from the supplied quote payment.
+     *
      * @param Payment $object
      * @param array $data
      * @return OrderPaymentInterface

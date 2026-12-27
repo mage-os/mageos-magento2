@@ -9,7 +9,7 @@ use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 
 /**
- * Class AggregateSalesReportRefundedData
+ * Refresh the sales report for refunded orders.
  */
 class AggregateSalesReportRefundedData
 {

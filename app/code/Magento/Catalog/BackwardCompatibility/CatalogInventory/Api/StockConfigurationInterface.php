@@ -11,7 +11,7 @@ namespace Magento\CatalogInventory\Api;
  * @since 100.0.2
  *
  * @deprecated 100.3.0 Replaced with Multi Source Inventory
- * @link https://developer.adobe.com/commerce/webapi/rest/inventory/index.html
+ * @see https://developer.adobe.com/commerce/webapi/rest/inventory/index.html
  * @link https://developer.adobe.com/commerce/webapi/rest/inventory/inventory-api-reference.html
  */
 interface StockConfigurationInterface
@@ -24,6 +24,8 @@ interface StockConfigurationInterface
     public function getDefaultScopeId();
 
     /**
+     * Get quantity support flags by product type, optionally filtered by value.
+     *
      * @param int $filter
      * @return int[]
      */
@@ -46,12 +48,16 @@ interface StockConfigurationInterface
     public function canSubtractQty($storeId = null);
 
     /**
+     * Get the quantity below which an item is out of stock.
+     *
      * @param int $storeId
      * @return float
      */
     public function getMinQty($storeId = null);
 
     /**
+     * Get the minimum quantity a customer may buy.
+     *
      * @param int $storeId
      * @param int $customerGroupId
      * @return float
@@ -59,12 +65,16 @@ interface StockConfigurationInterface
     public function getMinSaleQty($storeId = null, $customerGroupId = null);
 
     /**
+     * Get the maximum quantity a customer may buy.
+     *
      * @param int $storeId
      * @return float
      */
     public function getMaxSaleQty($storeId = null);
 
     /**
+     * Get the quantity that triggers a low-stock notification.
+     *
      * @param int $storeId
      * @return float
      */
@@ -80,7 +90,9 @@ interface StockConfigurationInterface
     public function getEnableQtyIncrements($storeId = null);
 
     /**
-     * @param int $storeId
+     * Get the configured quantity increment for the store.
+     *
+     * @param int $store
      * @return float
      */
     public function getQtyIncrements($store = null);
@@ -128,6 +140,7 @@ interface StockConfigurationInterface
 
     /**
      * Get 'Display product stock status' option value
+     *
      * Shows if it is necessary to show product stock status ('in stock'/'out of stock')
      *
      * @param int $storeId
@@ -136,6 +149,8 @@ interface StockConfigurationInterface
     public function isDisplayProductStockStatus($storeId = null);
 
     /**
+     * Read the default inventory configuration value for a field.
+     *
      * @param string $field
      * @param int $storeId
      * @return string

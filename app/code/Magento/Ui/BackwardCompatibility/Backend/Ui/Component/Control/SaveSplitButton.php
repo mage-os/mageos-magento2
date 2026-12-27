@@ -31,7 +31,9 @@ class SaveSplitButton implements ButtonProviderInterface
     }
 
     /**
-     * {@inheritdoc}
+     * Get the save button configuration.
+     *
+     * @return array
      * @since 101.0.0
      */
     public function getButtonData()
@@ -62,6 +64,8 @@ class SaveSplitButton implements ButtonProviderInterface
     }
 
     /**
+     * Get the available save actions.
+     *
      * @return array
      */
     private function getOptions(): array

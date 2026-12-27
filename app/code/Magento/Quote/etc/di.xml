@@ -237,7 +237,8 @@
             <argument name="storage" xsi:type="object">Magento\Backend\Model\Session\Quote\Storage</argument>
         </arguments>
     </type>
-    <preference for="Magento\Quote\Model\Cart\OrderIdCheckerInterface" type="Magento\Quote\Model\Cart\UnavailableOrderIds"/>
+    <preference for="Magento\Quote\Model\Cart\OrderIdCheckerInterface"
+                type="Magento\Quote\Model\Cart\UnavailableOrderIds"/>
     <type name="Magento\Quote\Model\Cart\TotalsConverter">
         <plugin name="add_tax_details" type="Magento\Tax\Model\Quote\GrandTotalDetailsPlugin"/>
     </type>

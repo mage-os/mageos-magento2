@@ -7,7 +7,7 @@
 namespace Magento\Tax\Api;
 
 /**
- * Tax calculation interface.
+ * Calculate tax for the supplied quote details.
  * @api
  * @since 100.0.2
  */
@@ -16,9 +16,9 @@ interface TaxCalculationInterface
     /**#@+
      * Type of calculation used
      */
-    const CALC_UNIT_BASE = 'UNIT_BASE_CALCULATION';
-    const CALC_ROW_BASE = 'ROW_BASE_CALCULATION';
-    const CALC_TOTAL_BASE = 'TOTAL_BASE_CALCULATION';
+    public const CALC_UNIT_BASE = 'UNIT_BASE_CALCULATION';
+    public const CALC_ROW_BASE = 'ROW_BASE_CALCULATION';
+    public const CALC_TOTAL_BASE = 'TOTAL_BASE_CALCULATION';
     /**#@-*/
 
     /**

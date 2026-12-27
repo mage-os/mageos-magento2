@@ -16,12 +16,12 @@ use Magento\Framework\Data\Form;
  * @since 100.0.2
  *
  * @deprecated 100.3.0 Replaced with Multi Source Inventory
- * @link https://developer.adobe.com/commerce/webapi/rest/inventory/index.html
+ * @see https://developer.adobe.com/commerce/webapi/rest/inventory/index.html
  * @link https://developer.adobe.com/commerce/webapi/rest/inventory/inventory-api-reference.html
  */
 class Stock extends \Magento\Framework\Data\Form\Element\Select
 {
-    const QUANTITY_FIELD_HTML_ID = 'qty';
+    public const QUANTITY_FIELD_HTML_ID = 'qty';
 
     /**
      * Quantity field element
@@ -31,8 +31,6 @@ class Stock extends \Magento\Framework\Data\Form\Element\Select
     protected $_qty;
 
     /**
-     * Is product composite
-     *
      * @var bool
      */
     protected $_isProductComposite;
@@ -45,8 +43,6 @@ class Stock extends \Magento\Framework\Data\Form\Element\Select
     protected $_factoryText;
 
     /**
-     * Core registry
-     *
      * @var \Magento\Framework\Registry
      */
     protected $coreRegistry;

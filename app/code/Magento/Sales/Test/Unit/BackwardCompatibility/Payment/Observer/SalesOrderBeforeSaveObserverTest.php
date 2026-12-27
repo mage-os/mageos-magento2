@@ -91,7 +91,10 @@ class SalesOrderBeforeSaveObserverTest extends TestCase
         $neverInvokedMethods = ['getState'];
         $order = $this->createPartialMockWithReflection(
             Order::class,
-            array_merge(['__wakeup', 'getPayment', 'canUnhold', 'isCanceled', 'hasForcedCanCreditMemo'], $neverInvokedMethods)
+            array_merge(
+                ['__wakeup', 'getPayment', 'canUnhold', 'isCanceled', 'hasForcedCanCreditMemo'],
+                $neverInvokedMethods
+            )
         );
         $paymentMock = $this->createMock(Payment::class);
         $order->method('getPayment')->willReturn($paymentMock);

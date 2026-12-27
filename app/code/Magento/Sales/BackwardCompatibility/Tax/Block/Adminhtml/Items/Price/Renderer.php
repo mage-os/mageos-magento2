@@ -24,6 +24,7 @@ class Renderer extends \Magento\Backend\Block\Template
      * @var \Magento\Tax\Helper\Data
      * @deprecated 100.3.0
      * Marked as deprecated as it is unused.
+     * @see Nothing
      */
     protected $taxHelper;
 
