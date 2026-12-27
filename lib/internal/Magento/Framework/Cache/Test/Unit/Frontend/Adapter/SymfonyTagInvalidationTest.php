@@ -11,6 +11,8 @@ use Magento\Framework\Cache\CacheConstants;
 use Magento\Framework\Cache\Frontend\Adapter\Symfony;
 use Magento\Framework\Cache\Frontend\Adapter\SymfonyAdapters\GenericTagAdapter;
 use Magento\Framework\Cache\Frontend\Adapter\SymfonyAdapters\TagAdapterInterface;
+use Magento\Framework\Cache\Frontend\Decorator\Bare;
+use Magento\Framework\Cache\Frontend\Decorator\TagScope;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -65,6 +67,90 @@ class SymfonyTagInvalidationTest extends TestCase
     public static function genericPoolProvider(): array
     {
         return ['default' => [false], 'page cache' => [true]];
+    }
+
+    /**
+     * The frontend factory can repeat the global scope and cache types can add their own.
+     *
+     * @param bool $isPageCache
+     */
+    #[DataProvider('genericPoolProvider')]
+    public function testMatchingAnyTagThroughDecorators(bool $isPageCache): void
+    {
+        $pool = new TagAwareAdapter(new ArrayAdapter());
+        $frontend = new Symfony(static fn () => $pool, new GenericTagAdapter($pool, $isPageCache));
+        $app = new TagScope(new TagScope($frontend, 'MAGE'), 'MAGE');
+        $type = new TagScope($app, $isPageCache ? 'FPC' : 'custom_type');
+        $sibling = new TagScope($app, 'other_type');
+        $mode = CacheConstants::CLEANING_MODE_MATCHING_ANY_TAG;
+        $tags = ['cms.alpha', 'shared', 'store', 'category', 'product'];
+        $type->save('first', 'a', $tags);
+        $type->save('second', 'b', ['cms.beta']);
+        $type->save('control', 'c', ['shared']);
+        $sibling->save('sibling', 'd', $tags);
+        $frontend->save('outside', 'e', $tags);
+
+        self::assertSame('first', $type->load('a'));
+        self::assertTrue($type->clean($mode, ['cms.alpha', 'cms.beta']));
+        self::assertFalse($type->load('a'));
+        self::assertFalse($type->load('b'));
+        self::assertSame('control', $type->load('c'));
+        self::assertSame('sibling', $sibling->load('d'));
+        self::assertSame('outside', $frontend->load('e'));
+
+        self::assertTrue($app->clean($mode, ['cms.alpha']));
+        self::assertFalse($sibling->load('d'));
+        self::assertSame('control', $type->load('c'));
+        self::assertSame('outside', $frontend->load('e'));
+    }
+
+    /**
+     * A full clean on a scoped type is still limited to that type.
+     */
+    public function testCleanAllThroughDecorators(): void
+    {
+        $pool = new TagAwareAdapter(new ArrayAdapter());
+        $frontend = new Symfony(static fn () => $pool, new GenericTagAdapter($pool, true));
+        $app = new TagScope(new TagScope($frontend, 'MAGE'), 'MAGE');
+        $page = new TagScope($app, 'FPC');
+        $page->save('page', 'a', ['cms.alpha', 'shared', 'store', 'category', 'product']);
+        $app->save('block', 'b', ['cms.alpha']);
+        $frontend->save('outside', 'c', ['cms.alpha']);
+        self::assertSame('page', $page->load('a'));
+        self::assertTrue($page->clean());
+        self::assertFalse($page->load('a'));
+        self::assertSame('block', $app->load('b'));
+        self::assertTrue($app->clean());
+        self::assertFalse($app->load('b'));
+        self::assertSame('outside', $frontend->load('c'));
+    }
+
+    /**
+     * Internal version keys must stay out of public metadata and survive transparent wrappers.
+     */
+    public function testCustomScopePreservesMetadata(): void
+    {
+        $pool = new TagAwareAdapter(new ArrayAdapter());
+        $frontend = new Symfony(static fn () => $pool);
+        $app = new TagScope(new Bare($frontend), 'custom.root');
+        $type = new TagScope(new Bare($app), 'extension');
+        $type->save('first', 'a', ['cms.alpha', 'another']);
+        $type->save('second', 'b', ['cms.beta']);
+        self::assertSame('first', $type->load('a'));
+        self::assertSame(
+            array_map(
+                static fn ($tag) => Symfony::DEFAULT_CACHE_PREFIX . $tag,
+                ['CMS__ALPHA', 'ANOTHER', 'EXTENSION', 'CUSTOM__ROOT']
+            ),
+            $frontend->getMetadatas('a')['tags']
+        );
+        self::assertFalse($type->clean(CacheConstants::CLEANING_MODE_MATCHING_ANY_TAG, []));
+        self::assertSame('first', $type->load('a'));
+        self::assertTrue($type->clean(CacheConstants::CLEANING_MODE_MATCHING_TAG, ['cms.alpha']));
+        self::assertFalse($type->load('a'));
+        self::assertSame('second', $type->load('b'));
+        self::assertTrue($app->clean(CacheConstants::CLEANING_MODE_MATCHING_ANY_TAG, ['extension']));
+        self::assertFalse($type->load('b'));
     }
 
     /**

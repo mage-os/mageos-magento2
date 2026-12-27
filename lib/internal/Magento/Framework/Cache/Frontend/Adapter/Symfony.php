@@ -457,6 +457,10 @@ class Symfony implements FrontendInterface
         // Handle tags
         if ($this->isTagAware() && !empty($tagsToSet)) {
             $item->tag($tagsToSet);
+            if ($this->adapter instanceof GenericTagAdapter) {
+                // Keep scope versions private to the pool.
+                $item->tag($this->adapter->getScopedTagsForSave($cleanTags));
+            }
         }
     }
 
@@ -760,7 +764,7 @@ class Symfony implements FrontendInterface
 
         // Generic pools cannot enumerate matching IDs. Only a tag-aware pool can invalidate them.
         if ($this->adapter instanceof GenericTagAdapter) {
-            return $this->isTagAware() && $cache->invalidateTags($cleanTags);
+            return $this->isTagAware() && $cache->invalidateTags($this->adapter->getTagsForMatchingAnyTag($cleanTags));
         }
 
         $ids = $this->adapter->getIdsMatchingAnyTags($cleanTags);
@@ -770,6 +774,16 @@ class Symfony implements FrontendInterface
 
         // Pass the source tags so indexed adapters can sweep expired reverse-index entries.
         return $this->adapter->deleteByIds($ids, $cleanTags);
+    }
+
+    /**
+     * Only generic pools need to distinguish scope tags from content tags on write.
+     *
+     * @return bool
+     */
+    public function usesScopedTagVersions(): bool
+    {
+        return $this->adapter instanceof GenericTagAdapter;
     }
 
     /**
