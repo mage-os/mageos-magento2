@@ -604,17 +604,21 @@ class CategoryTest extends TestCase
 
     /**
      * @param array $change
-     * @param bool $isParentPurged
+     * @param string|null $menuTag
      * @return void
      */
     #[DataProvider('identitiesOfChangedCategoryDataProvider')]
-    public function testIdentitiesOfChangedCategoryIncludeParentsShownInMenu(array $change, bool $isParentPurged): void
+    public function testIdentitiesOfChangedCategory(array $change, ?string $menuTag): void
     {
         $this->category->setData([
             'path' => '1/2/3/4',
+            'parent_id' => 3,
+            'position' => 1,
+            'store_id' => 0,
             'name' => 'Bags',
             'url_key' => 'bags',
             'is_active' => '1',
+            'include_in_menu' => '1',
             'description' => 'All bags'
         ]);
         $this->category->setId(4);
@@ -624,7 +628,14 @@ class CategoryTest extends TestCase
         $identities = $this->category->getIdentities();
 
         $this->assertContains(Category::CACHE_TAG . '_4', $identities);
-        $this->assertSame($isParentPurged, in_array(Category::CACHE_TAG . '_3', $identities, true));
+        $this->assertSame($menuTag !== null, in_array(Category::CACHE_TAG . '_3', $identities, true));
+        if (isset($change['moved_category_id'])) {
+            $this->assertContains(Category::CACHE_TAG . '_5', $identities);
+        }
+        $this->assertSame(
+            $menuTag ? [$menuTag] : [],
+            array_values(array_filter($identities, static fn ($tag) => str_starts_with($tag, 'cat_c_menu')))
+        );
     }
 
     /**
@@ -633,12 +644,21 @@ class CategoryTest extends TestCase
     public static function identitiesOfChangedCategoryDataProvider(): array
     {
         return [
-            'nothing changed' => [[], false],
-            'description' => [['description' => 'New'], false],
-            'name' => [['name' => 'Backpacks'], true],
-            'name uses default value' => [['name' => null], true],
-            'url key' => [['url_key' => 'backpacks'], true],
-            'disabled' => [['is_active' => '0'], true],
+            'nothing changed' => [[], null],
+            'description' => [['description' => 'New'], null],
+            'image' => [['image' => 'new.png'], null],
+            'name' => [['name' => 'Backpacks'], 'cat_c_menu'],
+            'name uses default value' => [['name' => null, 'store_id' => 2], 'cat_c_menu_2'],
+            'url key' => [['url_key' => 'backpacks'], 'cat_c_menu'],
+            'url path' => [['url_path' => 'gear/backpacks'], 'cat_c_menu'],
+            'disabled' => [['is_active' => '0'], 'cat_c_menu'],
+            'excluded' => [['include_in_menu' => '0'], 'cat_c_menu'],
+            'position' => [['position' => 2, 'store_id' => 2], 'cat_c_menu'],
+            'parent' => [['parent_id' => 5], 'cat_c_menu'],
+            'move with the same position' => [
+                ['moved_category_id' => 4, 'affected_category_ids' => [4, 3, 5]],
+                'cat_c_menu'
+            ],
         ];
     }
 }

@@ -71,6 +71,7 @@ class Category extends \Magento\Catalog\Model\AbstractModel implements
     public const TREE_ROOT_ID = 1;
 
     public const CACHE_TAG = 'cat_c';
+    public const CACHE_TAG_MENU = 'cat_c_menu';
 
     /**
      * @var string
@@ -1184,12 +1185,27 @@ class Category extends \Magento\Catalog\Model\AbstractModel implements
             }
         }
 
-        if ($this->dataHasChangedFor(self::KEY_NAME)
+        $treeChanged = !$this->getId() || $this->isDeleted() || $this->getMovedCategoryId()
+            || $this->dataHasChangedFor(self::KEY_POSITION)
+            || $this->dataHasChangedFor(self::KEY_PARENT_ID)
+            || $this->dataHasChangedFor(self::KEY_PATH);
+        if ($treeChanged
+            || $this->dataHasChangedFor(self::KEY_NAME)
             || $this->dataHasChangedFor('url_key')
+            || $this->dataHasChangedFor('url_path')
             || $this->dataHasChangedFor(self::KEY_IS_ACTIVE)
+            || $this->dataHasChangedFor(self::KEY_INCLUDE_IN_MENU)
         ) {
-            // The top menu shows subcategories too, but only declares the top-level categories
-            foreach ($this->getPathIds() as $id) {
+            // Moving a category affects every store view, even when done from a single store.
+            $storeId = $treeChanged ? 0 : (int)$this->getData('store_id');
+            $identities[] = $storeId ? self::CACHE_TAG_MENU . '_' . $storeId : self::CACHE_TAG_MENU;
+
+            // Parent pages can also list children outside the menu, e.g. in layered navigation.
+            $categoryIds = $this->getPathIds();
+            if ($this->getMovedCategoryId()) {
+                $categoryIds = array_merge($categoryIds, (array)$this->getAffectedCategoryIds());
+            }
+            foreach (array_filter($categoryIds) as $id) {
                 $identities[] = self::CACHE_TAG . '_' . $id;
             }
         }
