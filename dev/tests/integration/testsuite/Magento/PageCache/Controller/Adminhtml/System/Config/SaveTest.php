@@ -7,11 +7,15 @@ declare(strict_types=1);
 
 namespace Magento\PageCache\Controller\Adminhtml\System\Config;
 
+use Magento\Backend\Observer\CollectCacheInvalidations;
+use Magento\Backend\Observer\ReportCacheInvalidations;
+use Magento\Framework\App\Cache\InvalidationCollector;
 use Magento\Framework\App\Cache\Type\Config;
 use Magento\Framework\App\Cache\TypeListInterface;
 use Magento\Framework\App\Config\ReinitableConfigInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Config\Storage\WriterInterface;
+use Magento\Framework\App\DeploymentConfig;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Event\Config\Data as EventConfig;
 use Magento\Framework\Event\ObserverInterface;
@@ -26,6 +30,7 @@ use Magento\TestFramework\Fixture\Cache;
 use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\TestCase\AbstractBackendController;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Log\LoggerInterface;
 
 /**
  * Check the cache flags visible to the administrator after saving a section.
@@ -265,6 +270,57 @@ class SaveTest extends AbstractBackendController
         $config = $this->_objectManager->get(ScopeConfigInterface::class);
         self::assertSame('7450', (string)$config->getValue('admin/security/session_lifetime'));
         $this->assertInvalidations(true, false);
+    }
+
+    /**
+     * The extension sees the pending flag immediately, and the later core observer contributes to the same report.
+     */
+    #[AppIsolation(true)]
+    public function testDryRunIncludesExtensionAndPostdispatchRequestsWithoutConsumingFlags(): void
+    {
+        $om = $this->_objectManager;
+        $deployment = $om->create(DeploymentConfig::class, [
+            'overrideData' => ['cache' => ['automatic_invalidation' => ['mode' => 'dry-run']]]
+        ]);
+        $reports = [];
+        $logger = $this->createStub(LoggerInterface::class);
+        $logger->method('info')->willReturnCallback(
+            static function ($message, array $context) use (&$reports): void {
+                $reports[] = $context;
+            }
+        );
+        $om->addSharedInstance(
+            $om->create(CollectCacheInvalidations::class, ['deployment' => $deployment]),
+            CollectCacheInvalidations::class
+        );
+        $om->addSharedInstance(
+            $om->create(ReportCacheInvalidations::class, ['logger' => $logger]),
+            ReportCacheInvalidations::class
+        );
+        $extension = $this->createStub(ObserverInterface::class);
+        $extension->method('execute')->willReturnCallback(function (): void {
+            $this->types->invalidate([PageCache::TYPE_IDENTIFIER, PageCache::TYPE_IDENTIFIER]);
+            $this->assertInvalidations(true);
+        });
+        $om->addSharedInstance($extension, $extension::class);
+        $om->get(EventConfig::class)->merge([
+            'admin_system_config_save' => [['name' => 'extra_invalidation', 'instance' => $extension::class]]
+        ]);
+
+        $this->types->invalidate(PageCache::TYPE_IDENTIFIER);
+        $this->save('trans_email', ['ident_sales' => ['fields' => ['name' => ['value' => 'Dry run']]]]);
+        $this->assertInvalidations(true);
+        self::assertCount(1, $reports);
+        self::assertSame(1, $reports[0]['changed_path_count']);
+        self::assertSame(
+            ['requests' => 3, 'decision' => 'already_pending'],
+            $reports[0]['plan']['types'][PageCache::TYPE_IDENTIFIER]
+        );
+        self::assertSame(
+            ['requests' => 1, 'decision' => 'open_transaction'],
+            $reports[0]['plan']['types'][Config::TYPE_IDENTIFIER]
+        );
+        self::assertSame([], $om->get(InvalidationCollector::class)->finish());
     }
 
     /**
