@@ -7,7 +7,7 @@
 namespace Magento\Tax\Api\Data;
 
 /**
- * Tax class interface.
+ * Describe the name and type of a product or customer tax class.
  * @api
  * @since 100.0.2
  */

@@ -565,8 +565,10 @@
         </arguments>
     </type>
     <type name="Magento\Customer\Api\GroupRepositoryInterface">
-        <plugin name="saveCustomerGroupExcludedWebsite" type="Magento\Customer\Model\Plugin\SaveGroupWebsiteExclusions"/>
-        <plugin name="deleteCustomerGroupExcludedWebsite" type="Magento\Customer\Model\Plugin\DeleteGroupWebsiteExclusions"/>
+        <plugin name="saveCustomerGroupExcludedWebsite"
+                type="Magento\Customer\Model\Plugin\SaveGroupWebsiteExclusions"/>
+        <plugin name="deleteCustomerGroupExcludedWebsite"
+                type="Magento\Customer\Model\Plugin\DeleteGroupWebsiteExclusions"/>
         <plugin name="getByIdCustomerGroupExcludedWebsite" type="Magento\Customer\Model\Plugin\GetByIdCustomerGroupExcludedWebsite"/>
         <plugin name="getListCustomerGroupExcludedWebsite" type="Magento\Customer\Model\Plugin\GetListCustomerGroupExcludedWebsite"/>
     </type>

@@ -23,6 +23,8 @@ class Newsletter extends \Magento\Customer\Block\Account\Dashboard
     protected $_template = 'Magento_Customer::form/newsletter.phtml';
 
     /**
+     * Check whether the customer subscribes to the newsletter.
+     *
      * @return bool
      * @SuppressWarnings(PHPMD.BooleanGetMethodName)
      */

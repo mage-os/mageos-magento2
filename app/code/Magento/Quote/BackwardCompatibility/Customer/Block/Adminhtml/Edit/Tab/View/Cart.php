@@ -19,8 +19,6 @@ use Magento\Directory\Model\Currency;
 class Cart extends \Magento\Backend\Block\Widget\Grid\Extended
 {
     /**
-     * Core registry
-     *
      * @var \Magento\Framework\Registry
      */
     protected $_coreRegistry = null;
@@ -176,6 +174,8 @@ class Cart extends \Magento\Backend\Block\Widget\Grid\Extended
                 try {
                     $this->quote = $this->quoteRepository->getForCustomer($currentCustomerId, $storeIds);
                 } catch (\Magento\Framework\Exception\NoSuchEntityException $e) {
+                    // Keep the new quote when the customer has no saved cart.
+                    return $this->quote;
                 }
             }
         }

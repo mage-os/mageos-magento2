@@ -14,15 +14,11 @@ namespace Magento\Customer\Block\Form\Login;
 class Info extends RegistrationInfo
 {
     /**
-     * Checkout data
-     *
      * @var \Magento\Checkout\Helper\Data
      */
     protected $checkoutData;
 
     /**
-     * Core url
-     *
      * @var \Magento\Framework\Url\Helper\Data
      */
     protected $coreUrl;
