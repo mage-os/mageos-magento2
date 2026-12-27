@@ -9,7 +9,6 @@ namespace Magento\Store\Model;
 
 use Laminas\Uri\UriFactory;
 use Laminas\Validator\ValidatorInterface;
-use Magento\Catalog\Model\Category;
 use Magento\Directory\Model\Currency;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Filesystem\DirectoryList;
@@ -58,6 +57,13 @@ class Store extends AbstractExtensibleModel implements
      * Entity name
      */
     public const ENTITY = 'store';
+
+    /**
+     * Root of the category tree in Magento_Catalog, which this module doesn't require
+     *
+     * @see \Magento\Catalog\Model\Category::ROOT_CATEGORY_ID
+     */
+    private const ROOT_CATEGORY_ID = 0;
 
     /**
      * Parameter used to determine app context.
@@ -1025,7 +1031,7 @@ class Store extends AbstractExtensibleModel implements
     public function getRootCategoryId()
     {
         if (!$this->getGroup()) {
-            return Category::ROOT_CATEGORY_ID;
+            return self::ROOT_CATEGORY_ID;
         }
         return $this->getGroup()->getRootCategoryId();
     }

@@ -7,7 +7,6 @@ declare(strict_types=1);
 
 namespace Magento\Eav\Model\Validator\Attribute;
 
-use Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\AbstractModifier;
 use Magento\Eav\Model\Entity\Attribute;
 use Magento\Framework\Validator\AbstractValidator;
 use Magento\Framework\Validator\StringLength;
@@ -25,6 +24,13 @@ class Code extends AbstractValidator
      * Validation pattern for attribute code
      */
     public const VALIDATION_RULE_PATTERN = '/^[a-zA-Z]+[a-zA-Z0-9_]*$/u';
+
+    /**
+     * Prefix for field containers in the product form of Magento_Catalog, which this module doesn't require
+     *
+     * @see \Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\AbstractModifier::CONTAINER_PREFIX
+     */
+    private const CONTAINER_PREFIX = 'container_';
 
     /**
      * Validates the correctness of the attribute code
@@ -71,10 +77,10 @@ class Code extends AbstractValidator
         /**
          * Check attribute_code for prohibited prefix
          */
-        if (strpos($attributeCode, AbstractModifier::CONTAINER_PREFIX) === 0) {
+        if (strpos($attributeCode, self::CONTAINER_PREFIX) === 0) {
             $errorMessages[] = __(
                 '"%1" prefix is reserved by the system and cannot be used in attribute code names.',
-                AbstractModifier::CONTAINER_PREFIX
+                self::CONTAINER_PREFIX
             );
         }
 

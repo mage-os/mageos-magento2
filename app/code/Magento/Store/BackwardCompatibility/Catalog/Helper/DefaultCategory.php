@@ -12,13 +12,13 @@ namespace Magento\Catalog\Helper;
 class DefaultCategory
 {
     /**
-     * Default Category ID
-     *
      * @var int
      */
     private $defaultCategoryId = 2;
 
     /**
+     * Return the default root category ID.
+     *
      * @return int
      */
     public function getId()

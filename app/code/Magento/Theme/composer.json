@@ -8,7 +8,6 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
         "magento/module-backend": "*",
-        "magento/module-cms": "*",
         "magento/module-config": "*",
         "magento/module-csp": "*",
         "magento/module-customer": "*",
@@ -20,6 +19,7 @@
         "magento/module-widget": "*"
     },
     "suggest": {
+        "magento/module-cms": "*",
         "magento/module-theme-sample-data": "*",
         "magento/module-deploy": "*",
         "magento/module-directory": "*"

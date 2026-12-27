@@ -9,8 +9,7 @@
         "magento/framework": "*",
         "magento/module-backend": "*",
         "magento/module-config": "*",
-        "magento/module-store": "*",
-        "magento/module-catalog": "*"
+        "magento/module-store": "*"
     },
     "type": "magento2-module",
     "license": [

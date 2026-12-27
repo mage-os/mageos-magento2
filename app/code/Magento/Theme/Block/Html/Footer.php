@@ -16,6 +16,13 @@ use Magento\Customer\Model\Context;
 class Footer extends \Magento\Framework\View\Element\Template implements \Magento\Framework\DataObject\IdentityInterface
 {
     /**
+     * Cache tag of the CMS blocks in Magento_Cms, which this module doesn't require
+     *
+     * @see \Magento\Cms\Model\Block::CACHE_TAG
+     */
+    private const CMS_BLOCK_CACHE_TAG = 'cms_b';
+
+    /**
      * Copyright information
      *
      * @var string
@@ -57,7 +64,7 @@ class Footer extends \Magento\Framework\View\Element\Template implements \Magent
     {
         $this->addData(
             [
-                'cache_tags' => [\Magento\Store\Model\Store::CACHE_TAG, \Magento\Cms\Model\Block::CACHE_TAG],
+                'cache_tags' => [\Magento\Store\Model\Store::CACHE_TAG, self::CMS_BLOCK_CACHE_TAG],
             ]
         );
     }
@@ -120,7 +127,7 @@ class Footer extends \Magento\Framework\View\Element\Template implements \Magent
      */
     public function getIdentities()
     {
-        return [\Magento\Store\Model\Store::CACHE_TAG, \Magento\Cms\Model\Block::CACHE_TAG];
+        return [\Magento\Store\Model\Store::CACHE_TAG, self::CMS_BLOCK_CACHE_TAG];
     }
 
     /**
