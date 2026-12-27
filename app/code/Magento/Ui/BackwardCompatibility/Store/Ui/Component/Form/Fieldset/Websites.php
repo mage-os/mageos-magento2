@@ -16,8 +16,6 @@ use Magento\Ui\Component\Form\Fieldset;
 class Websites extends Fieldset
 {
     /**
-     * Store manager
-     *
      * @var StoreManager
      */
     protected $storeManager;

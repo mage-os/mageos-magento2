@@ -7,6 +7,7 @@
 // phpcs:disable Generic.Files.LineLength.TooLong
 
 /**
+ * @var \Magento\Framework\Escaper $escaper
  * @var \Magento\Checkout\Block\Cart\Coupon $block
  */
 
@@ -21,7 +22,7 @@ $hasCouponCode = $block->getCouponCode() !== null && strlen($block->getCouponCod
     </div>
     <div class="content" data-role="content" aria-labelledby="block-discount-heading">
         <form id="discount-coupon-form"
-              action="<?= $block->escapeUrl($block->getCouponPostUrl()) ?>"
+              action="<?= $escaper->escapeUrl($block->getCouponPostUrl()) ?>"
               method="post"
               data-mage-init='{"discountCode":{"couponCodeSelector": "#coupon_code",
                                                "removeCouponSelector": "#remove-coupon",

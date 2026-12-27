@@ -64,6 +64,7 @@ class DataCollector
 
     /**
      * Retrieves configuration data of specific section from deployment configuration files.
+     *
      * Or retrieves configuration data of specific sections by its name.
      *
      * E.g.

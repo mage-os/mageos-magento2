@@ -66,6 +66,8 @@ class GrandTotalDetailsPlugin
     }
 
     /**
+     * Build tax rate details for the grand total.
+     *
      * @param array $rates
      * @return array
      */
@@ -82,6 +84,8 @@ class GrandTotalDetailsPlugin
     }
 
     /**
+     * Add tax details to the processed totals.
+     *
      * @param \Magento\Quote\Model\Cart\TotalsConverter $subject
      * @param \Magento\Quote\Api\Data\TotalSegmentInterface[] $totalSegments
      * @param \Magento\Quote\Model\Quote\Address\Total[] $addressTotals

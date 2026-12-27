@@ -26,7 +26,7 @@ class Order implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getAllItems()
     {
@@ -48,7 +48,7 @@ class Order implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getBaseSubtotal()
     {
@@ -56,7 +56,7 @@ class Order implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getBaseTaxAmount()
     {
@@ -64,7 +64,7 @@ class Order implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getBaseShippingAmount()
     {
@@ -72,7 +72,7 @@ class Order implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getBaseDiscountAmount()
     {
@@ -80,7 +80,7 @@ class Order implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getDataUsingMethod($key, $args = null)
     {
@@ -88,7 +88,7 @@ class Order implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getTaxContainer()
     {

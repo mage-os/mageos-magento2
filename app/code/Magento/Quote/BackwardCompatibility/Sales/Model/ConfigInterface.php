@@ -23,8 +23,7 @@ interface ConfigInterface
     public function getTotalsRenderer($section, $group, $code);
 
     /**
-     * Retrieve totals for group
-     * e.g. quote, etc
+     * Get the totals for a configuration group.
      *
      * @param string $section
      * @param string $group

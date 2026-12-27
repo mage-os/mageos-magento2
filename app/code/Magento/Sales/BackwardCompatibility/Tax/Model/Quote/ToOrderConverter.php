@@ -31,6 +31,8 @@ class ToOrderConverter
     }
 
     /**
+     * Keep the source address so the order can receive its applied taxes.
+     *
      * @param QuoteAddressToOrder $subject
      * @param QuoteAddress $address
      * @param array $additional
@@ -44,6 +46,8 @@ class ToOrderConverter
     }
 
     /**
+     * Transfer tax information to the converted order.
+     *
      * @param QuoteAddressToOrder $subject
      * @param OrderInterface $order
      * @return OrderInterface

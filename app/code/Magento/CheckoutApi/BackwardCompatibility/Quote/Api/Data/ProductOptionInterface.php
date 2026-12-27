@@ -8,7 +8,7 @@ namespace Magento\Quote\Api\Data;
 use Magento\Framework\Api\ExtensibleDataInterface;
 
 /**
- * Product option interface
+ * Carry the options selected for a cart item.
  * @api
  * @since 100.0.2
  */

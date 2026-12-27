@@ -14,8 +14,7 @@ use Magento\Framework\Setup\Patch\DataPatchInterface;
 use Magento\Framework\Setup\Patch\PatchVersionInterface;
 
 /**
- * Class CreateUrlAttributes
- * @package Magento\CatalogUrlRewrite\Setup\Patch
+ * Install the product and category attributes used to build URL rewrites.
  */
 class CreateUrlAttributes implements DataPatchInterface, PatchVersionInterface
 {
@@ -43,7 +42,7 @@ class CreateUrlAttributes implements DataPatchInterface, PatchVersionInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function apply()
     {
@@ -106,7 +105,7 @@ class CreateUrlAttributes implements DataPatchInterface, PatchVersionInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public static function getDependencies()
     {
@@ -114,7 +113,7 @@ class CreateUrlAttributes implements DataPatchInterface, PatchVersionInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public static function getVersion()
     {
@@ -122,7 +121,7 @@ class CreateUrlAttributes implements DataPatchInterface, PatchVersionInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getAliases()
     {
