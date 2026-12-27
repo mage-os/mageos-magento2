@@ -35,7 +35,12 @@ class BlockCacheTest extends AbstractGraphqlCacheTest
 
     private function assertCmsBlockCacheTags(HttpResponse $response, BlockInterface $block): void
     {
-        $expectedCacheTags  = ['cms_b', 'cms_b_' . $block->getId(), 'cms_b_' . $block->getIdentifier(), 'FPC'];
+        $expectedCacheTags  = ['cms_b', 'cms_b_' . $block->getId(), 'cms_b_' . $block->getIdentifier()];
+        if (str_contains($block->getContent(), '{{customvar')) {
+            // The fixture uses a variable that does not exist. Creating it later has to refresh the response.
+            $expectedCacheTags[] = 'custom_var_missing';
+        }
+        $expectedCacheTags[] = 'FPC';
         $rawActualCacheTags = $response->getHeader('X-Magento-Tags')->getFieldValue();
         $actualCacheTags    = explode(',', $rawActualCacheTags);
         $this->assertEquals($expectedCacheTags, $actualCacheTags);
