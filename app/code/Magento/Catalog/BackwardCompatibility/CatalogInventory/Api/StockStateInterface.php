@@ -11,12 +11,14 @@ namespace Magento\CatalogInventory\Api;
  * @since 100.0.2
  *
  * @deprecated 100.3.0 Replaced with Multi Source Inventory
- * @link https://developer.adobe.com/commerce/webapi/rest/inventory/index.html
+ * @see https://developer.adobe.com/commerce/webapi/rest/inventory/index.html
  * @link https://developer.adobe.com/commerce/webapi/rest/inventory/inventory-api-reference.html
  */
 interface StockStateInterface
 {
     /**
+     * Check whether the product is in stock.
+     *
      * @param int $productId
      * @param int $scopeId
      * @return bool
@@ -24,6 +26,8 @@ interface StockStateInterface
     public function verifyStock($productId, $scopeId = null);
 
     /**
+     * Check whether the stock quantity warrants a notification.
+     *
      * @param int $productId
      * @param int $scopeId
      * @return bool
@@ -31,6 +35,8 @@ interface StockStateInterface
     public function verifyNotification($productId, $scopeId = null);
 
     /**
+     * Validate the requested cart quantity against stock rules.
+     *
      * @param int $productId
      * @param float $itemQty
      * @param float $qtyToCheck
@@ -52,8 +58,7 @@ interface StockStateInterface
     public function checkQty($productId, $qty, $scopeId = null);
 
     /**
-     * Returns suggested qty that satisfies qty increments and minQty/maxQty/minSaleQty/maxSaleQty conditions
-     * or original qty if such value does not exist
+     * Suggest a quantity that meets stock limits and increments, or keep the original quantity.
      *
      * @param int $productId
      * @param float $qty
