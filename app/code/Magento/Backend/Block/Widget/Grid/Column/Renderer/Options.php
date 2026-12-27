@@ -7,14 +7,13 @@ namespace Magento\Backend\Block\Widget\Grid\Column\Renderer;
 
 use Magento\Backend\Block\Widget\Grid\Column\Renderer\Text;
 use Magento\Framework\DataObject;
-use Magento\Ui\Component\Listing\Columns\Options as UiOptions;
 
 /**
  * Grid column widget for rendering grid cells that contains mapped values
  *
  * @api
  * @deprecated 100.2.0 Legacy grid renderer; use UI component columns instead.
- * @see UiOptions
+ * @see \Magento\Ui\Component\Listing\Columns\Options
  * @since 100.0.2
  */
 class Options extends Text

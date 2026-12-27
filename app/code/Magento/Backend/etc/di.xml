@@ -9,7 +9,8 @@
     <preference for="Magento\Framework\App\Config\Storage\WriterInterface" type="Magento\Framework\App\Config\Storage\Writer" />
     <preference for="Magento\Framework\App\Request\PathInfoProcessorInterface" type="Magento\Backend\App\Request\PathInfoProcessor" />
     <preference for="Magento\Backend\Model\Auth\StorageInterface" type="Magento\Backend\Model\Auth\Session" />
-    <preference for="Magento\Backend\Model\Auth\Credential\StorageInterface" type="Magento\User\Model\User" />
+    <preference for="Magento\Backend\Model\Auth\Credential\StorageInterface"
+                type="Magento\Backend\Model\Auth\Credential\DisabledStorage"/>
     <preference for="Magento\Backend\App\ConfigInterface" type="Magento\Backend\App\Config" />
     <preference for="Magento\Backend\Model\UrlInterface" type="Magento\Backend\Model\Url" />
     <preference for="Magento\Backend\Model\VersionCheck\VersionComparisonInterface" type="Magento\Backend\Model\VersionCheck\VersionComparison" />
@@ -69,17 +70,6 @@
     </type>
     <preference for="Magento\Framework\Authorization\PolicyInterface" type="Magento\Framework\Authorization\Policy\Acl"/>
     <preference for="Magento\Framework\Acl\AclResource\ProviderInterface" type="Magento\Framework\Acl\AclResource\Provider"/>
-    <type name="Magento\Backend\Controller\Adminhtml\Index\GlobalSearch">
-        <arguments>
-            <argument name="searchModules" xsi:type="array">
-                <item name="config" xsi:type="array">
-                    <item name="class" xsi:type="string">Magento\Backend\Model\Search\Config</item>
-                    <item name="acl" xsi:type="string">Magento_Config::config</item>
-                    <item name="sortOrder" xsi:type="number">30</item>
-                </item>
-            </argument>
-        </arguments>
-    </type>
     <virtualType name="Magento\Backend\Model\Auth\Session\Storage" type="Magento\Framework\Session\Storage">
         <arguments>
             <argument name="namespace" xsi:type="string">admin</argument>

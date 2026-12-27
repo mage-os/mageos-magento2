@@ -14,8 +14,7 @@
             "ADMIN_USER_SESSION_USER_ID": true
         },
         "constraint": {
-            "PRIMARY": true,
-            "ADMIN_USER_SESSION_USER_ID_ADMIN_USER_USER_ID": true
+            "PRIMARY": true
         }
     },
     "password_reset_request_event": {
@@ -40,8 +39,7 @@
             "expires_at": true
         },
         "constraint": {
-            "PRIMARY": true,
-            "ADMIN_USER_EXPIRATION_USER_ID_ADMIN_USER_USER_ID": true
+            "PRIMARY": true
         }
     }
 }

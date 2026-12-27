@@ -41,5 +41,20 @@
             "PRIMARY": true,
             "ADMIN_PASSWORDS_USER_ID_ADMIN_USER_USER_ID": true
         }
+    },
+    "ui_bookmark": {
+        "constraint": {
+            "UI_BOOKMARK_USER_ID_ADMIN_USER_USER_ID": true
+        }
+    },
+    "admin_user_session": {
+        "constraint": {
+            "ADMIN_USER_SESSION_USER_ID_ADMIN_USER_USER_ID": true
+        }
+    },
+    "admin_user_expiration": {
+        "constraint": {
+            "ADMIN_USER_EXPIRATION_USER_ID_ADMIN_USER_USER_ID": true
+        }
     }
 }

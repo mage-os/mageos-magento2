@@ -63,4 +63,17 @@
             <column name="user_id"/>
         </index>
     </table>
+    <table name="ui_bookmark" resource="default" engine="innodb" comment="Bookmark">
+        <constraint xsi:type="foreign" referenceId="UI_BOOKMARK_USER_ID_ADMIN_USER_USER_ID" table="ui_bookmark"
+                    column="user_id" referenceTable="admin_user" referenceColumn="user_id" onDelete="CASCADE"/>
+    </table>
+    <table name="admin_user_session" resource="default" engine="innodb" comment="Admin User sessions table">
+        <constraint xsi:type="foreign" referenceId="ADMIN_USER_SESSION_USER_ID_ADMIN_USER_USER_ID" table="admin_user_session"
+                    column="user_id" referenceTable="admin_user" referenceColumn="user_id" onDelete="CASCADE"/>
+    </table>
+    <table name="admin_user_expiration" resource="default" engine="innodb" comment="Admin User expiration dates table">
+        <constraint xsi:type="foreign" referenceId="ADMIN_USER_EXPIRATION_USER_ID_ADMIN_USER_USER_ID"
+                    table="admin_user_expiration" column="user_id" referenceTable="admin_user"
+                    referenceColumn="user_id" onDelete="CASCADE"/>
+    </table>
 </schema>

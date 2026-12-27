@@ -9,12 +9,14 @@
         "magento/framework": "*",
         "magento/module-backend": "*",
         "magento/module-cron": "*",
-        "magento/module-deploy": "*",
         "magento/module-directory": "*",
-        "magento/module-email": "*",
+        "magento/module-eav": "*",
         "magento/module-media-storage": "*",
-        "magento/module-store": "*",
-        "magento/module-store-config": "*"
+        "magento/module-store-config": "*",
+        "magento/module-store": "*"
+    },
+    "suggest": {
+        "magento/module-deploy": "*"
     },
     "type": "magento2-module",
     "license": [
@@ -29,7 +31,10 @@
             "Magento\\Config\\": "",
             "Magento\\Developer\\": "BackwardCompatibility/Developer/",
             "Magento\\MediaStorage\\": "BackwardCompatibility/MediaStorage/",
-            "Magento\\Directory\\": "BackwardCompatibility/Directory/"
+            "Magento\\Directory\\": "BackwardCompatibility/Directory/",
+            "Magento\\Eav\\": "BackwardCompatibility/Eav/",
+            "Magento\\Deploy\\": "BackwardCompatibility/Deploy/",
+            "Magento\\Backend\\": "BackwardCompatibility/Backend/"
         }
     }
 }

@@ -366,11 +366,16 @@
                 "app/code/Magento/Ui/BackwardCompatibility/Store/",
                 "app/code/Magento/StoreConfig/BackwardCompatibility/Store/"
             ],
-            "Magento\\Integration\\": "app/code/Magento/Customer/BackwardCompatibility/Integration/",
+            "Magento\\Integration\\": [
+                "app/code/Magento/Customer/BackwardCompatibility/Integration/",
+                "app/code/Magento/User/BackwardCompatibility/Integration/"
+            ],
             "Magento\\Config\\": [
                 "app/code/Magento/EncryptionKey/BackwardCompatibility/Config/",
                 "app/code/Magento/Store/BackwardCompatibility/Config/",
-                "app/code/Magento/StoreConfig/BackwardCompatibility/Config/"
+                "app/code/Magento/StoreConfig/BackwardCompatibility/Config/",
+                "app/code/Magento/Email/BackwardCompatibility/Config/",
+                "app/code/Magento/Backend/BackwardCompatibility/Config/"
             ],
             "Magento\\Theme\\": "app/code/Magento/Customer/BackwardCompatibility/Theme/",
             "Magento\\Widget\\": [
@@ -386,7 +391,10 @@
                 "app/code/Magento/Customer/BackwardCompatibility/Backend/",
                 "app/code/Magento/Reports/BackwardCompatibility/Backend/",
                 "app/code/Magento/Sales/BackwardCompatibility/Backend/",
-                "app/code/Magento/Backup/BackwardCompatibility/Backend/"
+                "app/code/Magento/Backup/BackwardCompatibility/Backend/",
+                "app/code/Magento/Ui/BackwardCompatibility/Backend/",
+                "app/code/Magento/Config/BackwardCompatibility/Backend/",
+                "app/code/Magento/User/BackwardCompatibility/Backend/"
             ],
             "Magento\\Catalog\\": [
                 "app/code/Magento/Eav/BackwardCompatibility/Catalog/",
@@ -400,6 +408,14 @@
                 "app/code/Magento/Backend/BackwardCompatibility/Directory/",
                 "app/code/Magento/Store/BackwardCompatibility/Directory/"
             ],
+            "Magento\\Eav\\": [
+                "app/code/Magento/Backend/BackwardCompatibility/Eav/",
+                "app/code/Magento/Config/BackwardCompatibility/Eav/",
+                "app/code/Magento/Catalog/BackwardCompatibility/Eav/"
+            ],
+            "Magento\\Security\\": "app/code/Magento/User/BackwardCompatibility/Security/",
+            "Magento\\Email\\": "app/code/Magento/Theme/BackwardCompatibility/Email/",
+            "Magento\\Deploy\\": "app/code/Magento/Config/BackwardCompatibility/Deploy/",
             "MageOS\\Installer\\": "setup/src/MageOS/Installer/"
         },
         "psr-0": {

@@ -10,6 +10,8 @@
         <sequence>
             <module name="Magento_Backend"/>
             <module name="Magento_Config"/>
+            <module name="Magento_Ui"/>
+            <module name="Magento_Security"/>
         </sequence>
     </module>
 </config>

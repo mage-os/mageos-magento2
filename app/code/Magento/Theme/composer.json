@@ -36,7 +36,8 @@
         "psr-4": {
             "Magento\\Theme\\": "",
             "Magento\\Widget\\": "BackwardCompatibility/Widget/",
-            "Magento\\Customer\\": "BackwardCompatibility/Customer/"
+            "Magento\\Customer\\": "BackwardCompatibility/Customer/",
+            "Magento\\Email\\": "BackwardCompatibility/Email/"
         }
     }
 }

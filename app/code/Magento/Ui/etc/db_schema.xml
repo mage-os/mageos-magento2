@@ -23,8 +23,6 @@
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="bookmark_id"/>
         </constraint>
-        <constraint xsi:type="foreign" referenceId="UI_BOOKMARK_USER_ID_ADMIN_USER_USER_ID" table="ui_bookmark"
-                    column="user_id" referenceTable="admin_user" referenceColumn="user_id" onDelete="CASCADE"/>
         <index referenceId="UI_BOOKMARK_USER_ID_NAMESPACE_IDENTIFIER" indexType="btree">
             <column name="user_id"/>
             <column name="namespace"/>

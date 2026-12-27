@@ -12,13 +12,6 @@
 declare(strict_types=1);
 
 return [
-    'magento/module-backend' => [
-        'magento/module-config',
-        'magento/module-eav',
-        'magento/module-security',
-        'magento/module-ui',
-        'magento/module-user',
-    ],
     'magento/module-bundle' => [
         'magento/module-catalog',
         'magento/module-catalog-inventory',
@@ -85,16 +78,8 @@ return [
         'magento/module-shipping',
         'magento/module-tax',
     ],
-    'magento/module-config' => [
-        'magento/module-backend',
-        'magento/module-deploy',
-        'magento/module-email',
-    ],
     'magento/module-contact' => [
         'magento/module-customer',
-    ],
-    'magento/module-csp' => [
-        'magento/module-deploy',
     ],
     'magento/module-customer' => [
         'magento/module-captcha',
@@ -106,10 +91,6 @@ return [
         'magento/module-tax',
         'magento/module-wishlist',
     ],
-    'magento/module-deploy' => [
-        'magento/module-config',
-        'magento/module-user',
-    ],
     'magento/module-downloadable' => [
         'magento/module-catalog',
         'magento/module-catalog-inventory',
@@ -120,17 +101,6 @@ return [
         'magento/module-sales',
         'magento/module-tax',
     ],
-    'magento/module-eav' => [
-        'magento/module-backend',
-        'magento/module-config',
-    ],
-    'magento/module-email' => [
-        'magento/module-backend',
-        'magento/module-config',
-        'magento/module-theme',
-        'magento/module-ui',
-        'magento/module-variable',
-    ],
     'magento/module-gift-message' => [
         'magento/module-catalog',
         'magento/module-checkout',
@@ -140,12 +110,6 @@ return [
     ],
     'magento/module-import-export' => [
         'magento/module-catalog',
-    ],
-    'magento/module-integration' => [
-        'magento/module-backend',
-        'magento/module-security',
-        'magento/module-ui',
-        'magento/module-user',
     ],
     'magento/module-msrp' => [
         'magento/module-catalog',
@@ -236,11 +200,6 @@ return [
         'magento/module-shipping',
         'magento/module-tax',
     ],
-    'magento/module-security' => [
-        'magento/module-backend',
-        'magento/module-config',
-        'magento/module-user',
-    ],
     'magento/module-shipping' => [
         'magento/module-catalog',
         'magento/module-catalog-inventory',
@@ -259,30 +218,6 @@ return [
         'magento/module-reports',
         'magento/module-sales',
         'magento/module-shipping',
-    ],
-    'magento/module-theme' => [
-        'magento/module-backend',
-        'magento/module-config',
-        'magento/module-csp',
-        'magento/module-eav',
-        'magento/module-ui',
-    ],
-    'magento/module-ui' => [
-        'magento/module-backend',
-        'magento/module-eav',
-        'magento/module-user',
-    ],
-    'magento/module-user' => [
-        'magento/module-backend',
-        'magento/module-email',
-        'magento/module-integration',
-        'magento/module-security',
-        'magento/module-ui',
-    ],
-    'magento/module-variable' => [
-        'magento/module-backend',
-        'magento/module-config',
-        'magento/module-ui',
     ],
     'magento/module-wishlist' => [
         'magento/module-captcha',

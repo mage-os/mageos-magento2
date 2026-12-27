@@ -8,19 +8,16 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
         "magento/module-authorization": "*",
-        "magento/module-config": "*",
         "magento/module-developer": "*",
         "magento/module-directory": "*",
         "magento/module-eav": "*",
         "magento/module-require-js": "*",
-        "magento/module-security": "*",
         "magento/module-store-config": "*",
         "magento/module-store": "*",
-        "magento/module-translation": "*",
-        "magento/module-ui": "*",
-        "magento/module-user": "*"
+        "magento/module-translation": "*"
     },
     "suggest": {
+        "magento/module-config": "*",
         "magento/module-reports": "*",
         "magento/module-theme": "*"
     },
@@ -37,7 +34,9 @@
         "psr-4": {
             "Magento\\Backend\\": "",
             "Magento\\Store\\": "BackwardCompatibility/Store/",
-            "Magento\\Directory\\": "BackwardCompatibility/Directory/"
+            "Magento\\Directory\\": "BackwardCompatibility/Directory/",
+            "Magento\\Eav\\": "BackwardCompatibility/Eav/",
+            "Magento\\Config\\": "BackwardCompatibility/Config/"
         }
     }
 }
