@@ -24,6 +24,6 @@ $_item = $block->getItem();
     <?php if ($block->displayBothPrices()) : ?>
         <br /><span class="label"><?= $block->escapeHtml(__('Incl. Tax')) ?>:</span>
     <?php endif; ?>
-    <?php $_incl = $this->helper(\Magento\Checkout\Helper\Data::class)->getPriceInclTax($_item); ?>
+    <?php $_incl = $block->getCheckoutHelper()->getPriceInclTax($_item); ?>
     <?= /* @noEscape */ $block->formatPrice($_incl) ?>
 <?php endif; ?>

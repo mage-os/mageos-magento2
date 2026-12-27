@@ -1457,4 +1457,12 @@
                 type="Magento\Catalog\Model\Product\Wishlist\EmptyWishlist"/>
     <preference for="Magento\Wishlist\Controller\WishlistProviderInterface"
                 type="Magento\Catalog\Model\Product\Wishlist\EmptyWishlist"/>
+    <type name="Magento\Tax\Helper\Data">
+        <arguments>
+            <argument name="taxConfig" xsi:type="object">Magento\Tax\Model\Config\Proxy</argument>
+        </arguments>
+    </type>
+    <preference for="Magento\Tax\Api\TaxCalculationInterface"
+                type="Magento\Catalog\Model\Product\Price\UnavailableTaxCalculation"/>
+    <preference for="Magento\Catalog\Pricing\Price\TaxRateIdsInterface" type="Magento\Catalog\Pricing\Price\NoTaxRateIds"/>
 </config>

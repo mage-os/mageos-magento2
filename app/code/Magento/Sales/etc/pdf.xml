@@ -19,6 +19,7 @@
     </renderers>
     <totals>
         <total name="subtotal">
+            <model>Magento\Tax\Model\Sales\Pdf\Subtotal</model>
             <title translate="true">Subtotal</title>
             <source_field>subtotal</source_field>
             <font_size>7</font_size>
@@ -33,7 +34,16 @@
             <display_zero>false</display_zero>
             <sort_order>200</sort_order>
         </total>
+        <total name="tax">
+            <title translate="true">Tax</title>
+            <source_field>tax_amount</source_field>
+            <model>Magento\Tax\Model\Sales\Pdf\Tax</model>
+            <font_size>7</font_size>
+            <display_zero>false</display_zero>
+            <sort_order>300</sort_order>
+        </total>
         <total name="shipping">
+            <model>Magento\Tax\Model\Sales\Pdf\Shipping</model>
             <title translate="true">Shipping &amp; Handling</title>
             <source_field>shipping_amount</source_field>
             <font_size>7</font_size>
@@ -55,6 +65,7 @@
             <sort_order>600</sort_order>
         </total>
         <total name="grand_total">
+            <model>Magento\Tax\Model\Sales\Pdf\Grandtotal</model>
             <title translate="true">Grand Total</title>
             <source_field>grand_total</source_field>
             <font_size>8</font_size>

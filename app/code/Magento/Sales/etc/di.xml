@@ -419,6 +419,7 @@
         <arguments>
             <argument name="relationProcessors" xsi:type="array">
                 <item name="default" xsi:type="object">Magento\Sales\Model\ResourceModel\Order\Relation</item>
+                <item name="applied_taxes" xsi:type="object">Magento\Tax\Model\ResourceModel\Sales\Order\Relation</item>
             </argument>
         </arguments>
     </virtualType>
@@ -1092,4 +1093,24 @@
     <type name="Magento\Quote\Api\CartRepositoryInterface">
         <plugin name="quoteValidateOrderId" type="Magento\Quote\Plugin\ValidateQuoteOrigOrder"/>
     </type>
+    <type name="Magento\Quote\Model\Quote\Address\ToOrder">
+        <plugin name="add_tax_to_order" type="Magento\Tax\Model\Quote\ToOrderConverter"/>
+    </type>
+    <type name="Magento\Sales\Api\OrderRepositoryInterface">
+        <plugin name="add_taxes_extension_attributes" type="Magento\Tax\Model\Plugin\AddTaxesExtensionAttribute"/>
+    </type>
+    <type name="Magento\Tax\Model\ResourceModel\Sales\Order\Tax">
+        <arguments>
+            <argument name="connectionName" xsi:type="string">sales</argument>
+        </arguments>
+    </type>
+    <preference for="Magento\Tax\Api\OrderTaxManagementInterface" type="Magento\Tax\Model\Sales\Order\TaxManagement" />
+    <preference for="Magento\Tax\Api\Data\OrderTaxDetailsAppliedTaxInterface" type="Magento\Tax\Model\Sales\Order\Tax" />
+    <preference for="Magento\Tax\Api\Data\OrderTaxDetailsInterface" type="Magento\Tax\Model\Sales\Order\Details" />
+    <preference for="Magento\Tax\Api\Data\OrderTaxDetailsItemInterface" type="Magento\Sales\Model\Order\Tax\Item" />
+    <preference for="Magento\Tax\Api\Data\OrderTaxItemInterface" type="Magento\Sales\Model\Data\Order\Tax\Item" />
+    <preference for="Magento\Tax\Api\Data\OrderTaxInterface" type="Magento\Sales\Model\Data\Order\Tax" />
+    <preference for="Magento\CheckoutApi\Model\OrderTaxCollectionInterface"
+                type="Magento\Tax\Model\ResourceModel\Sales\Order\Tax\Collection"/>
+    <preference for="Magento\Tax\Setup\ProductTaxSetup" type="Magento\Tax\Setup\TaxSetup"/>
 </config>

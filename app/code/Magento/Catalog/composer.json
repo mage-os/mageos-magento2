@@ -24,12 +24,12 @@
         "magento/module-quote": "*",
         "magento/module-store": "*",
         "magento/module-store-config": "*",
-        "magento/module-tax": "*",
         "magento/module-theme": "*",
         "magento/module-ui": "*",
         "magento/module-url-rewrite": "*",
         "magento/module-widget": "*",
         "magento/module-aws-s3": "*",
+        "magento/module-checkout-api": "*",
         "magento/module-tax-class": "*"
     },
     "suggest": {
@@ -37,6 +37,7 @@
         "magento/module-sales": "*",
         "magento/module-catalog-sample-data": "*",
         "magento/module-msrp": "*",
+        "magento/module-tax": "*",
         "magento/module-wishlist": "*"
     },
     "type": "magento2-module",
@@ -60,7 +61,8 @@
             "Magento\\Msrp\\": "BackwardCompatibility/Msrp/",
             "Magento\\CatalogRule\\": "BackwardCompatibility/CatalogRule/",
             "Magento\\Quote\\": "BackwardCompatibility/Quote/",
-            "Magento\\Wishlist\\": "BackwardCompatibility/Wishlist/"
+            "Magento\\Wishlist\\": "BackwardCompatibility/Wishlist/",
+            "Magento\\Tax\\": "BackwardCompatibility/Tax/"
         }
     }
 }

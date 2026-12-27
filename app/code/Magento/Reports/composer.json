@@ -25,7 +25,8 @@
         "magento/module-tax": "*",
         "magento/module-widget": "*",
         "magento/module-theme": "*",
-        "magento/module-wishlist": "*"
+        "magento/module-wishlist": "*",
+        "magento/module-tax-class": "*"
     },
     "type": "magento2-module",
     "license": [

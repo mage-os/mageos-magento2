@@ -10,11 +10,6 @@
                 type="Magento\Tax\Model\TaxRuleRepository"/>
     <preference for="Magento\Tax\Api\TaxCalculationInterface"
                 type="Magento\Tax\Model\TaxCalculation"/>
-    <type name="Magento\Tax\Helper\Data">
-        <arguments>
-            <argument name="taxConfig" xsi:type="object">Magento\Tax\Model\Config\Proxy</argument>
-        </arguments>
-    </type>
     <type name="Magento\Tax\Model\ResourceModel\Calculation">
         <arguments>
             <argument name="taxData" xsi:type="object">Magento\Tax\Helper\Data\Proxy</argument>
@@ -38,10 +33,6 @@
         </arguments>
     </type>
     <preference for="Magento\Tax\Api\Data\TaxRateSearchResultsInterface" type="Magento\Tax\Model\TaxRateSearchResults" />
-    <preference for="Magento\Tax\Api\OrderTaxManagementInterface" type="Magento\Tax\Model\Sales\Order\TaxManagement" />
-    <preference for="Magento\Tax\Api\Data\OrderTaxDetailsAppliedTaxInterface" type="Magento\Tax\Model\Sales\Order\Tax" />
-    <preference for="Magento\Tax\Api\Data\OrderTaxDetailsInterface" type="Magento\Tax\Model\Sales\Order\Details" />
-    <preference for="Magento\Tax\Api\Data\OrderTaxDetailsItemInterface" type="Magento\Sales\Model\Order\Tax\Item" />
     <preference for="Magento\Tax\Api\Data\TaxRuleInterface" type="Magento\Tax\Model\Calculation\Rule" />
     <preference for="Magento\Tax\Api\Data\TaxRuleSearchResultsInterface" type="Magento\Tax\Model\TaxRuleSearchResults" />
     <preference for="Magento\Tax\Api\TaxRateManagementInterface" type="Magento\Tax\Model\TaxRateManagement" />
@@ -57,22 +48,6 @@
     <preference for="Magento\Tax\Api\Data\GrandTotalDetailsInterface" type="Magento\Tax\Model\Calculation\GrandTotalDetails" />
     <preference for="Magento\Tax\Api\Data\GrandTotalRatesInterface" type="Magento\Tax\Model\Calculation\GrandTotalRates" />
     <preference for="Magento\Tax\Api\TaxAddressManagerInterface" type="Magento\Tax\Model\TaxAddressManager" />
-    <preference for="Magento\Tax\Api\Data\OrderTaxItemInterface" type="Magento\Sales\Model\Data\Order\Tax\Item" />
-    <preference for="Magento\Tax\Api\Data\OrderTaxInterface" type="Magento\Sales\Model\Data\Order\Tax" />
-    <type name="Magento\Quote\Model\Quote\Address\ToOrder">
-        <plugin name="add_tax_to_order" type="Magento\Tax\Model\Quote\ToOrderConverter"/>
-    </type>
-    <type name="Magento\Quote\Model\Cart\TotalsConverter">
-        <plugin name="add_tax_details" type="Magento\Tax\Model\Quote\GrandTotalDetailsPlugin"/>
-    </type>
-    <type name="Magento\Sales\Api\OrderRepositoryInterface">
-        <plugin name="add_taxes_extension_attributes" type="Magento\Tax\Model\Plugin\AddTaxesExtensionAttribute"/>
-    </type>
-    <type name="Magento\Tax\Model\ResourceModel\Sales\Order\Tax">
-        <arguments>
-            <argument name="connectionName" xsi:type="string">sales</argument>
-        </arguments>
-    </type>
     <type name="Magento\Tax\Model\TaxRuleRepository">
         <arguments>
             <argument name="collectionProcessor" xsi:type="object">Magento\Tax\Model\Api\SearchCriteria\TaxRuleCollectionProcessor</argument>
@@ -179,13 +154,6 @@
             </argument>
         </arguments>
     </type>
-    <virtualType name="OrderRelationsComposite">
-        <arguments>
-            <argument name="relationProcessors" xsi:type="array">
-                <item name="applied_taxes" xsi:type="object">Magento\Tax\Model\ResourceModel\Sales\Order\Relation</item>
-            </argument>
-        </arguments>
-    </virtualType>
     <type name="Magento\TaxClass\Model\TypePool">
         <arguments>
             <argument name="types" xsi:type="array">
@@ -200,6 +168,12 @@
             <argument name="predecessors" xsi:type="array">
                 <item name="tax" xsi:type="string">Magento\Tax\Setup\Patch\Data\AddTaxAttributeAndTaxClasses</item>
             </argument>
+        </arguments>
+    </type>
+    <preference for="Magento\Catalog\Pricing\Price\TaxRateIdsInterface" type="Magento\Tax\Model\PriceTaxRateIds"/>
+    <type name="Magento\Tax\Model\PriceTaxRateIds">
+        <arguments>
+            <argument name="calculation" xsi:type="object">Magento\Tax\Model\Calculation\Proxy</argument>
         </arguments>
     </type>
 </config>

@@ -29,7 +29,6 @@
         "magento/module-product-video": "*",
         "magento/module-configurable-sample-data": "*",
         "magento/module-product-links-sample-data": "*",
-        "magento/module-tax": "*",
         "magento/module-catalog-widget": "*",
         "magento/module-catalog-search": "*",
         "magento/module-reports": "*"

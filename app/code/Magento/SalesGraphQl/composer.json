@@ -8,12 +8,13 @@
         "magento/module-sales": "*",
         "magento/module-store-config": "*",
         "magento/module-catalog": "*",
-        "magento/module-tax": "*",
         "magento/module-quote": "*",
         "magento/module-graph-ql": "*",
         "magento/module-shipping": "*",
         "magento/module-catalog-graph-ql": "*",
-        "magento/module-customer-graph-ql": "*"
+        "magento/module-checkout-api": "*",
+        "magento/module-customer-graph-ql": "*",
+        "magento/module-tax-class": "*"
     },
     "license": [
         "OSL-3.0",

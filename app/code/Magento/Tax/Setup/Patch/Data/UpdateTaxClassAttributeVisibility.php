@@ -9,7 +9,7 @@ namespace Magento\Tax\Setup\Patch\Data;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Setup\Patch\DataPatchInterface;
 use Magento\Framework\Setup\Patch\PatchVersionInterface;
-use Magento\Tax\Setup\TaxSetup;
+use Magento\Tax\Setup\ProductTaxSetup;
 use Magento\Tax\Setup\TaxSetupFactory;
 
 /**
@@ -46,7 +46,7 @@ class UpdateTaxClassAttributeVisibility implements DataPatchInterface, PatchVers
      */
     public function apply()
     {
-        /** @var TaxSetup $taxSetup */
+        /** @var ProductTaxSetup $taxSetup */
         $taxSetup = $this->taxSetupFactory->create(['resourceName' => 'tax_setup', 'setup' => $this->moduleDataSetup]);
 
         $this->moduleDataSetup->getConnection()->startSetup();

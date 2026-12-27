@@ -16,7 +16,6 @@ return [
         'magento/module-catalog-inventory',
         'magento/module-checkout',
         'magento/module-quote',
-        'magento/module-tax',
     ],
     'magento/module-catalog-inventory' => [
         'magento/module-catalog',
@@ -42,8 +41,5 @@ return [
     ],
     'magento/module-tax' => [
         'magento/module-catalog',
-        'magento/module-checkout',
-        'magento/module-quote',
-        'magento/module-sales',
     ],
 ];

@@ -5,7 +5,6 @@
  */
 namespace Magento\Checkout\Block\Cart;
 
-use Magento\Framework\App\ObjectManager;
 use Magento\Quote\Model\Quote;
 use Magento\Checkout\Observer\CatalogRuleSaveAfterObserver;
 
@@ -72,7 +71,7 @@ class AbstractCart extends \Magento\Framework\View\Element\Template
     ) {
         $this->_customerSession = $customerSession;
         $this->_checkoutSession = $checkoutSession;
-        $this->cache = $cache ?? ObjectManager::getInstance()->get(\Magento\Framework\App\CacheInterface::class);
+        $this->cache = $cache ?? $context->getCache();
         parent::__construct($context, $data);
         $this->_isScopePrivate = true;
     }

@@ -172,5 +172,12 @@
                 <js>Magento\Framework\View\Design\Theme\Customization\File\Js</js>
             </customization>
         </theme>
+        <shipping>
+            <origin>
+                <country_id>US</country_id>
+                <postcode>90034</postcode>
+                <region_id>12</region_id>
+            </origin>
+        </shipping>
     </default>
 </config>

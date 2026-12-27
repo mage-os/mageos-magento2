@@ -26,7 +26,8 @@
         "magento/module-ui": "*",
         "magento/module-widget": "*",
         "magento/module-encryption-key": "*",
-        "magento/module-checkout-api": "*"
+        "magento/module-checkout-api": "*",
+        "magento/module-tax-class": "*"
     },
     "suggest": {
         "magento/module-gift-message": "*",
@@ -51,7 +52,8 @@
             "Magento\\Payment\\": "BackwardCompatibility/Payment/",
             "Magento\\Checkout\\": "BackwardCompatibility/Checkout/",
             "Magento\\Quote\\": "BackwardCompatibility/Quote/",
-            "Magento\\Catalog\\": "BackwardCompatibility/Catalog/"
+            "Magento\\Catalog\\": "BackwardCompatibility/Catalog/",
+            "Magento\\Tax\\": "BackwardCompatibility/Tax/"
         }
     }
 }

@@ -26,7 +26,8 @@
         "magento/module-ui": "*",
         "magento/module-authorization": "*",
         "magento/module-csp": "*",
-        "magento/module-checkout-api": "*"
+        "magento/module-checkout-api": "*",
+        "magento/module-tax-class": "*"
     },
     "suggest": {
         "magento/module-cookie": "*"
@@ -44,7 +45,8 @@
             "Magento\\Checkout\\": "",
             "Magento\\Customer\\": "BackwardCompatibility/Customer/",
             "Magento\\Payment\\": "BackwardCompatibility/Payment/",
-            "Magento\\Sales\\": "BackwardCompatibility/Sales/"
+            "Magento\\Sales\\": "BackwardCompatibility/Sales/",
+            "Magento\\Tax\\": "BackwardCompatibility/Tax/"
         }
     }
 }

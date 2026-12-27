@@ -24,8 +24,8 @@ $_item = $block->getItem();
         <?php if ($block->displayBothPrices()) : ?>
             <span class="label"><?= $block->escapeHtml(__('Incl. Tax')) ?>:</span>
         <?php endif; ?>
-        <?php $_incl = $this->helper(\Magento\Checkout\Helper\Data::class)->getSubtotalInclTax($_item); ?>
-        <?php $_baseIncl = $this->helper(\Magento\Checkout\Helper\Data::class)->getBaseSubtotalInclTax($_item); ?>
+        <?php $_incl = $block->getCheckoutHelper()->getSubtotalInclTax($_item); ?>
+        <?php $_baseIncl = $block->getCheckoutHelper()->getBaseSubtotalInclTax($_item); ?>
         <?= /* @noEscape */ $block->displayPrices($_baseIncl, $_incl) ?>
     </div>
 <?php endif; ?>

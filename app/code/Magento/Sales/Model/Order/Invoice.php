@@ -8,7 +8,7 @@ namespace Magento\Sales\Model\Order;
 use Magento\Framework\Api\AttributeValueFactory;
 use Magento\Sales\Api\Data\InvoiceInterface;
 use Magento\Sales\Model\AbstractModel;
-use Magento\Sales\Model\EntityInterface;
+use Magento\CheckoutApi\Model\TaxDocumentInterface;
 
 /**
  * Invoice model.
@@ -24,7 +24,7 @@ use Magento\Sales\Model\EntityInterface;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @since 100.0.2
  */
-class Invoice extends AbstractModel implements EntityInterface, InvoiceInterface
+class Invoice extends AbstractModel implements TaxDocumentInterface, InvoiceInterface
 {
     /**#@+
      * Invoice states

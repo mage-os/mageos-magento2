@@ -88,9 +88,22 @@ class PriceBoxTagsTest extends TestCase
                 'dateTime' => $this->timezoneInterface,
                 'scopeResolver' => $this->scopeResolverInterface,
                 'customerSession' => $this->session,
-                'taxCalculation' => $this->taxCalculation
+                'taxRateIds' => new \Magento\Tax\Model\PriceTaxRateIds($this->taxCalculation)
             ]
         );
+    }
+
+    /**
+     * A visitor without a saved address must not trigger rate lookups.
+     */
+    public function testNoTaxAddress(): void
+    {
+        $this->session->expects($this->once())->method('getDefaultTaxBillingAddress')->willReturn(null);
+        $this->session->expects($this->once())->method('getDefaultTaxShippingAddress')->willReturn([]);
+        $this->taxCalculation->expects($this->never())->method('getRateRequest');
+        $provider = new \Magento\Tax\Model\PriceTaxRateIds($this->taxCalculation);
+
+        self::assertSame([], $provider->getRateIds($this->createStub(PriceBox::class), $this->session, 1));
     }
 
     public function testAfterGetCacheKey()
