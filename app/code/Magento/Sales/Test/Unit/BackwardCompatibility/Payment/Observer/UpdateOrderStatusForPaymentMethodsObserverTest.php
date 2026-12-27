@@ -43,9 +43,9 @@ class UpdateOrderStatusForPaymentMethodsObserverTest extends TestCase
     /** @var Event|MockObject */
     protected $eventMock;
 
-    const ORDER_STATUS = 'status';
+    public const ORDER_STATUS = 'status';
 
-    const METHOD_CODE = 'method_code';
+    public const METHOD_CODE = 'method_code';
 
     protected function setUp(): void
     {

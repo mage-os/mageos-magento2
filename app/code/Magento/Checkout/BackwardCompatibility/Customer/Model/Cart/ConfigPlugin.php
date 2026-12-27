@@ -24,6 +24,8 @@ class ConfigPlugin
     }
 
     /**
+     * Add customer data to the cart configuration.
+     *
      * @param \Magento\Checkout\Block\Cart\Sidebar $subject
      * @param array $result
      * @return array

@@ -16,8 +16,8 @@ interface TaxClassManagementInterface
     /**#@+
      * Tax class type.
      */
-    const TYPE_CUSTOMER = 'CUSTOMER';
-    const TYPE_PRODUCT = 'PRODUCT';
+    public const TYPE_CUSTOMER = 'CUSTOMER';
+    public const TYPE_PRODUCT = 'PRODUCT';
     /**#@-*/
 
     /**

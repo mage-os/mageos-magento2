@@ -6,7 +6,7 @@
 namespace Magento\Store\Api\Data;
 
 /**
- * Store interface
+ * Identify a store view and the website and store group it belongs to.
  *
  * @api
  * @since 100.0.2
@@ -14,22 +14,30 @@ namespace Magento\Store\Api\Data;
 interface StoreInterface extends \Magento\Framework\Api\ExtensibleDataInterface
 {
     /**
+     * Get the store view ID.
+     *
      * @return int
      */
     public function getId();
 
     /**
+     * Set the store view ID.
+     *
      * @param int $id
      * @return $this
      */
     public function setId($id);
 
     /**
+     * Get the store view code.
+     *
      * @return string
      */
     public function getCode();
 
     /**
+     * Set the store view code.
+     *
      * @param string $code
      * @return $this
      */
@@ -51,22 +59,30 @@ interface StoreInterface extends \Magento\Framework\Api\ExtensibleDataInterface
     public function setName($name);
 
     /**
+     * Get the website ID.
+     *
      * @return int
      */
     public function getWebsiteId();
 
     /**
+     * Set the website ID.
+     *
      * @param int $websiteId
      * @return $this
      */
     public function setWebsiteId($websiteId);
 
     /**
+     * Get the store group ID.
+     *
      * @return int
      */
     public function getStoreGroupId();
 
     /**
+     * Set whether the store view is active.
+     *
      * @param int $isActive
      * @return $this
      * @since 101.0.0
@@ -74,12 +90,16 @@ interface StoreInterface extends \Magento\Framework\Api\ExtensibleDataInterface
     public function setIsActive($isActive);
 
     /**
+     * Check whether the store view is active.
+     *
      * @return int
      * @since 101.0.0
      */
     public function getIsActive();
 
     /**
+     * Set the store group ID.
+     *
      * @param int $storeGroupId
      * @return $this
      */

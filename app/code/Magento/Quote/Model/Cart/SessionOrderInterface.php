@@ -13,16 +13,22 @@ namespace Magento\Quote\Model\Cart;
 interface SessionOrderInterface
 {
     /**
+     * Retrieve the order ID.
+     *
      * @return int|string|null
      */
     public function getId();
 
     /**
+     * Retrieve the order increment ID.
+     *
      * @return string|null
      */
     public function getIncrementId();
 
     /**
+     * Load an order by ID or another field.
+     *
      * @param int|string $modelId
      * @param string|null $field
      * @return $this
@@ -30,6 +36,8 @@ interface SessionOrderInterface
     public function load($modelId, $field = null);
 
     /**
+     * Load an order by increment ID.
+     *
      * @param string $incrementId
      * @return $this
      */

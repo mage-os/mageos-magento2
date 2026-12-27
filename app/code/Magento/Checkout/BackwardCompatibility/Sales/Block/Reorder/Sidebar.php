@@ -35,8 +35,7 @@ class Sidebar extends \Magento\Framework\View\Element\Template
     }
 
     /**
-     * Retrieve form action url and set "secure" param to avoid confirm
-     * message when we submit form from secure page to unsecure
+     * Get the form action URL using the same security setting as the current page.
      *
      * @return string
      */

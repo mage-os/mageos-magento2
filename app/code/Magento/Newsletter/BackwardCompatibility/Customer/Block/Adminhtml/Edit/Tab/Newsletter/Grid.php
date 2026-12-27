@@ -26,8 +26,6 @@ use Magento\Store\Model\System\Store as SystemStore;
 class Grid extends Extended
 {
     /**
-     * Core registry
-     *
      * @var Registry|null
      */
     protected $_coreRegistry = null;

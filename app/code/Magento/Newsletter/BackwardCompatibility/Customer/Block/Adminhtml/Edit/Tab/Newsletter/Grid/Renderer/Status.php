@@ -33,6 +33,8 @@ class Status extends \Magento\Backend\Block\Widget\Grid\Column\Renderer\Abstract
     }
 
     /**
+     * Render the newsletter queue status.
+     *
      * @param \Magento\Framework\DataObject $row
      * @return \Magento\Framework\Phrase
      */
@@ -42,9 +44,12 @@ class Status extends \Magento\Backend\Block\Widget\Grid\Column\Renderer\Abstract
     }
 
     /**
+     * Get the display label for a newsletter queue status.
+     *
      * @param string $status
      * @return \Magento\Framework\Phrase
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Keep the public static API.
     public static function getStatus($status)
     {
         if (isset(self::$_statuses[$status])) {

@@ -14,15 +14,11 @@ use Magento\Tax\Model\ClassModel;
 class Management implements \Magento\Tax\Api\TaxClassManagementInterface
 {
     /**
-     * Filter Builder
-     *
      * @var FilterBuilder
      */
     protected $filterBuilder;
 
     /**
-     * Search Criteria Builder
-     *
      * @var SearchCriteriaBuilder
      */
     protected $searchCriteriaBuilder;
@@ -50,7 +46,7 @@ class Management implements \Magento\Tax\Api\TaxClassManagementInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getTaxClassId($taxClassKey, $taxClassType = self::TYPE_PRODUCT)
     {

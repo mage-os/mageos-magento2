@@ -18,6 +18,7 @@ class CanUseForCurrency implements SpecificationInterface
 {
     /**
      * Check whether payment method is applicable to quote
+     *
      * Purposed to allow use in controllers some logic that was implemented in blocks only before
      *
      * @param MethodInterface $paymentMethod

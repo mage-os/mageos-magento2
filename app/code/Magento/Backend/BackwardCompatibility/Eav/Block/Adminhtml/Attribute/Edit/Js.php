@@ -7,8 +7,6 @@ namespace Magento\Eav\Block\Adminhtml\Attribute\Edit;
 
 /**
  * Eav Attribute Block with additional js scripts in template
- *
- * @author     Magento Core Team <core@magentocommerce.com>
  */
 class Js extends \Magento\Backend\Block\Template
 {
@@ -26,7 +24,9 @@ class Js extends \Magento\Backend\Block\Template
     private $inputtype;
 
     /**
-     * {@inheritdoc}
+     * @param \Magento\Backend\Block\Template\Context $context
+     * @param \Magento\Eav\Model\Adminhtml\System\Config\Source\Inputtype $inputtype
+     * @param array $data
      */
     public function __construct(
         \Magento\Backend\Block\Template\Context $context,
@@ -38,6 +38,8 @@ class Js extends \Magento\Backend\Block\Template
     }
 
     /**
+     * Return the compatible input types for legacy callers.
+     *
      * @deprecated 102.0.0 Misspelled method
      * @see getCompatibleInputTypes
      */

@@ -29,11 +29,11 @@ class Carts extends \Magento\Backend\Block\Template
     protected $dataObjectHelper;
 
     /**
-     * @param \Magento\Backend\Block\Template\Context          $context
-     * @param \Magento\Customer\Model\Config\Share             $shareConfig
+     * @param \Magento\Backend\Block\Template\Context $context
+     * @param \Magento\Customer\Model\Config\Share $shareConfig
      * @param \Magento\Customer\Api\Data\CustomerInterfaceFactory $customerDataFactory
      * @param \Magento\Framework\Api\DataObjectHelper $dataObjectHelper
-     * @param array                                            $data
+     * @param array $data
      */
     public function __construct(
         \Magento\Backend\Block\Template\Context $context,
@@ -85,6 +85,8 @@ class Carts extends \Magento\Backend\Block\Template
     }
 
     /**
+     * Get the customer whose carts are displayed.
+     *
      * @return \Magento\Customer\Api\Data\CustomerInterface
      */
     protected function _getCustomer()
