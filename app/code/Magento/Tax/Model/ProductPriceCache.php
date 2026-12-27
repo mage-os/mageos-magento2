@@ -27,12 +27,14 @@ class ProductPriceCache
     /**
      * @param Rate $rateResource
      * @param CacheInterface $cache
+     * @param CacheInterface $blockCache
      * @param CacheContextFactory $contextFactory
      * @param ManagerInterface $events
      */
     public function __construct(
         private readonly Rate $rateResource,
         private readonly CacheInterface $cache,
+        private readonly CacheInterface $blockCache,
         private readonly CacheContextFactory $contextFactory,
         private readonly ManagerInterface $events
     ) {
@@ -93,7 +95,12 @@ class ProductPriceCache
     {
         $context = $this->contextFactory->create();
         $context->registerTags([Product::CACHE_TAG]);
-        $this->cache->clean($context->getIdentities());
+        $tags = $context->getIdentities();
+        $this->cache->clean($tags);
+        if ($this->blockCache->getFrontend() !== $this->cache->getFrontend()) {
+            // Block HTML can be configured to use a cache frontend of its own.
+            $this->blockCache->clean($tags);
+        }
         $this->events->dispatch('clean_cache_by_tags', ['object' => $context]);
     }
 }

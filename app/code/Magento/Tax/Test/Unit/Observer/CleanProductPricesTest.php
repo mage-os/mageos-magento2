@@ -47,7 +47,7 @@ class CleanProductPricesTest extends TestCase
         $factory = $this->createStub(CacheContextFactory::class);
         $context = new CacheContext();
         $factory->method('create')->willReturn($context);
-        $observer = new CleanProductPrices(new ProductPriceCache($resource, $cache, $factory, $events));
+        $observer = new CleanProductPrices(new ProductPriceCache($resource, $cache, $cache, $factory, $events));
         $observer->execute(new Observer(['event' => new Event(['rate' => $rate])]));
         self::assertSame([], $context->getIdentities());
         $cache->expects(self::once())->method('clean')->with([Product::CACHE_TAG]);
@@ -77,7 +77,7 @@ class CleanProductPricesTest extends TestCase
         $factory->method('create')->willReturn(new CacheContext());
         $cache->expects($clean ? self::once() : self::never())->method('clean')->with([Product::CACHE_TAG]);
         $events->expects($clean ? self::once() : self::never())->method('dispatch')->with('clean_cache_by_tags');
-        $observer = new CleanProductPrices(new ProductPriceCache($resource, $cache, $factory, $events));
+        $observer = new CleanProductPrices(new ProductPriceCache($resource, $cache, $cache, $factory, $events));
         $observer->execute(new Observer(['event' => new Event($data)]));
     }
 
@@ -92,6 +92,9 @@ class CleanProductPricesTest extends TestCase
             'display' => [['changed_paths' => ['tax/display/type']], true],
             'destination' => [['changed_paths' => ['tax/defaults/region']], true],
             'cart only' => [['changed_paths' => ['tax/cart_display/price']], false],
+            'fixed product tax' => [['changed_paths' => ['tax/weee/enable']], true],
+            'fixed product tax in listings' => [['changed_paths' => ['tax/weee/display_list']], true],
+            'fixed product tax in emails' => [['changed_paths' => ['tax/weee/display_email']], false],
             'unchanged' => [['changed_paths' => []], false],
         ];
     }

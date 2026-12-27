@@ -17,6 +17,12 @@ use Magento\Tax\Model\ProductPriceCache;
 class CleanProductPrices implements ObserverInterface
 {
     /**
+     * Settings that change catalog prices. Those for the cart, sales documents and emails do not.
+     */
+    private const PRICE_SETTINGS = '#^tax/(?:(?:classes|calculation|defaults|display)/'
+        . '|weee/(?:enable|display|display_list|apply_vat)$)#';
+
+    /**
      * @param ProductPriceCache $priceCache
      */
     public function __construct(private readonly ProductPriceCache $priceCache)
@@ -30,7 +36,7 @@ class CleanProductPrices implements ObserverInterface
     {
         $event = $observer->getEvent();
         $paths = $event->getData('changed_paths');
-        if (is_array($paths) && !preg_grep('#^tax/(classes|calculation|defaults|display)/#', $paths)) {
+        if (is_array($paths) && !preg_grep(self::PRICE_SETTINGS, $paths)) {
             return;
         }
 

@@ -10,6 +10,11 @@
                 type="Magento\Tax\Model\TaxRuleRepository"/>
     <preference for="Magento\Tax\Api\TaxCalculationInterface"
                 type="Magento\Tax\Model\TaxCalculation"/>
+    <type name="Magento\Tax\Model\ProductPriceCache">
+        <arguments>
+            <argument name="blockCache" xsi:type="object">configured_block_cache</argument>
+        </arguments>
+    </type>
     <type name="Magento\Tax\Helper\Data">
         <arguments>
             <argument name="taxConfig" xsi:type="object">Magento\Tax\Model\Config\Proxy</argument>
