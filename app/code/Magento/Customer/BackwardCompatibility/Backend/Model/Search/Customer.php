@@ -25,8 +25,6 @@ namespace Magento\Backend\Model\Search;
 class Customer extends \Magento\Framework\DataObject
 {
     /**
-     * Adminhtml data
-     *
      * @var \Magento\Backend\Helper\Data
      */
     protected $_adminhtmlData = null;
