@@ -67,18 +67,22 @@ class FilesystemTagAdapter implements TagAdapterInterface
      */
     private function getTagIds(string $tag): array
     {
-        $file = $this->getTagFile($tag);
-
-        if (!file_exists($file)) {
+        $fp = @fopen($this->getTagFile($tag), 'rb');
+        if ($fp === false) {
             return [];
         }
 
-        $content = @file_get_contents($file);
-        if ($content === false) {
-            return [];
+        // Writers truncate and rewrite the file in place. Read only once the update is complete.
+        try {
+            if (!flock($fp, LOCK_SH)) {
+                return [];
+            }
+            $content = stream_get_contents($fp);
+        } finally {
+            fclose($fp);
         }
 
-        return $this->parseIds($content);
+        return $content === false ? [] : $this->parseIds($content);
     }
 
     /**
