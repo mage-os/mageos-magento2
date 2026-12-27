@@ -46,6 +46,11 @@ class InventoryTest extends TestCase
     protected $inventory;
 
     /**
+     * @var \Magento\Framework\Module\Manager&MockObject
+     */
+    private \Magento\Framework\Module\Manager $moduleManager;
+
+    /**
      * Set up
      *
      * @return void
@@ -76,9 +81,11 @@ class InventoryTest extends TestCase
             ->method('getRequest')
             ->willReturn($this->requestMock);
 
+        $this->moduleManager = $this->createMock(\Magento\Framework\Module\Manager::class);
         $this->inventory = $objectManager->getObject(
             Inventory::class,
             [
+                'moduleManager' => $this->moduleManager,
                 'context' => $this->contextMock,
                 'backorders' => $this->backordersMock,
                 'stockConfiguration' => $this->stockConfigurationMock
@@ -166,7 +173,16 @@ class InventoryTest extends TestCase
      */
     public function testCanShowTab()
     {
+        $this->moduleManager->expects(self::once())->method('isEnabled')->with('Magento_CatalogInventory')
+            ->willReturn(true);
         $this->assertTrue($this->inventory->canShowTab());
+    }
+
+    public function testHideTabWithoutInventory(): void
+    {
+        $this->moduleManager->expects(self::once())->method('isEnabled')->with('Magento_CatalogInventory')
+            ->willReturn(false);
+        self::assertFalse($this->inventory->canShowTab());
     }
 
     /**

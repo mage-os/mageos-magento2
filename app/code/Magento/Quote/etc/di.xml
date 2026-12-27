@@ -208,16 +208,6 @@
     </type>
     <preference for="Magento\Catalog\Model\Product\Configuration\Item\Option\StoredOptionInterface"
                 type="Magento\Quote\Model\Quote\Item\Option"/>
-    <virtualType name="Magento\Checkout\Model\Session\Storage" type="Magento\Framework\Session\Storage">
-        <arguments>
-            <argument name="namespace" xsi:type="string">checkout</argument>
-        </arguments>
-    </virtualType>
-    <type name="Magento\Checkout\Model\Session">
-        <arguments>
-            <argument name="storage" xsi:type="object">Magento\Checkout\Model\Session\Storage</argument>
-        </arguments>
-    </type>
     <preference for="Magento\Checkout\Model\AddressComparatorInterface" type="Magento\Checkout\Model\AddressComparator" />
     <type name="Magento\Payment\Model\Checks\SpecificationFactory">
         <arguments>
@@ -247,9 +237,18 @@
             <argument name="storage" xsi:type="object">Magento\Backend\Model\Session\Quote\Storage</argument>
         </arguments>
     </type>
-    <preference for="Magento\Quote\Model\Cart\SessionOrderInterface" type="Magento\Quote\Model\Cart\MissingOrder"/>
     <preference for="Magento\Quote\Model\Cart\OrderIdCheckerInterface" type="Magento\Quote\Model\Cart\UnavailableOrderIds"/>
     <type name="Magento\Quote\Model\Cart\TotalsConverter">
         <plugin name="add_tax_details" type="Magento\Tax\Model\Quote\GrandTotalDetailsPlugin"/>
+    </type>
+    <preference for="Magento\CheckoutApi\Model\SessionCartInterface" type="Magento\Quote\Model\Quote"/>
+    <preference for="Magento\CheckoutApi\Model\SessionCartMaskInterface" type="Magento\Quote\Model\QuoteIdMask"/>
+    <type name="Magento\Checkout\Model\ResourceModel\Cart">
+        <arguments>
+            <argument name="quoteTables" xsi:type="array">
+                <item name="cart" xsi:type="string">quote</item>
+                <item name="item" xsi:type="string">quote_item</item>
+            </argument>
+        </arguments>
     </type>
 </config>

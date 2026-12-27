@@ -200,6 +200,9 @@ class AbstractProduct extends \Magento\Framework\View\Element\Template
      */
     public function getMinimalQty($product)
     {
+        if ($this->stockRegistry instanceof \Magento\Catalog\Model\Product\Stock\UnavailableStockRegistry) {
+            return null;
+        }
         $stockItem = $this->stockRegistry->getStockItem($product->getId(), $product->getStore()->getWebsiteId());
         $minSaleQty = $stockItem->getMinSaleQty();
         return $minSaleQty > 0 ? $minSaleQty : null;

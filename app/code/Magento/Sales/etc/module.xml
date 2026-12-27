@@ -15,6 +15,7 @@
             <module name="Magento_SalesSequence"/>
             <module name="Magento_Quote"/>
             <module name="Magento_CheckoutApi"/>
+            <module name="Magento_CatalogInventory"/>
         </sequence>
     </module>
 </config>

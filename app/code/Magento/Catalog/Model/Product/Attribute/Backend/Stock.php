@@ -43,6 +43,9 @@ class Stock extends \Magento\Eav\Model\Entity\Attribute\Backend\AbstractBackend
      */
     public function afterLoad($object)
     {
+        if ($this->stockRegistry instanceof \Magento\Catalog\Model\Product\Stock\UnavailableStockRegistry) {
+            return parent::afterLoad($object);
+        }
         $stockItem = $this->stockRegistry->getStockItem($object->getId(), $object->getStore()->getWebsiteId());
         $object->setData(
             $this->getAttribute()->getAttributeCode(),

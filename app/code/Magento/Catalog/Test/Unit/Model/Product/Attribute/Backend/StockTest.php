@@ -58,6 +58,19 @@ class StockTest extends TestCase
         $this->model->setAttribute($attribute);
     }
 
+    public function testNoInventoryDataIsFabricated(): void
+    {
+        $registry = new \Magento\Catalog\Model\Product\Stock\UnavailableStockRegistry();
+        $object = new DataObject(['id' => 2]);
+        (new Stock($registry))->afterLoad($object);
+
+        self::assertFalse($object->hasData(self::ATTRIBUTE_NAME));
+        self::assertSame(0, $registry->getProductStockStatus(2));
+        self::assertSame(0, $registry->getProductStockStatusBySku('sample'));
+        $this->expectException(\Magento\Framework\Exception\LocalizedException::class);
+        $registry->updateStockItemBySku('sample', $this->stockItemMock);
+    }
+
     public function testAfterLoad()
     {
         $productId = 2;

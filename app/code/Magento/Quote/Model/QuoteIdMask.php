@@ -12,7 +12,8 @@ namespace Magento\Quote\Model;
  * @method string getMaskedId()
  * @method QuoteIdMask setMaskedId(string $id)
  */
-class QuoteIdMask extends \Magento\Framework\Model\AbstractModel
+class QuoteIdMask extends \Magento\Framework\Model\AbstractModel implements
+    \Magento\CheckoutApi\Model\SessionCartMaskInterface
 {
     /**
      * @var \Magento\Framework\Math\Random

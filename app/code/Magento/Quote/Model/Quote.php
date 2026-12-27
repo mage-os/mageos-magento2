@@ -6,6 +6,7 @@
 namespace Magento\Quote\Model;
 
 use Magento\Catalog\Model\Product\Attribute\Source\Status as ProductStatus;
+use Magento\CheckoutApi\Model\SessionCartInterface;
 use Magento\Customer\Api\Data\CustomerInterface;
 use Magento\Customer\Api\Data\GroupInterface;
 use Magento\Directory\Model\AllowedCountries;
@@ -110,7 +111,7 @@ use Magento\Store\Model\ScopeInterface;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @since 100.0.2
  */
-class Quote extends AbstractExtensibleModel implements \Magento\Quote\Api\Data\CartInterface
+class Quote extends AbstractExtensibleModel implements \Magento\Quote\Api\Data\CartInterface, SessionCartInterface
 {
     /**
      * Checkout login method key
@@ -1657,7 +1658,9 @@ class Quote extends AbstractExtensibleModel implements \Magento\Quote\Api\Data\C
         }
         $invalidProductAddFlag = $this->checkForInvalidProductAdd($request);
 
-        if (!$product->isSalable()) {
+        if ($this->stockRegistry instanceof \Magento\Catalog\Model\Product\Stock\UnavailableStockRegistry
+            || !$product->isSalable()
+        ) {
             throw new \Magento\Framework\Exception\LocalizedException(
                 __('Product that you are trying to add is not available.')
             );

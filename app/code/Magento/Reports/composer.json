@@ -26,6 +26,7 @@
         "magento/module-widget": "*",
         "magento/module-theme": "*",
         "magento/module-wishlist": "*",
+        "magento/module-checkout-api": "*",
         "magento/module-tax-class": "*"
     },
     "type": "magento2-module",

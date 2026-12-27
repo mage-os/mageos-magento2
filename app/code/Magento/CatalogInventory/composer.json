@@ -7,13 +7,14 @@
     "require": {
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
+        "magento/module-backend": "*",
         "magento/module-catalog": "*",
         "magento/module-config": "*",
         "magento/module-customer": "*",
         "magento/module-eav": "*",
         "magento/module-quote": "*",
-        "magento/module-store": "*",
         "magento/module-store-config": "*",
+        "magento/module-store": "*",
         "magento/module-ui": "*"
     },
     "type": "magento2-module",
@@ -26,7 +27,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\CatalogInventory\\": ""
+            "Magento\\CatalogInventory\\": "",
+            "Magento\\Catalog\\": "BackwardCompatibility/Catalog/"
         }
     },
     "abandoned": "magento/inventory-metapackage"

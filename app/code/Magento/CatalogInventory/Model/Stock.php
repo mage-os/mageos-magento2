@@ -6,6 +6,7 @@
 namespace Magento\CatalogInventory\Model;
 
 use Magento\CatalogInventory\Api\Data\StockInterface;
+use Magento\CatalogInventory\Api\Data\StockStatusInterface;
 use Magento\Framework\Model\AbstractExtensibleModel;
 
 /**
@@ -34,22 +35,22 @@ class Stock extends AbstractExtensibleModel implements StockInterface
      */
     protected $_eventObject = 'stock';
 
-    const BACKORDERS_NO = 0;
+    const BACKORDERS_NO = Configuration::BACKORDERS_NO;
 
-    const BACKORDERS_YES_NONOTIFY = 1;
+    const BACKORDERS_YES_NONOTIFY = Configuration::BACKORDERS_YES_NONOTIFY;
 
-    const BACKORDERS_YES_NOTIFY = 2;
+    const BACKORDERS_YES_NOTIFY = Configuration::BACKORDERS_YES_NOTIFY;
 
-    const STOCK_OUT_OF_STOCK = 0;
+    const STOCK_OUT_OF_STOCK = StockStatusInterface::STATUS_OUT_OF_STOCK;
 
-    const STOCK_IN_STOCK = 1;
+    const STOCK_IN_STOCK = StockStatusInterface::STATUS_IN_STOCK;
 
     const WEBSITE_ID = 'website_id';
 
     /**
      * Default stock id
      */
-    const DEFAULT_STOCK_ID = 1;
+    const DEFAULT_STOCK_ID = Configuration::DEFAULT_STOCK_ID;
 
     /**
      * @return void

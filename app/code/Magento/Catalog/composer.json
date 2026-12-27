@@ -11,8 +11,6 @@
         "magento/module-authorization": "*",
         "magento/module-asynchronous-operations": "*",
         "magento/module-backend": "*",
-        "magento/module-catalog-inventory": "*",
-        "magento/module-checkout": "*",
         "magento/module-cms": "*",
         "magento/module-config": "*",
         "magento/module-customer": "*",
@@ -21,7 +19,6 @@
         "magento/module-indexer": "*",
         "magento/module-media-storage": "*",
         "magento/module-page-cache": "*",
-        "magento/module-quote": "*",
         "magento/module-store": "*",
         "magento/module-store-config": "*",
         "magento/module-theme": "*",
@@ -36,7 +33,10 @@
         "magento/module-cookie": "*",
         "magento/module-sales": "*",
         "magento/module-catalog-sample-data": "*",
+        "magento/module-catalog-inventory": "*",
+        "magento/module-checkout": "*",
         "magento/module-msrp": "*",
+        "magento/module-quote": "*",
         "magento/module-tax": "*",
         "magento/module-wishlist": "*"
     },
@@ -62,7 +62,9 @@
             "Magento\\CatalogRule\\": "BackwardCompatibility/CatalogRule/",
             "Magento\\Quote\\": "BackwardCompatibility/Quote/",
             "Magento\\Wishlist\\": "BackwardCompatibility/Wishlist/",
-            "Magento\\Tax\\": "BackwardCompatibility/Tax/"
+            "Magento\\Tax\\": "BackwardCompatibility/Tax/",
+            "Magento\\CatalogInventory\\": "BackwardCompatibility/CatalogInventory/",
+            "Magento\\Checkout\\": "BackwardCompatibility/Checkout/"
         }
     }
 }

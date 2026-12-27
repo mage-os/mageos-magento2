@@ -404,7 +404,8 @@
                 "app/code/Magento/Store/BackwardCompatibility/Catalog/",
                 "app/code/Magento/ProductAlert/BackwardCompatibility/Catalog/",
                 "app/code/Magento/Quote/BackwardCompatibility/Catalog/",
-                "app/code/Magento/Sales/BackwardCompatibility/Catalog/"
+                "app/code/Magento/Sales/BackwardCompatibility/Catalog/",
+                "app/code/Magento/CatalogInventory/BackwardCompatibility/Catalog/"
             ],
             "Magento\\Customer\\": [
                 "app/code/Magento/Theme/BackwardCompatibility/Customer/",
@@ -437,7 +438,8 @@
                 "app/code/Magento/CheckoutApi/BackwardCompatibility/Checkout/",
                 "app/code/Magento/SalesRule/BackwardCompatibility/Checkout/",
                 "app/code/Magento/Quote/BackwardCompatibility/Checkout/",
-                "app/code/Magento/Sales/BackwardCompatibility/Checkout/"
+                "app/code/Magento/Sales/BackwardCompatibility/Checkout/",
+                "app/code/Magento/Catalog/BackwardCompatibility/Checkout/"
             ],
             "Magento\\Quote\\": [
                 "app/code/Magento/CheckoutApi/BackwardCompatibility/Quote/",
@@ -476,6 +478,7 @@
                 "app/code/Magento/Quote/BackwardCompatibility/Payment/",
                 "app/code/Magento/Sales/BackwardCompatibility/Payment/"
             ],
+            "Magento\\CatalogInventory\\": "app/code/Magento/Catalog/BackwardCompatibility/CatalogInventory/",
             "MageOS\\Installer\\": "setup/src/MageOS/Installer/"
         },
         "psr-0": {

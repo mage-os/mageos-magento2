@@ -15,7 +15,8 @@
         "magento/module-sales": "*",
         "magento/module-quote": "*",
         "magento/module-vault": "*",
-        "magento/framework": "*"
+        "magento/framework": "*",
+        "magento/module-checkout-api": "*"
     },
     "autoload": {
         "files": [

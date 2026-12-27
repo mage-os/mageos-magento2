@@ -34,12 +34,14 @@ class Inventory extends \Magento\Backend\Block\Widget implements \Magento\Backen
      * @param \Magento\CatalogInventory\Model\Source\Backorders $backorders
      * @param \Magento\CatalogInventory\Api\StockConfigurationInterface $stockConfiguration
      * @param array $data
+     * @param \Magento\Framework\Module\Manager|null $moduleManager
      */
     public function __construct(
         \Magento\Backend\Block\Template\Context $context,
         \Magento\CatalogInventory\Model\Source\Backorders $backorders,
         \Magento\CatalogInventory\Api\StockConfigurationInterface $stockConfiguration,
-        array $data = []
+        array $data = [],
+        private readonly ?\Magento\Framework\Module\Manager $moduleManager = null
     ) {
         $this->_backorders = $backorders;
         $this->stockConfiguration = $stockConfiguration;
@@ -113,7 +115,9 @@ class Inventory extends \Magento\Backend\Block\Widget implements \Magento\Backen
      */
     public function canShowTab()
     {
-        return true;
+        $moduleManager = $this->moduleManager
+            ?? \Magento\Framework\App\ObjectManager::getInstance()->get(\Magento\Framework\Module\Manager::class);
+        return $moduleManager->isEnabled('Magento_CatalogInventory');
     }
 
     /**
