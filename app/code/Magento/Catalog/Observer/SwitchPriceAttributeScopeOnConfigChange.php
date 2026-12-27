@@ -55,10 +55,14 @@ class SwitchPriceAttributeScopeOnConfigChange implements ObserverInterface
      *
      * @param EventObserver $observer
      * @return void
-     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function execute(EventObserver $observer)
     {
+        $changedPaths = $observer->getData('changed_paths');
+        if (is_array($changedPaths) && !in_array(Store::XML_PATH_PRICE_SCOPE, $changedPaths, true)) {
+            return;
+        }
+
         $this->searchCriteriaBuilder->addFilter('frontend_input', 'price');
         $criteria = $this->searchCriteriaBuilder->create();
 
