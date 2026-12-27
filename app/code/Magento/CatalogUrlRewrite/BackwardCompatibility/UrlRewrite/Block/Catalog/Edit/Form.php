@@ -142,6 +142,8 @@ class Form extends \Magento\UrlRewrite\Block\Edit\Form
     }
 
     /**
+     * Build the request path with the configured URL suffix.
+     *
      * @param \Magento\Catalog\Model\Product|null $product
      * @param \Magento\Catalog\Model\Category|null $category
      * @return string
@@ -154,6 +156,8 @@ class Form extends \Magento\UrlRewrite\Block\Edit\Form
     }
 
     /**
+     * Build the canonical target path for the product or category.
+     *
      * @param \Magento\Catalog\Model\Product|null $product
      * @param \Magento\Catalog\Model\Category|null $category
      * @return string
