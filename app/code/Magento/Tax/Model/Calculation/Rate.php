@@ -194,7 +194,7 @@ class Rate extends \Magento\Framework\Model\AbstractExtensibleModel implements T
     public function afterSave()
     {
         $this->saveTitles();
-        $this->_eventManager->dispatch('tax_settings_change_after');
+        $this->_eventManager->dispatch('tax_settings_change_after', ['rate' => $this]);
         return parent::afterSave();
     }
 
@@ -223,7 +223,7 @@ class Rate extends \Magento\Framework\Model\AbstractExtensibleModel implements T
      */
     public function afterDelete()
     {
-        $this->_eventManager->dispatch('tax_settings_change_after');
+        $this->_eventManager->dispatch('tax_settings_change_after', ['rate' => $this]);
         return parent::afterDelete();
     }
 
