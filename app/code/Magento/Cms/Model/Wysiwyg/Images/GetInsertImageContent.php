@@ -19,8 +19,10 @@ class GetInsertImageContent
 
     /**
      * @param ImagesHelper $imagesHelper
+     * @param object|null $catalogHelper Retained for callers using the former named argument.
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
-    public function __construct(ImagesHelper $imagesHelper)
+    public function __construct(ImagesHelper $imagesHelper, ?object $catalogHelper = null)
     {
         $this->imagesHelper = $imagesHelper;
     }
