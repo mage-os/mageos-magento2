@@ -7,7 +7,7 @@
 namespace Magento\Tax\Api\Data;
 
 /**
- * Quote details interface.
+ * Provide the addresses, customer and items used for tax calculation.
  * @api
  * @since 100.0.2
  */

@@ -35,6 +35,7 @@ class Reader extends \Magento\Framework\Config\Reader\Filesystem
      * @param string $domDocumentClass
      * @param string $defaultScope
      */
+    // phpcs:ignore Generic.CodeAnalysis.UselessOverridingMethod.Found -- Keep sales.xml as the default.
     public function __construct(
         \Magento\Framework\Config\FileResolverInterface $fileResolver,
         \Magento\Sales\Model\Config\Converter $converter,

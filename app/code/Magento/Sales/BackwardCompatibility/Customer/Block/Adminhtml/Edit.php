@@ -16,8 +16,6 @@ use Magento\Customer\Controller\RegistryConstants;
 class Edit extends \Magento\Backend\Block\Widget\Form\Container
 {
     /**
-     * Core registry
-     *
      * @var \Magento\Framework\Registry
      */
     protected $_coreRegistry = null;
@@ -65,6 +63,8 @@ class Edit extends \Magento\Backend\Block\Widget\Form\Container
     }
 
     /**
+     * Initialize the customer edit form and its buttons.
+     *
      * @return void
      */
     protected function _construct()

@@ -18,20 +18,20 @@ class ClassModel extends \Magento\Framework\Model\AbstractExtensibleModel implem
     /**#@+
      * Constants defined for keys of array, makes typos less likely
      */
-    const KEY_ID   = 'class_id';
-    const KEY_NAME = 'class_name';
-    const KEY_TYPE = 'class_type';
+    public const KEY_ID   = 'class_id';
+    public const KEY_NAME = 'class_name';
+    public const KEY_TYPE = 'class_type';
     /**#@-*/
 
     /**
      * Defines Customer Tax Class string
      */
-    const TAX_CLASS_TYPE_CUSTOMER = 'CUSTOMER';
+    public const TAX_CLASS_TYPE_CUSTOMER = 'CUSTOMER';
 
     /**
      * Defines Product Tax Class string
      */
-    const TAX_CLASS_TYPE_PRODUCT = 'PRODUCT';
+    public const TAX_CLASS_TYPE_PRODUCT = 'PRODUCT';
 
     /**
      * @var \Magento\Tax\Model\TaxClass\Factory
@@ -71,6 +71,8 @@ class ClassModel extends \Magento\Framework\Model\AbstractExtensibleModel implem
     }
 
     /**
+     * Set up the tax class resource model.
+     *
      * @return void
      */
     public function _construct()
@@ -126,6 +128,8 @@ class ClassModel extends \Magento\Framework\Model\AbstractExtensibleModel implem
     }
 
     /**
+     * Get the tax class ID.
+     *
      * @codeCoverageIgnoreStart
      * {@inheritdoc}
      */
@@ -135,7 +139,7 @@ class ClassModel extends \Magento\Framework\Model\AbstractExtensibleModel implem
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getClassName()
     {
@@ -143,7 +147,7 @@ class ClassModel extends \Magento\Framework\Model\AbstractExtensibleModel implem
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getClassType()
     {
@@ -186,7 +190,7 @@ class ClassModel extends \Magento\Framework\Model\AbstractExtensibleModel implem
     //@codeCoverageIgnoreEnd
 
     /**
-     * {@inheritdoc}
+     * Get the extension attributes.
      *
      * @return \Magento\Tax\Api\Data\TaxClassExtensionInterface|null
      */
@@ -196,7 +200,7 @@ class ClassModel extends \Magento\Framework\Model\AbstractExtensibleModel implem
     }
 
     /**
-     * {@inheritdoc}
+     * Set the extension attributes.
      *
      * @param \Magento\Tax\Api\Data\TaxClassExtensionInterface $extensionAttributes
      * @return $this

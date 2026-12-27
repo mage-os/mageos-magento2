@@ -32,6 +32,7 @@ class CanUseForCountry implements SpecificationInterface
 
     /**
      * Check whether payment method is applicable to quote
+     *
      * @param MethodInterface $paymentMethod
      * @param Quote $quote
      * @return bool

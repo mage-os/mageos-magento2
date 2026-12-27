@@ -6,7 +6,7 @@
 namespace Magento\Shipping\Model;
 
 /**
- * Class CarrierFactory
+ * Create shipping carriers from their configured model classes.
  */
 class CarrierFactory implements CarrierFactoryInterface
 {

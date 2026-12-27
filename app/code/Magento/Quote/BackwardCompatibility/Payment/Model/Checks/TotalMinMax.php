@@ -19,12 +19,12 @@ class TotalMinMax implements SpecificationInterface
     /**
      * Config value key for min order total
      */
-    const MIN_ORDER_TOTAL = 'min_order_total';
+    public const MIN_ORDER_TOTAL = 'min_order_total';
 
     /**
      * Config value key for max order total
      */
-    const MAX_ORDER_TOTAL = 'max_order_total';
+    public const MAX_ORDER_TOTAL = 'max_order_total';
 
     /**
      * Check whether payment method is applicable to quote

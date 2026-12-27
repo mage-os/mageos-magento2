@@ -23,13 +23,13 @@ class Config extends DataObject
     /**
      * Shipping origin settings
      */
-    const XML_PATH_ORIGIN_COUNTRY_ID = \Magento\Store\Model\ShippingOrigin::XML_PATH_ORIGIN_COUNTRY_ID;
+    public const XML_PATH_ORIGIN_COUNTRY_ID = \Magento\Store\Model\ShippingOrigin::XML_PATH_ORIGIN_COUNTRY_ID;
 
-    const XML_PATH_ORIGIN_REGION_ID = \Magento\Store\Model\ShippingOrigin::XML_PATH_ORIGIN_REGION_ID;
+    public const XML_PATH_ORIGIN_REGION_ID = \Magento\Store\Model\ShippingOrigin::XML_PATH_ORIGIN_REGION_ID;
 
-    const XML_PATH_ORIGIN_CITY = \Magento\Store\Model\ShippingOrigin::XML_PATH_ORIGIN_CITY;
+    public const XML_PATH_ORIGIN_CITY = \Magento\Store\Model\ShippingOrigin::XML_PATH_ORIGIN_CITY;
 
-    const XML_PATH_ORIGIN_POSTCODE = \Magento\Store\Model\ShippingOrigin::XML_PATH_ORIGIN_POSTCODE;
+    public const XML_PATH_ORIGIN_POSTCODE = \Magento\Store\Model\ShippingOrigin::XML_PATH_ORIGIN_POSTCODE;
 
     /**
      * Core store config

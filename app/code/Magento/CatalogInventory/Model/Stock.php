@@ -35,22 +35,22 @@ class Stock extends AbstractExtensibleModel implements StockInterface
      */
     protected $_eventObject = 'stock';
 
-    const BACKORDERS_NO = Configuration::BACKORDERS_NO;
+    public const BACKORDERS_NO = Configuration::BACKORDERS_NO;
 
-    const BACKORDERS_YES_NONOTIFY = Configuration::BACKORDERS_YES_NONOTIFY;
+    public const BACKORDERS_YES_NONOTIFY = Configuration::BACKORDERS_YES_NONOTIFY;
 
-    const BACKORDERS_YES_NOTIFY = Configuration::BACKORDERS_YES_NOTIFY;
+    public const BACKORDERS_YES_NOTIFY = Configuration::BACKORDERS_YES_NOTIFY;
 
-    const STOCK_OUT_OF_STOCK = StockStatusInterface::STATUS_OUT_OF_STOCK;
+    public const STOCK_OUT_OF_STOCK = StockStatusInterface::STATUS_OUT_OF_STOCK;
 
-    const STOCK_IN_STOCK = StockStatusInterface::STATUS_IN_STOCK;
+    public const STOCK_IN_STOCK = StockStatusInterface::STATUS_IN_STOCK;
 
     const WEBSITE_ID = 'website_id';
 
     /**
-     * Default stock id
+     * Stock identifier used by the legacy single-stock API.
      */
-    const DEFAULT_STOCK_ID = Configuration::DEFAULT_STOCK_ID;
+    public const DEFAULT_STOCK_ID = Configuration::DEFAULT_STOCK_ID;
 
     /**
      * @return void

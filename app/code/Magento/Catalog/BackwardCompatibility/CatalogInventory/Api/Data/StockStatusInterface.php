@@ -13,7 +13,7 @@ use Magento\Framework\Api\ExtensibleDataInterface;
  * @since 100.0.2
  *
  * @deprecated 100.3.0 Replaced with Multi Source Inventory
- * @link https://developer.adobe.com/commerce/webapi/rest/inventory/index.html
+ * @see https://developer.adobe.com/commerce/webapi/rest/inventory/index.html
  * @link https://developer.adobe.com/commerce/webapi/rest/inventory/inventory-api-reference.html
  */
 interface StockStatusInterface extends ExtensibleDataInterface
@@ -21,67 +21,85 @@ interface StockStatusInterface extends ExtensibleDataInterface
     /**#@+
      * Stock Status values.
      */
-    const STATUS_OUT_OF_STOCK = 0;
+    public const STATUS_OUT_OF_STOCK = 0;
 
-    const STATUS_IN_STOCK = 1;
+    public const STATUS_IN_STOCK = 1;
     /**#@-*/
 
     /**#@+
      * Stock status object data keys
      */
-    const PRODUCT_ID = 'product_id';
-    const STOCK_ID = 'stock_id';
-    const QTY = 'qty';
-    const STOCK_STATUS = 'stock_status';
-    const STOCK_ITEM = 'stock_item';
+    public const PRODUCT_ID = 'product_id';
+    public const STOCK_ID = 'stock_id';
+    public const QTY = 'qty';
+    public const STOCK_STATUS = 'stock_status';
+    public const STOCK_ITEM = 'stock_item';
 
     /**#@-*/
 
     /**
+     * Get the product ID.
+     *
      * @return int
      */
     public function getProductId();
 
     /**
+     * Set the product ID.
+     *
      * @param int $productId
      * @return $this
      */
     public function setProductId($productId);
 
     /**
+     * Get the stock ID.
+     *
      * @return int
      */
     public function getStockId();
 
     /**
+     * Set the stock ID.
+     *
      * @param int $stockId
      * @return $this
      */
     public function setStockId($stockId);
 
     /**
+     * Get the stock quantity.
+     *
      * @return int
      */
     public function getQty();
 
     /**
+     * Set the stock quantity.
+     *
      * @param int $qty
      * @return $this
      */
     public function setQty($qty);
 
     /**
+     * Get the stock status.
+     *
      * @return int
      */
     public function getStockStatus();
 
     /**
+     * Set the stock status.
+     *
      * @param int $stockStatus
      * @return $this
      */
     public function setStockStatus($stockStatus);
 
     /**
+     * Get the stock item associated with the product.
+     *
      * @return \Magento\CatalogInventory\Api\Data\StockItemInterface
      */
     public function getStockItem();

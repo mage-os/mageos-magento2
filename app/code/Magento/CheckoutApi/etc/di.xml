@@ -5,13 +5,17 @@
  * See COPYING.txt for license details.
  */
 -->
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
     <preference for="Magento\Tax\Api\OrderTaxManagementInterface"
                 type="Magento\CheckoutApi\Model\UnavailableOrderTaxes"/>
     <preference for="Magento\CheckoutApi\Model\OrderTaxCollectionInterface"
                 type="Magento\CheckoutApi\Model\UnavailableOrderTaxes"/>
     <preference for="Magento\Quote\Model\Cart\SessionOrderInterface" type="Magento\Quote\Model\Cart\MissingOrder"/>
-    <preference for="Magento\Quote\Api\CartRepositoryInterface" type="Magento\CheckoutApi\Model\UnavailableCartRepository"/>
-    <preference for="Magento\CheckoutApi\Model\SessionCartInterface" type="Magento\CheckoutApi\Model\UnavailableSessionCart"/>
-    <preference for="Magento\CheckoutApi\Model\SessionCartMaskInterface" type="Magento\CheckoutApi\Model\UnavailableSessionCart"/>
+    <preference for="Magento\Quote\Api\CartRepositoryInterface"
+                type="Magento\CheckoutApi\Model\UnavailableCartRepository"/>
+    <preference for="Magento\CheckoutApi\Model\SessionCartInterface"
+                type="Magento\CheckoutApi\Model\UnavailableSessionCart"/>
+    <preference for="Magento\CheckoutApi\Model\SessionCartMaskInterface"
+                type="Magento\CheckoutApi\Model\UnavailableSessionCart"/>
 </config>

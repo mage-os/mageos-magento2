@@ -8,8 +8,9 @@ namespace Magento\Tax\Block\Checkout\Shipping;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 
 /**
- * Class Price
+ * Render shipping prices for legacy checkout templates.
  * @deprecated 100.1.0
+ * @see \Magento\Checkout\Block\Shipping\Price
  */
 class Price extends \Magento\Checkout\Block\Shipping\Price
 {

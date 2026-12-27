@@ -38,7 +38,7 @@ class Quote implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getAllItems()
     {
@@ -60,7 +60,7 @@ class Quote implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getBaseSubtotal()
     {
@@ -68,7 +68,7 @@ class Quote implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getBaseTaxAmount()
     {
@@ -76,7 +76,7 @@ class Quote implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getBaseShippingAmount()
     {
@@ -84,7 +84,7 @@ class Quote implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getBaseDiscountAmount()
     {
@@ -92,7 +92,7 @@ class Quote implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getDataUsingMethod($key, $args = null)
     {
@@ -100,7 +100,7 @@ class Quote implements \Magento\Payment\Model\Cart\SalesModel\SalesModelInterfac
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getTaxContainer()
     {

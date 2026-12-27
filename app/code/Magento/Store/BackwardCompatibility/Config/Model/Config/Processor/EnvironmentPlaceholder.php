@@ -46,14 +46,16 @@ class EnvironmentPlaceholder implements PreProcessorInterface
     }
 
     /**
-     * Method extracts environment variables.
-     * If environment variable is matching the desired rule - it's being used as value.
+     * Apply configuration overrides from matching environment variables.
      *
-     * {@inheritdoc}
+     * @param array $config
+     * @return array
      * @since 100.1.2
      */
     public function process(array $config)
     {
+        // Read the PHP environment, including values supplied during bootstrap.
+        // phpcs:ignore Magento2.Security.Superglobal.SuperglobalUsageError
         $environmentVariables = $_ENV;
 
         foreach ($environmentVariables as $template => $value) {

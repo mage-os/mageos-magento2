@@ -9,7 +9,7 @@ namespace Magento\Msrp\Pricing\Price;
 use Magento\Catalog\Model\Product;
 
 /**
- * MSRP price interface
+ * Determine when to display a suggested retail price of a product.
  *
  * @api
  * @since 100.0.2

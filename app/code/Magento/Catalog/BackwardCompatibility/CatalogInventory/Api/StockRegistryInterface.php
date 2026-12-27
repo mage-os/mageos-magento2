@@ -11,18 +11,22 @@ namespace Magento\CatalogInventory\Api;
  * @since 100.0.2
  *
  * @deprecated 100.3.0 Replaced with Multi Source Inventory
- * @link https://developer.adobe.com/commerce/webapi/rest/inventory/index.html
+ * @see https://developer.adobe.com/commerce/webapi/rest/inventory/index.html
  * @link https://developer.adobe.com/commerce/webapi/rest/inventory/inventory-api-reference.html
  */
 interface StockRegistryInterface
 {
     /**
+     * Get the stock for the requested scope.
+     *
      * @param int $scopeId
      * @return \Magento\CatalogInventory\Api\Data\StockInterface
      */
     public function getStock($scopeId = null);
 
     /**
+     * Get the stock item associated with the product.
+     *
      * @param int $productId
      * @param int $scopeId
      * @return \Magento\CatalogInventory\Api\Data\StockItemInterface
@@ -30,6 +34,8 @@ interface StockRegistryInterface
     public function getStockItem($productId, $scopeId = null);
 
     /**
+     * Look up the stock item by product SKU.
+     *
      * @param string $productSku
      * @param int $scopeId
      * @return \Magento\CatalogInventory\Api\Data\StockItemInterface
@@ -38,6 +44,8 @@ interface StockRegistryInterface
     public function getStockItemBySku($productSku, $scopeId = null);
 
     /**
+     * Get the stock status.
+     *
      * @param int $productId
      * @param int $scopeId
      * @return \Magento\CatalogInventory\Api\Data\StockStatusInterface
@@ -45,6 +53,8 @@ interface StockRegistryInterface
     public function getStockStatus($productId, $scopeId = null);
 
     /**
+     * Look up the stock status by product SKU.
+     *
      * @param string $productSku
      * @param int $scopeId
      * @return \Magento\CatalogInventory\Api\Data\StockStatusInterface
@@ -62,6 +72,8 @@ interface StockRegistryInterface
     public function getProductStockStatus($productId, $scopeId = null);
 
     /**
+     * Get the stock status value for the product SKU.
+     *
      * @param string $productSku
      * @param int $scopeId
      * @return int
@@ -81,6 +93,8 @@ interface StockRegistryInterface
     public function getLowStockItems($scopeId, $qty, $currentPage = 1, $pageSize = 0);
 
     /**
+     * Save stock item changes for the product SKU.
+     *
      * @param string $productSku
      * @param \Magento\CatalogInventory\Api\Data\StockItemInterface $stockItem
      * @return int

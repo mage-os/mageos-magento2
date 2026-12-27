@@ -16,6 +16,7 @@ class Subtotal extends \Magento\Sales\Model\Order\Pdf\Total\DefaultTotal
      *      'font_size'=> $font_size
      *  )
      * )
+     *
      * @return array
      */
     public function getTotalsForDisplay()

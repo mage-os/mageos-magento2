@@ -24,15 +24,17 @@ class Tax extends \Magento\Framework\Model\AbstractExtensibleModel implements
     /**#@+
      * Constants defined for keys of array, makes typos less likely
      */
-    const KEY_CODE        = 'code';
-    const KEY_TITLE       = 'title';
-    const KEY_PERCENT     = 'percent';
-    const KEY_AMOUNT      = 'amount';
-    const KEY_BASE_AMOUNT = 'base_amount';
-    const KEY_RATES       = 'rates';
+    public const KEY_CODE        = 'code';
+    public const KEY_TITLE       = 'title';
+    public const KEY_PERCENT     = 'percent';
+    public const KEY_AMOUNT      = 'amount';
+    public const KEY_BASE_AMOUNT = 'base_amount';
+    public const KEY_RATES       = 'rates';
     /**#@-*/
 
     /**
+     * Set up the order tax resource model.
+     *
      * @return void
      */
     protected function _construct()
@@ -41,7 +43,7 @@ class Tax extends \Magento\Framework\Model\AbstractExtensibleModel implements
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getCode()
     {
@@ -49,7 +51,7 @@ class Tax extends \Magento\Framework\Model\AbstractExtensibleModel implements
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getTitle()
     {
@@ -57,7 +59,7 @@ class Tax extends \Magento\Framework\Model\AbstractExtensibleModel implements
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getPercent()
     {
@@ -65,7 +67,7 @@ class Tax extends \Magento\Framework\Model\AbstractExtensibleModel implements
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getAmount()
     {
@@ -73,7 +75,7 @@ class Tax extends \Magento\Framework\Model\AbstractExtensibleModel implements
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getBaseAmount()
     {
@@ -136,6 +138,7 @@ class Tax extends \Magento\Framework\Model\AbstractExtensibleModel implements
     }
 
     /**
+     * Get the applied tax rates.
      *
      * @return \Magento\Tax\Api\Data\AppliedTaxRateInterface[]
      */
@@ -145,6 +148,7 @@ class Tax extends \Magento\Framework\Model\AbstractExtensibleModel implements
     }
 
     /**
+     * Set the applied tax rates.
      *
      * @param \Magento\Tax\Api\Data\AppliedTaxRateInterface[] $rates
      * @return $this
@@ -155,7 +159,7 @@ class Tax extends \Magento\Framework\Model\AbstractExtensibleModel implements
     }
 
     /**
-     * {@inheritdoc}
+     * Get the extension attributes.
      *
      * @return \Magento\Tax\Api\Data\OrderTaxDetailsAppliedTaxExtensionInterface|null
      */
@@ -165,7 +169,7 @@ class Tax extends \Magento\Framework\Model\AbstractExtensibleModel implements
     }
 
     /**
-     * {@inheritdoc}
+     * Set the extension attributes.
      *
      * @param \Magento\Tax\Api\Data\OrderTaxDetailsAppliedTaxExtensionInterface $extensionAttributes
      * @return $this

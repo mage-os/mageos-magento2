@@ -6,6 +6,6 @@
 
 /** @var \Magento\Framework\View\Element\Template $block */
 ?>
-<?php if ($block->getRequest()->getParam('context') === 'checkout') : ?>
+<?php if ($block->getRequest()->getParam('context') === 'checkout'): ?>
     <input name="context" type="hidden" value="checkout" />
 <?php endif; ?>
