@@ -279,9 +279,15 @@ class DatabaseTest extends TestCase
     protected function getSaveAdapterMock($result): Mysql
     {
         $connectionMock = $this->getMockBuilder(Mysql::class)
-            ->onlyMethods(['quoteIdentifier', 'query'])
+            ->onlyMethods(['quoteIdentifier', 'query', 'beginTransaction', 'commit', 'rollBack', 'select', 'fetchCol'])
             ->disableOriginalConstructor()
             ->getMock();
+
+        $select = $this->createMock(Select::class);
+        $select->method('from')->willReturnSelf();
+        $select->method('where')->willReturnSelf();
+        $connectionMock->method('select')->willReturn($select);
+        $connectionMock->method('fetchCol')->willReturn([]);
 
         $dbStatementMock = $this->createMock(\Zend_Db_Statement_Interface::class);
 
@@ -319,10 +325,39 @@ class DatabaseTest extends TestCase
         $this->assertEquals($expected, $database->remove(3));
     }
 
+    /**
+     * Failing to update the index must roll back the data change and release the recursion guard.
+     */
+    public function testIndexFailureRollsBackAndAllowsRetry(): void
+    {
+        $connection = $this->createMock(Mysql::class);
+        $connection->expects(self::exactly(2))->method('beginTransaction');
+        $connection->expects(self::once())->method('rollBack');
+        $connection->expects(self::once())->method('commit');
+        $fail = true;
+        $connection->expects(self::exactly(4))->method('delete')->willReturnCallback(
+            static function ($table) use (&$fail) {
+                if ($table === 'tags_table' && $fail) {
+                    $fail = false;
+                    throw new \RuntimeException('Index unavailable');
+                }
+                return 1;
+            }
+        );
+        $database = new Database($this->getOptionsWithStoreData($connection));
+        try {
+            $database->remove('record');
+            self::fail('Expected a failed index update');
+        } catch (\RuntimeException $exception) {
+            self::assertSame('Index unavailable', $exception->getMessage());
+        }
+        self::assertSame(1, $database->remove('record'));
+    }
+
     protected function getMockForMysqlClassTwo()
     {
         $connectionMock = $this->getMockBuilder(Mysql::class)
-            ->onlyMethods(['delete'])
+            ->onlyMethods(['delete', 'beginTransaction', 'commit'])
             ->disableOriginalConstructor()
             ->getMock();
 

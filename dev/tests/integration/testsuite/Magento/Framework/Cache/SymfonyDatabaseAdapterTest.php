@@ -9,6 +9,8 @@ namespace Magento\Framework\Cache;
 
 use Magento\Framework\App\Cache\Frontend\Factory;
 use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\Cache\Frontend\Adapter\SymfonyAdapterProvider;
+use Magento\Framework\Cache\Frontend\Decorator\TagScope;
 use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\Helper\Bootstrap;
 use PHPUnit\Framework\TestCase;
@@ -45,5 +47,124 @@ class SymfonyDatabaseAdapterTest extends TestCase
         self::assertTrue($reader->remove('record'));
         self::assertFalse($writer->load('record'));
         self::assertFalse($connection->fetchOne($select));
+    }
+
+    /**
+     * A scoped tag clean must use the existing index even when an entry has many tags.
+     */
+    #[DbIsolation(true)]
+    public function testCleanIntersectsScopesAndPreservesOtherFrontends(): void
+    {
+        $factory = Bootstrap::getObjectManager()->get(Factory::class);
+        $options = ['backend' => 'database', 'frontend_id' => 'page_cache', 'id_prefix' => 'dbone_'];
+        $app = $factory->create($options);
+        $page = new TagScope($app, 'FPC');
+        $other = new TagScope($factory->create(array_replace($options, ['id_prefix' => 'dbtwo_'])), 'FPC');
+        $tags = ['cms.alpha', 'shared', 'store', 'category', 'product'];
+        $page->save('first', 'a', $tags);
+        $page->save('second', 'b', ['cms.beta']);
+        $page->save('control', 'c', ['shared']);
+        $app->save('block', 'd', $tags);
+        $other->save('other', 'a', $tags);
+        self::assertSame('first', $page->load('a'));
+        self::assertSame('other', $other->load('a'));
+
+        $cleaner = new TagScope($factory->create($options), 'FPC');
+        self::assertTrue($cleaner->clean(CacheConstants::CLEANING_MODE_MATCHING_ANY_TAG, ['cms.alpha', 'cms.beta']));
+        self::assertFalse($page->load('a'));
+        self::assertFalse($page->load('b'));
+        self::assertSame('control', $page->load('c'));
+        self::assertSame('block', $app->load('d'));
+        self::assertSame('other', $other->load('a'));
+    }
+
+    /**
+     * Check both the data and the tag rows after replacing and removing a key.
+     */
+    #[DbIsolation(true)]
+    public function testOverwriteReplacesTagRows(): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $resource = $objectManager->get(ResourceConnection::class);
+        $connection = $resource->getConnection();
+        $select = $connection->select()
+            ->from($resource->getTableName('cache_tag'), 'tag')
+            ->where('cache_id = ?', 'dbtest_UPDATE');
+        $cache = $objectManager->get(Factory::class)->create(['backend' => 'database', 'id_prefix' => 'dbtest_']);
+        $cache->save('before', 'update', ['old']);
+        self::assertSame('before', $cache->load('update'));
+        $cache->save('after', 'update', ['new']);
+        self::assertSame('after', $cache->load('update'));
+        self::assertEqualsCanonicalizing(['NEW', 'MAGE'], $connection->fetchCol($select));
+        self::assertTrue($cache->clean(CacheConstants::CLEANING_MODE_MATCHING_ANY_TAG, ['old']));
+        self::assertSame('after', $cache->load('update'));
+        self::assertTrue($cache->remove('update'));
+        self::assertSame([], $connection->fetchCol($select));
+    }
+
+    /**
+     * Third-party identities can share the entire 100-character prefix stored by cache_tag.
+     */
+    #[DbIsolation(true)]
+    public function testLongTagsRemainDistinct(): void
+    {
+        $factory = Bootstrap::getObjectManager()->get(Factory::class);
+        $cache = $factory->create(['backend' => 'database', 'id_prefix' => 'dbtest_']);
+        $prefix = str_repeat('X', 100);
+        $cache->save('first', 'one', [$prefix . '1']);
+        $cache->save('second', 'two', [$prefix . '2']);
+        self::assertSame('first', $cache->load('one'));
+        self::assertTrue($cache->clean(CacheConstants::CLEANING_MODE_MATCHING_ANY_TAG, [$prefix . '1']));
+        self::assertFalse($cache->load('one'));
+        self::assertSame('second', $cache->load('two'));
+    }
+
+    /**
+     * The Symfony pool and the Magento tag adapter must agree on keys without storing version rows.
+     */
+    #[DbIsolation(true)]
+    public function testDatabasePoolUsesTheTagIndex(): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $provider = $objectManager->get(SymfonyAdapterProvider::class);
+        $pool = $provider->createAdapter('database', [], 'dbnative_', 3600);
+        $index = $provider->createTagAdapter('database', $pool, 'dbnative_');
+        self::assertTrue($pool->save($pool->getItem('one')->set('first')->tag(['A', 'B'])));
+        self::assertTrue($pool->save($pool->getItem('two')->set('second')->tag('B')));
+        self::assertTrue($pool->save($pool->getItem('three')->set('third')->tag('C')));
+
+        $resource = $objectManager->get(ResourceConnection::class);
+        $connection = $resource->getConnection();
+        $select = $connection->select()
+            ->from($resource->getTableName('cache'), 'id')
+            ->where('id LIKE ?', 'dbnative%');
+        self::assertEqualsCanonicalizing(
+            ['dbnative_one', 'dbnative_two', 'dbnative_three'],
+            $connection->fetchCol($select)
+        );
+        self::assertSame(['one'], $index->getIdsMatchingTags(['A', 'B', 'B']));
+        self::assertEqualsCanonicalizing(['one', 'two'], $index->getIdsMatchingAnyTags(['A', 'B']));
+        self::assertSame(['three'], array_values($index->getIdsNotMatchingTags(['A', 'B'])));
+        self::assertTrue($pool->invalidateTags(['A', 'C']));
+        self::assertFalse($pool->getItem('one')->isHit());
+        self::assertSame('second', $pool->getItem('two')->get());
+        self::assertFalse($pool->getItem('three')->isHit());
+    }
+
+    /**
+     * An explicit PSR-6 expiry of zero is different from the backend's unlimited lifetime.
+     */
+    #[DbIsolation(true)]
+    public function testImmediateExpiryRemovesDataAndTags(): void
+    {
+        $provider = Bootstrap::getObjectManager()->get(SymfonyAdapterProvider::class);
+        $pool = $provider->createAdapter('database', [], 'dbexpire_', 3600);
+        $index = $provider->createTagAdapter('database', $pool, 'dbexpire_');
+        $item = $pool->getItem('expire')->set('value')->tag('SHORT');
+        self::assertTrue($pool->save($item));
+        self::assertSame(['expire'], $index->getIdsMatchingTags(['SHORT']));
+        self::assertTrue($pool->save($item->expiresAfter(0)));
+        self::assertFalse($pool->hasItem('expire'));
+        self::assertSame([], $index->getIdsMatchingTags(['SHORT']));
     }
 }

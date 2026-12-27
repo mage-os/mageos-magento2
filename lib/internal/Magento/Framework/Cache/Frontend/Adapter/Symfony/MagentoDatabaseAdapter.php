@@ -10,9 +10,10 @@ namespace Magento\Framework\Cache\Frontend\Adapter\Symfony;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Cache\Backend\Database;
 use Magento\Framework\Cache\CacheConstants;
+use Magento\Framework\Cache\Frontend\Adapter\SymfonyAdapters\TagAdapterInterface;
 use Magento\Framework\Serialize\Serializer\Serialize;
 use Psr\Cache\CacheItemInterface;
-use Symfony\Component\Cache\Adapter\AdapterInterface;
+use Symfony\Component\Cache\Adapter\TagAwareAdapterInterface;
 use Symfony\Component\Cache\CacheItem;
 
 /**
@@ -21,8 +22,11 @@ use Symfony\Component\Cache\CacheItem;
  * Wraps Magento\Framework\Cache\Backend\Database to make it PSR-6 compliant.
  * Allows using Magento's existing cache/cache_tag tables with Symfony architecture.
  */
-class MagentoDatabaseAdapter implements AdapterInterface
+class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInterface
 {
+    private const MAX_TAG_LENGTH = 100;
+    private const LONG_TAG_PREFIX = 'LONG|';
+
     /**
      * @var Database
      */
@@ -185,24 +189,28 @@ class MagentoDatabaseAdapter implements AdapterInterface
     {
         $key = $item->getKey();
         $prefixedKey = $this->getPrefixedKey($key);
+        $now = time();
+        $expiration = $this->getCacheItemExpiration($item);
+        if ($expiration !== null && $expiration <= $now) {
+            // Passing zero to the database backend would make an expired entry permanent.
+            return $this->deleteItem($key);
+        }
 
         // Get value
         $value = $this->getCacheItemValue($item);
 
-        // Get tag versions from newMetadata (set by TagAwareAdapter)
-        // TagAwareAdapter stores actual tag versions in newMetadata, not metadata
+        // Keep the original tags in item metadata even when an index key must be shortened.
         $tagVersions = $this->extractTagVersions($item);
 
         // Create data structure with value, tags, and expiry
-        $expiration = $this->getCacheItemExpiration($item);
-        $lifetime = $expiration !== null ? ($expiration - time()) : $this->defaultLifetime;
-        $expiryTime = $lifetime ? (time() + $lifetime) : 0;
+        $lifetime = $expiration !== null ? $expiration - $now : $this->defaultLifetime;
+        $expiryTime = $lifetime ? $now + $lifetime : 0;
 
         $dataStructure = [
             'data' => $value,
-            'tags' => array_keys($tagVersions), // Tag names for Database backend
-            'tag_versions' => $tagVersions,      // Actual tag versions with random bytes
-            'mtime' => time(),
+            'tags' => array_keys($tagVersions),
+            'tag_versions' => $tagVersions,
+            'mtime' => $now,
             'expire' => $expiryTime
         ];
 
@@ -210,7 +218,8 @@ class MagentoDatabaseAdapter implements AdapterInterface
         $serializedData = $this->serializer->serialize($dataStructure);
 
         // Save to database backend
-        return $this->backend->save($serializedData, $prefixedKey, array_keys($tagVersions), $lifetime);
+        $tags = $this->indexTags($dataStructure['tags']);
+        return $this->backend->save($serializedData, $prefixedKey, $tags, $lifetime);
     }
 
     /**
@@ -244,6 +253,113 @@ class MagentoDatabaseAdapter implements AdapterInterface
     {
         return $this->backend;
     }
+
+    /**
+     * @inheritDoc
+     */
+    public function invalidateTags(array $tags): bool
+    {
+        return $this->deleteByIds($this->getIdsMatchingAnyTags($tags));
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getIdsMatchingTags(array $tags): array
+    {
+        return $tags ? $this->localIds($this->backend->getIdsMatchingTags($this->indexTags($tags))) : [];
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getIdsMatchingAnyTags(array $tags): array
+    {
+        return $tags ? $this->localIds($this->backend->getIdsMatchingAnyTags($this->indexTags($tags))) : [];
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function getIdsNotMatchingTags(array $tags): array
+    {
+        return $this->localIds($this->backend->getIdsNotMatchingTags($this->indexTags($tags)));
+    }
+
+    /**
+     * The cache_tag primary key stores 100 characters and counts each tag once per entry.
+     *
+     * @param string[] $tags
+     * @return string[]
+     */
+    private function indexTags(array $tags): array
+    {
+        $result = [];
+        foreach (array_unique($tags) as $tag) {
+            $tag = (string)$tag;
+            $result[] = strlen($tag) > self::MAX_TAG_LENGTH || str_starts_with($tag, self::LONG_TAG_PREFIX)
+                ? self::LONG_TAG_PREFIX . hash('xxh128', $tag)
+                : $tag;
+        }
+        return $result;
+    }
+
+    /**
+     * The cache tables are shared across frontends. Return only keys in this namespace.
+     *
+     * @param string[] $ids
+     * @return string[]
+     */
+    private function localIds(array $ids): array
+    {
+        $keys = [];
+        $length = strlen($this->namespace);
+        foreach ($ids as $id) {
+            if (str_starts_with($id, $this->namespace)) {
+                $keys[] = substr($id, $length);
+            }
+        }
+        return $keys;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function deleteByIds(array $ids): bool
+    {
+        foreach (array_chunk($ids, 500) as $chunk) {
+            if ($this->backend->removeMany(array_map($this->getPrefixedKey(...), $chunk)) === false) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    // phpcs:disable Magento2.CodeAnalysis.EmptyBlock
+    public function onSave(string $id, array $tags): void
+    {
+        // The backend writes the index together with the data.
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function onRemove(string $id): void
+    {
+        // The backend removes the index together with the data.
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function clearAllIndices(): void
+    {
+        // The backend clears both tables.
+    }
+    // phpcs:enable Magento2.CodeAnalysis.EmptyBlock
 
     /**
      * Get prefixed cache key
@@ -330,6 +446,7 @@ class MagentoDatabaseAdapter implements AdapterInterface
         // Set isHit
         $isHitProperty = $reflection->getProperty('isHit');
         $isHitProperty->setValue($item, $isHit);
+        $reflection->getProperty('isTaggable')->setValue($item, true);
 
         // Set expiry
         if ($expiry !== null && $expiry > 0) {

@@ -218,37 +218,29 @@ class Database extends AbstractBackend implements ExtendedBackendInterface
      */
     public function save($data, $id, $tags = [], $specificLifetime = null)
     {
-        $result = false;
-        if (!$this->_options['infinite_loop_flag']) {
-            $this->_options['infinite_loop_flag'] = true;
-            $result = true;
-            if ($this->_options['store_data']) {
-                $connection = $this->_getConnection();
-                $dataTable = $this->_getDataTable();
-
-                $lifetime = $this->getLifetime($specificLifetime);
-                $time = time();
-                $expire = $lifetime === 0 || $lifetime === null ? 0 : $time + $lifetime;
-
-                $idCol = $connection->quoteIdentifier('id');
-                $dataCol = $connection->quoteIdentifier('data');
-                $createCol = $connection->quoteIdentifier('create_time');
-                $updateCol = $connection->quoteIdentifier('update_time');
-                $expireCol = $connection->quoteIdentifier('expire_time');
-
-                $query = "INSERT INTO {$dataTable} ({$idCol}, {$dataCol}, {$createCol}, {$updateCol}, {$expireCol}) " .
-                    "VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE {$dataCol}=VALUES({$dataCol}), " .
-                    "{$updateCol}=VALUES({$updateCol}), {$expireCol}=VALUES({$expireCol})";
-
-                // An identical upsert affects zero rows but still needs to save any new tags.
-                $result = $connection->query($query, [$id, $data, $time, $time, $expire])->rowCount() !== false;
+        return $this->writeDataAndTags(function ($connection) use ($data, $id, $tags, $specificLifetime) {
+            if (!$this->_options['store_data']) {
+                return $this->_saveTags($id, $tags);
             }
-            if ($result) {
-                $result = $this->_saveTags($id, $tags);
-            }
-            $this->_options['infinite_loop_flag'] = false;
-        }
-        return $result;
+            $dataTable = $this->_getDataTable();
+            $lifetime = $this->getLifetime($specificLifetime);
+            $time = time();
+            $expire = $lifetime === 0 || $lifetime === null ? 0 : $time + $lifetime;
+
+            $idCol = $connection->quoteIdentifier('id');
+            $dataCol = $connection->quoteIdentifier('data');
+            $createCol = $connection->quoteIdentifier('create_time');
+            $updateCol = $connection->quoteIdentifier('update_time');
+            $expireCol = $connection->quoteIdentifier('expire_time');
+
+            $query = "INSERT INTO {$dataTable} ({$idCol}, {$dataCol}, {$createCol}, {$updateCol}, {$expireCol}) " .
+                "VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE {$dataCol}=VALUES({$dataCol}), " .
+                "{$updateCol}=VALUES({$updateCol}), {$expireCol}=VALUES({$expireCol})";
+
+            // An identical upsert affects zero rows but still needs to save any new tags.
+            $result = $connection->query($query, [$id, $data, $time, $time, $expire])->rowCount();
+            return $result !== false && $this->_saveTags($id, $tags);
+        });
     }
 
     /**
@@ -260,13 +252,63 @@ class Database extends AbstractBackend implements ExtendedBackendInterface
      */
     public function remove($id)
     {
-        if ($this->_options['store_data'] && !$this->_options['infinite_loop_flag']) {
-            $this->_options['infinite_loop_flag'] = true;
-            $result = $this->_getConnection()->delete($this->_getDataTable(), ['id=?' => $id]);
-            $this->_options['infinite_loop_flag'] = false;
-            return $result;
+        return $this->removeMany([$id]);
+    }
+
+    /**
+     * Remove cached data and its index rows in the same transaction.
+     *
+     * @param string[] $ids
+     * @return int|bool
+     */
+    public function removeMany(array $ids): int|bool
+    {
+        if (!$this->_options['store_data']) {
+            return false;
         }
-        return false;
+        if (!$ids) {
+            return 0;
+        }
+        return $this->writeDataAndTags(function ($connection) use ($ids) {
+            $result = $connection->delete($this->_getDataTable(), ['id IN (?)' => $ids]);
+            $connection->delete($this->_getTagsTable(), ['cache_id IN (?)' => $ids]);
+            return $result;
+        });
+    }
+
+    /**
+     * Serialize changes to a key and its tag rows. Connection setup may itself access the cache.
+     *
+     * @param callable $operation
+     * @return int|bool
+     */
+    private function writeDataAndTags(callable $operation): int|bool
+    {
+        if ($this->_options['infinite_loop_flag']) {
+            return false;
+        }
+        $this->_options['infinite_loop_flag'] = true;
+        try {
+            if (!$this->_options['store_data']) {
+                return $operation(null);
+            }
+            $connection = $this->_getConnection();
+            $connection->beginTransaction();
+            try {
+                $result = $operation($connection);
+            } catch (\Throwable $e) {
+                $connection->rollBack();
+                throw $e;
+            }
+            if ($result === false) {
+                $connection->rollBack();
+            } else {
+                $connection->commit();
+            }
+            return $result;
+        } finally {
+            $this->_options['infinite_loop_flag'] = false;
+        }
     }
 
     /**
@@ -502,15 +544,19 @@ class Database extends AbstractBackend implements ExtendedBackendInterface
         if (!is_array($tags)) {
             $tags = [$tags];
         }
-        if (empty($tags)) {
+        if (empty($tags) && !$this->_options['store_data']) {
             return true;
         }
 
         $connection = $this->_getConnection();
         $tagsTable = $this->_getTagsTable();
-        $select = $connection->select()->from($tagsTable, 'tag')->where('cache_id=?', $id)->where('tag IN(?)', $tags);
+        $select = $connection->select()->from($tagsTable, 'tag')->where('cache_id=?', $id);
 
         $existingTags = $connection->fetchCol($select);
+        $obsoleteTags = array_diff($existingTags, $tags);
+        if ($this->_options['store_data'] && $obsoleteTags) {
+            $connection->delete($tagsTable, ['cache_id = ?' => $id, 'tag IN (?)' => $obsoleteTags]);
+        }
         $insertTags = array_diff($tags, $existingTags);
         if (!empty($insertTags)) {
             $query = 'INSERT IGNORE INTO ' . $tagsTable . ' (tag, cache_id) VALUES ';
