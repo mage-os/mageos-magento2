@@ -27,6 +27,16 @@ class MimePart implements MimePartInterface
     private $mimePart;
 
     /**
+     * @var string
+     */
+    private $fileName;
+
+    /**
+     * @var bool
+     */
+    private $isStream;
+
+    /**
      * MimePart constructor
      *
      * @param resource|string $content
@@ -92,6 +102,8 @@ class MimePart implements MimePartInterface
         if ($language) {
             $this->mimePart->getHeaders()->addTextHeader('Content-Language', $language);
         }
+        $this->fileName = $fileName ?? '';
+        $this->isStream = is_resource($content);
     }
 
     /**
@@ -99,7 +111,7 @@ class MimePart implements MimePartInterface
      */
     public function getType(): string
     {
-        return $this->mimePart->getMediaSubtype();
+        return $this->mimePart->getMediaType() . '/' . $this->mimePart->getMediaSubtype();
     }
 
     /**
@@ -107,7 +119,7 @@ class MimePart implements MimePartInterface
      */
     public function getEncoding(): string
     {
-        return $this->mimePart->getHeaders()->getHeaderBody('Content-Transfer-Encoding');
+        return $this->mimePart->getPreparedHeaders()->getHeaderBody('Content-Transfer-Encoding');
     }
 
     /**
@@ -131,7 +143,7 @@ class MimePart implements MimePartInterface
      */
     public function getFileName(): string
     {
-        return $this->mimePart->getFileName() ?? '';
+        return $this->fileName;
     }
 
     /**
@@ -139,8 +151,7 @@ class MimePart implements MimePartInterface
      */
     public function getCharset(): string
     {
-        $contentTypeHeader = $this->mimePart->getHeaders()->get('Content-Type');
-        return $contentTypeHeader ? $contentTypeHeader->getCharset() : '';
+        return $this->mimePart->getPreparedHeaders()->getHeaderParameter('Content-Type', 'charset') ?? '';
     }
 
     /**
@@ -180,7 +191,7 @@ class MimePart implements MimePartInterface
      */
     public function isStream(): bool
     {
-        return is_resource($this->mimePart->getBody());
+        return $this->isStream;
     }
 
     /**
@@ -192,41 +203,10 @@ class MimePart implements MimePartInterface
             return null;
         }
 
-        try {
-            $stream = $this->mimePart->getBody();
-            switch ($this->getEncoding()) {
-                case MimeInterface::ENCODING_QUOTED_PRINTABLE:
-                    $filter = stream_filter_append(
-                        $stream,
-                        'convert.quoted-printable-encode',
-                        STREAM_FILTER_READ,
-                        [
-                            'line-length' => MimeInterface::LINE_LENGTH,
-                            'line-break-chars' => $endOfLine,
-                        ]
-                    );
-                    if (!is_resource($filter)) {
-                        throw new InvalidArgumentException('Failed to append quoted-printable filter');
-                    }
-                    break;
-                case MimeInterface::ENCODING_BASE64:
-                    $filter = stream_filter_append(
-                        $stream,
-                        'convert.base64-encode',
-                        STREAM_FILTER_READ,
-                        [
-                            'line-length' => MimeInterface::LINE_LENGTH,
-                            'line-break-chars' => $endOfLine,
-                        ]
-                    );
-                    if (!is_resource($filter)) {
-                        throw new InvalidArgumentException('Failed to append base64 filter');
-                    }
-                    break;
-            }
-        } catch (\Exception $e) {
-            throw new InvalidArgumentException($e->getMessage());
-        }
+        // A copy, because a filter on the original stream would also change the sent email
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, $this->getContent($endOfLine));
+        rewind($stream);
 
         return $stream;
     }
@@ -236,15 +216,12 @@ class MimePart implements MimePartInterface
      */
     public function getContent($endOfLine = MimeInterface::LINE_END)
     {
-        try {
-            if ($this->isStream()) {
-                return stream_get_contents($this->getEncodedStream($endOfLine));
-            }
-        } catch (\Exception $e) {
-            throw new InvalidArgumentException($e->getMessage());
-        }
+        $content = $this->mimePart->bodyToString();
 
-        return $this->mimePart->getBodyAsString();
+        // 8bit content is sent as it is
+        return $this->getEncoding() === MimeInterface::ENCODING_8BIT
+            ? $content
+            : str_replace("\r\n", $endOfLine, $content);
     }
 
     /**
@@ -252,14 +229,6 @@ class MimePart implements MimePartInterface
      */
     public function getRawContent(): string
     {
-        try {
-            if ($this->isStream()) {
-                return stream_get_contents($this->mimePart->getBody());
-            }
-        } catch (\Exception $e) {
-            throw new InvalidArgumentException($e->getMessage());
-        }
-
         return $this->mimePart->getBody();
     }
 
@@ -276,7 +245,7 @@ class MimePart implements MimePartInterface
      */
     public function getHeaders($endOfLine = MimeInterface::LINE_END): string
     {
-        $headers = $this->mimePart->getHeaders();
+        $headers = $this->mimePart->getPreparedHeaders();
         $headersString = $headers->toString();
 
         return str_replace("\r\n", $endOfLine, $headersString);
