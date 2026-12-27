@@ -170,6 +170,9 @@ class Symfony implements FrontendInterface
      */
     private function cleanIdentifiers(array $identifiers): array
     {
+        if ($this->adapter instanceof GenericTagAdapter) {
+            $identifiers = $this->adapter->unpackScopes($identifiers);
+        }
         return array_map([$this, 'cleanIdentifier'], $identifiers);
     }
 

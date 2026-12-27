@@ -132,7 +132,24 @@ class SymfonyTagInvalidationTest extends TestCase
     {
         $pool = new TagAwareAdapter(new ArrayAdapter());
         $frontend = new Symfony(static fn () => $pool);
-        $app = new TagScope(new Bare($frontend), 'custom.root');
+        $decorator = new class ($frontend) extends Bare {
+            /**
+             * @inheritDoc
+             */
+            public function save($data, $identifier, array $tags = [], $lifeTime = null)
+            {
+                return parent::save($data, $identifier, array_values(array_unique($tags)), $lifeTime);
+            }
+
+            /**
+             * @inheritDoc
+             */
+            public function clean($mode = CacheConstants::CLEANING_MODE_ALL, array $tags = [])
+            {
+                return parent::clean($mode, array_values(array_unique($tags)));
+            }
+        };
+        $app = new TagScope($decorator, 'custom.root');
         $type = new TagScope(new Bare($app), 'extension');
         $type->save('first', 'a', ['cms.alpha', 'another']);
         $type->save('second', 'b', ['cms.beta']);

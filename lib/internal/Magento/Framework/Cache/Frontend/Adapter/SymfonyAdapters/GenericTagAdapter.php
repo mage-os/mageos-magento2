@@ -28,7 +28,7 @@ class GenericTagAdapter implements TagAdapterInterface
 {
     private const NAMESPACE_PREFIX = 'NS_';
     private const NAMESPACE_SEPARATOR = '|';
-    private const SCOPE_KEY = self::class . ':';
+    private const SCOPE_PREFIX = "\0MAGE_SCOPE\0";
     private const MAX_TAGS_FOR_NAMESPACE = 4; // Prevent combinatorial explosion
 
     /**
@@ -175,9 +175,9 @@ class GenericTagAdapter implements TagAdapterInterface
     // phpcs:enable Magento2.CodeAnalysis.EmptyBlock
 
     /**
-     * Mark the scope so the frontend can normalize its value like any other tag.
+     * Mark scope values while crossing intervening decorators.
      *
-     * Repeated decorators with the same scope should have no additional effect.
+     * Decorators can reindex tag lists. Strip the private marker before normalization and storage.
      *
      * @param array $tags
      * @param string $scope
@@ -185,8 +185,27 @@ class GenericTagAdapter implements TagAdapterInterface
      */
     public static function withScope(array $tags, string $scope): array
     {
-        $tags[self::SCOPE_KEY . $scope] = $scope;
+        $tags[] = self::SCOPE_PREFIX . $scope;
         return $tags;
+    }
+
+    /**
+     * Recover scopes at the frontend boundary, coalescing repeated decorators for the same scope.
+     *
+     * @param array $tags
+     * @return array
+     */
+    public function unpackScopes(array $tags): array
+    {
+        $result = [];
+        foreach ($tags as $tag) {
+            if (is_string($tag) && str_starts_with($tag, self::SCOPE_PREFIX)) {
+                $result[$tag] = substr($tag, strlen(self::SCOPE_PREFIX));
+            } else {
+                $result[] = $tag;
+            }
+        }
+        return $result;
     }
 
     /**
@@ -199,7 +218,7 @@ class GenericTagAdapter implements TagAdapterInterface
     {
         $scopes = [];
         foreach ($tags as $key => $tag) {
-            if (is_string($key) && str_starts_with($key, self::SCOPE_KEY)) {
+            if (is_string($key) && str_starts_with($key, self::SCOPE_PREFIX)) {
                 $scopes[] = $tag;
                 unset($tags[$key]);
             }
