@@ -337,6 +337,7 @@ return [
         'magento/module-email',
         'magento/module-store',
         'magento/module-ui',
+        'magento/module-theme',
         'magento/module-widget',
     ],
     'magento/module-page-cache' => [
@@ -527,12 +528,10 @@ return [
         'magento/module-backend',
         'magento/module-config',
         'magento/module-csp',
-        'magento/module-customer',
         'magento/module-eav',
         'magento/module-media-storage',
         'magento/module-store',
         'magento/module-ui',
-        'magento/module-widget',
     ],
     'magento/module-translation' => [
         'magento/module-backend',

@@ -16,7 +16,7 @@ interface SortLinkInterface
     /**#@+
      * Constant for confirmation status
      */
-    const SORT_ORDER = 'sortOrder';
+    public const SORT_ORDER = 'sortOrder';
     /**#@-*/
 
     /**

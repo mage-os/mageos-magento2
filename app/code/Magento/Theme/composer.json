@@ -10,15 +10,14 @@
         "magento/module-backend": "*",
         "magento/module-config": "*",
         "magento/module-csp": "*",
-        "magento/module-customer": "*",
         "magento/module-eav": "*",
         "magento/module-media-storage": "*",
         "magento/module-require-js": "*",
         "magento/module-store": "*",
-        "magento/module-ui": "*",
-        "magento/module-widget": "*"
+        "magento/module-ui": "*"
     },
     "suggest": {
+        "magento/module-customer": "*",
         "magento/module-cms": "*",
         "magento/module-theme-sample-data": "*",
         "magento/module-deploy": "*",
@@ -34,7 +33,9 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\Theme\\": ""
+            "Magento\\Theme\\": "",
+            "Magento\\Widget\\": "BackwardCompatibility/Widget/",
+            "Magento\\Customer\\": "BackwardCompatibility/Customer/"
         }
     }
 }
