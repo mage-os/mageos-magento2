@@ -36,7 +36,7 @@ class Newest extends \Magento\Backend\Block\Dashboard\Grid
     }
 
     /**
-     * @return void
+     * @inheritdoc
      */
     protected function _construct()
     {
@@ -45,7 +45,7 @@ class Newest extends \Magento\Backend\Block\Dashboard\Grid
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     protected function _prepareCollection()
     {
@@ -71,7 +71,7 @@ class Newest extends \Magento\Backend\Block\Dashboard\Grid
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     protected function _prepareColumns()
     {
@@ -128,7 +128,10 @@ class Newest extends \Magento\Backend\Block\Dashboard\Grid
     }
 
     /**
-     * {@inheritdoc}
+     * Return the edit URL for the customer in this row.
+     *
+     * @param \Magento\Framework\DataObject $row
+     * @return string
      */
     public function getRowUrl($row)
     {

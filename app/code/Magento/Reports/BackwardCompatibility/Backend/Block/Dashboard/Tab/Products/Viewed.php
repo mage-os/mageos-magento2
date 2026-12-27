@@ -39,7 +39,7 @@ class Viewed extends \Magento\Backend\Block\Dashboard\Grid
     }
 
     /**
-     * @return void
+     * @inheritdoc
      */
     protected function _construct()
     {
@@ -48,7 +48,7 @@ class Viewed extends \Magento\Backend\Block\Dashboard\Grid
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     protected function _prepareCollection()
     {
@@ -81,7 +81,7 @@ class Viewed extends \Magento\Backend\Block\Dashboard\Grid
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     protected function _prepareColumns()
     {
@@ -118,7 +118,10 @@ class Viewed extends \Magento\Backend\Block\Dashboard\Grid
     }
 
     /**
-     * {@inheritdoc}
+     * Return the edit URL for the product in this row.
+     *
+     * @param \Magento\Framework\DataObject $row
+     * @return string
      */
     public function getRowUrl($row)
     {

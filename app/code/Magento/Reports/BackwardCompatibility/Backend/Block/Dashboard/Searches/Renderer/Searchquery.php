@@ -13,8 +13,6 @@ namespace Magento\Backend\Block\Dashboard\Searches\Renderer;
 class Searchquery extends \Magento\Backend\Block\Widget\Grid\Column\Renderer\AbstractRenderer
 {
     /**
-     * String helper
-     *
      * @var \Magento\Framework\Stdlib\StringUtils
      */
     protected $stringHelper;

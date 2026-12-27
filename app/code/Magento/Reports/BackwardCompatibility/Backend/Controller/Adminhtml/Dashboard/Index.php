@@ -29,6 +29,8 @@ class Index extends DashboardAction implements HttpGetActionInterface, HttpPostA
     }
 
     /**
+     * Render the Admin dashboard.
+     *
      * @return \Magento\Backend\Model\View\Result\Page
      */
     public function execute()
