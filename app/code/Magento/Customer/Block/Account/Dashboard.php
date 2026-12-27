@@ -10,6 +10,8 @@ use Magento\Customer\Api\CustomerRepositoryInterface;
 use Magento\Customer\Api\Data\AddressInterface;
 use Magento\Customer\Api\Data\CustomerInterface;
 use Magento\Customer\Model\Session;
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\App\Route\OptionalRoutes;
 use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\Template\Context;
@@ -56,6 +58,7 @@ class Dashboard extends Template
      * @param CustomerRepositoryInterface $customerRepository
      * @param AccountManagementInterface $customerAccountManagement
      * @param array $data
+     * @param OptionalRoutes|null $optionalRoutes
      */
     public function __construct(
         Context $context,
@@ -63,8 +66,10 @@ class Dashboard extends Template
         SubscriberFactory $subscriberFactory,
         CustomerRepositoryInterface $customerRepository,
         AccountManagementInterface $customerAccountManagement,
-        array $data = []
+        array $data = [],
+        private ?OptionalRoutes $optionalRoutes = null
     ) {
+        $this->optionalRoutes ??= ObjectManager::getInstance()->get(OptionalRoutes::class);
         $this->customerSession = $customerSession;
         $this->subscriberFactory = $subscriberFactory;
         $this->customerRepository = $customerRepository;
@@ -136,7 +141,8 @@ class Dashboard extends Template
      */
     public function getWishlistUrl()
     {
-        return $this->_urlBuilder->getUrl('wishlist/index', ['_secure' => true]);
+        $route = $this->optionalRoutes->get('customer_wishlist');
+        return $route ? $this->_urlBuilder->getUrl($route, ['_secure' => true]) : '';
     }
 
     /**
@@ -162,7 +168,8 @@ class Dashboard extends Template
      */
     public function getManageNewsletterUrl()
     {
-        return $this->getUrl('newsletter/manage');
+        $route = $this->optionalRoutes->get('customer_newsletter');
+        return $route ? $this->getUrl($route) : '';
     }
 
     /**

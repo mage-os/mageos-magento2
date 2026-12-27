@@ -22,4 +22,6 @@
             </argument>
         </arguments>
     </type>
+    <preference for="Magento\Customer\Block\Adminhtml\Group\Edit\GroupForm"
+                type="Magento\Customer\Block\Adminhtml\Group\Edit\Form"/>
 </config>

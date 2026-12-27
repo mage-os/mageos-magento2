@@ -330,6 +330,7 @@ class Create extends \Magento\Framework\DataObject implements \Magento\Checkout\
      * @param HttpRequest|null $request
      * @param SpecificationFactory|null $paymentMethodSpecificationFactory
      * @param array $paymentMethodSpecifications
+     * @param WishlistProvider|null $wishlistProvider
      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
      */
     public function __construct(
@@ -368,7 +369,8 @@ class Create extends \Magento\Framework\DataObject implements \Magento\Checkout\
         ?OrderRepositoryInterface $orderRepositoryInterface = null,
         ?HttpRequest $request = null,
         ?SpecificationFactory $paymentMethodSpecificationFactory = null,
-        array $paymentMethodSpecifications = []
+        array $paymentMethodSpecifications = [],
+        private ?WishlistProvider $wishlistProvider = null
     ) {
         $this->_objectManager = $objectManager;
         $this->_eventManager = $eventManager;
@@ -777,6 +779,16 @@ class Create extends \Magento\Framework\DataObject implements \Magento\Checkout\
     }
 
     /**
+     * Resolve the provider for subclasses that call the pre-5.0 constructor.
+     *
+     * @return WishlistProvider
+     */
+    private function getWishlistProvider(): WishlistProvider
+    {
+        return $this->wishlistProvider ??= $this->_objectManager->get(WishlistProvider::class);
+    }
+
+    /**
      * Retrieve customer wishlist model object
      *
      * @param bool $cacheReload pass cached wishlist object and get new one
@@ -789,8 +801,8 @@ class Create extends \Magento\Framework\DataObject implements \Magento\Checkout\
         }
 
         $customerId = (int)$this->getSession()->getCustomerId();
-        if ($customerId) {
-            $this->_wishlist = $this->_objectManager->create(\Magento\Wishlist\Model\Wishlist::class);
+        if ($customerId && $this->getWishlistProvider()->isAvailable()) {
+            $this->_wishlist = $this->getWishlistProvider()->createWishlist();
             $this->_wishlist->loadByCustomerId($customerId, true);
             $this->_wishlist->setStore(
                 $this->getSession()->getStore()
@@ -969,16 +981,12 @@ class Create extends \Magento\Framework\DataObject implements \Magento\Checkout\
                 case 'wishlist':
                     $wishlist = null;
                     if (!isset($moveTo[1])) {
-                        $wishlist = $this->_objectManager->create(
-                            \Magento\Wishlist\Model\Wishlist::class
-                        )->loadByCustomerId(
+                        $wishlist = $this->getWishlistProvider()->createWishlist()->loadByCustomerId(
                             $this->getSession()->getCustomerId(),
                             true
                         );
                     } else {
-                        $wishlist = $this->_objectManager->create(
-                            \Magento\Wishlist\Model\Wishlist::class
-                        )->load($moveTo[1]);
+                        $wishlist = $this->getWishlistProvider()->createWishlist()->load($moveTo[1]);
                         if (!$wishlist->getId() || $wishlist->getCustomerId() != $this->getSession()->getCustomerId()
                         ) {
                             $wishlist = null;
@@ -1062,9 +1070,7 @@ class Create extends \Magento\Framework\DataObject implements \Magento\Checkout\
         }
         if (isset($data['add_wishlist_item'])) {
             foreach ($data['add_wishlist_item'] as $itemId => $qty) {
-                $item = $this->_objectManager->create(
-                    \Magento\Wishlist\Model\Item::class
-                )->loadWithOptions(
+                $item = $this->getWishlistProvider()->createItem()->loadWithOptions(
                     $itemId,
                     'info_buyRequest'
                 );
@@ -1119,7 +1125,7 @@ class Create extends \Magento\Framework\DataObject implements \Magento\Checkout\
             case 'wishlist':
                 $wishlist = $this->getCustomerWishlist();
                 if ($wishlist) {
-                    $item = $this->_objectManager->create(\Magento\Wishlist\Model\Item::class)->load($itemId);
+                    $item = $this->getWishlistProvider()->createItem()->load($itemId);
                     $item->delete();
                 }
                 break;

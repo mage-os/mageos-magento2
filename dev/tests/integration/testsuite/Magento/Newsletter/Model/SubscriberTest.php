@@ -65,6 +65,25 @@ class SubscriberTest extends TestCase
         $this->subscriberCollectionFactory = $objectManager->get(CollectionFactory::class);
     }
 
+    public function testOriginalConstructorUsesNewsletterResource(): void
+    {
+        $manager = Bootstrap::getObjectManager();
+        $subscriber = new Subscriber(
+            $manager->get(\Magento\Framework\Model\Context::class),
+            $manager->get(\Magento\Framework\Registry::class),
+            $manager->get(\Magento\Newsletter\Helper\Data::class),
+            $manager->get(\Magento\Framework\App\Config\ScopeConfigInterface::class),
+            $manager->get(\Magento\Framework\Mail\Template\TransportBuilder::class),
+            $manager->get(\Magento\Store\Model\StoreManagerInterface::class),
+            $manager->get(\Magento\Customer\Model\Session::class),
+            $this->customerRepository,
+            $manager->get(\Magento\Customer\Api\AccountManagementInterface::class),
+            $manager->get(\Magento\Framework\Translate\Inline\StateInterface::class)
+        );
+        self::assertSame(ResourceModel\Subscriber::class, $subscriber->getResourceName());
+        self::assertInstanceOf(ResourceModel\Subscriber\Collection::class, $subscriber->getCollection());
+    }
+
     /**
      * @magentoConfigFixture current_store newsletter/subscription/confirm 1
      *

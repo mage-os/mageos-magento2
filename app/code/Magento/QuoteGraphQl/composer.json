@@ -22,7 +22,8 @@
         "magento/module-eav-graph-ql": "*",
         "magento/module-downloadable": "*",
         "magento/module-catalog-graph-ql": "*",
-        "magento/module-payment": "*"
+        "magento/module-payment": "*",
+        "magento/module-checkout-api": "*"
     },
     "suggest": {
         "magento/module-graph-ql-cache": "*",

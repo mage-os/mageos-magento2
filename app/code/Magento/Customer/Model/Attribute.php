@@ -5,7 +5,7 @@
  */
 namespace Magento\Customer\Model;
 
-use Magento\Catalog\Api\Data\EavAttributeInterface;
+use Magento\Customer\Api\Data\AttributeMetadataInterface;
 use Magento\Framework\Api\AttributeValueFactory;
 use Magento\Framework\Stdlib\DateTime\DateTimeFormatterInterface;
 
@@ -136,9 +136,9 @@ class Attribute extends \Magento\Eav\Model\Attribute
      */
     public function afterSave()
     {
-        if ($this->isObjectNew() && (bool)$this->getData(EavAttributeInterface::IS_USED_IN_GRID)) {
+        if ($this->isObjectNew() && (bool)$this->getData(AttributeMetadataInterface::IS_USED_IN_GRID)) {
             $this->_getResource()->addCommitCallback([$this, 'invalidate']);
-        } elseif (!$this->isObjectNew() && $this->dataHasChangedFor(EavAttributeInterface::IS_USED_IN_GRID)) {
+        } elseif (!$this->isObjectNew() && $this->dataHasChangedFor(AttributeMetadataInterface::IS_USED_IN_GRID)) {
             $this->_getResource()->addCommitCallback([$this, 'invalidate']);
         }
         $this->attributeMetadataCache->clean();
@@ -161,7 +161,7 @@ class Attribute extends \Magento\Eav\Model\Attribute
      */
     public function afterDeleteCommit()
     {
-        if ($this->getData(EavAttributeInterface::IS_USED_IN_GRID) == true) {
+        if ($this->getData(AttributeMetadataInterface::IS_USED_IN_GRID) == true) {
             $this->invalidate();
         }
         return parent::afterDeleteCommit();

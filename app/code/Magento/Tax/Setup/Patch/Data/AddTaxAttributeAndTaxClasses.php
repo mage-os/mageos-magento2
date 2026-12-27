@@ -93,27 +93,6 @@ class AddTaxAttributeAndTaxClasses implements DataPatchInterface, PatchVersionIn
             ]
         );
         /**
-         * install tax classes
-         */
-        $data = [
-            [
-                'class_id' => 2,
-                'class_name' => 'Taxable Goods',
-                'class_type' => \Magento\Tax\Model\ClassModel::TAX_CLASS_TYPE_PRODUCT,
-            ],
-            [
-                'class_id' => 3,
-                'class_name' => 'Retail Customer',
-                'class_type' => \Magento\Tax\Model\ClassModel::TAX_CLASS_TYPE_CUSTOMER
-            ],
-        ];
-        foreach ($data as $row) {
-            $this->moduleDataSetup->getConnection()->insertForce(
-                $this->moduleDataSetup->getTable('tax_class'),
-                $row
-            );
-        }
-        /**
          * install tax calculation rates
          */
         /** @var \Magento\Directory\Model\Region $region */
@@ -149,7 +128,7 @@ class AddTaxAttributeAndTaxClasses implements DataPatchInterface, PatchVersionIn
      */
     public static function getDependencies()
     {
-        return [];
+        return [\Magento\TaxClass\Setup\Patch\Data\CreateDefaultTaxClasses::class];
     }
 
     /**

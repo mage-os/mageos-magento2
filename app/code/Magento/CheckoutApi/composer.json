@@ -19,7 +19,8 @@
         ],
         "psr-4": {
             "Magento\\CheckoutApi\\": "",
-            "Magento\\Checkout\\": "BackwardCompatibility/Checkout/"
+            "Magento\\Checkout\\": "BackwardCompatibility/Checkout/",
+            "Magento\\Quote\\": "BackwardCompatibility/Quote/"
         }
     }
 }

@@ -8,7 +8,7 @@ define([
     'underscore',
     'mageUtils',
     'mage/translate',
-    'Magento_Checkout/js/model/postcode-validator',
+    'Magento_Customer/js/model/postcode-validator',
     'jquery-ui-modules/widget',
     'validation'
 ], function ($, __, utils, $t, postCodeValidator) {

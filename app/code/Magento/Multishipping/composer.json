@@ -16,7 +16,8 @@
         "magento/module-store-config": "*",
         "magento/module-tax": "*",
         "magento/module-theme": "*",
-        "magento/module-captcha": "*"
+        "magento/module-captcha": "*",
+        "magento/module-checkout-api": "*"
     },
     "type": "magento2-module",
     "license": [

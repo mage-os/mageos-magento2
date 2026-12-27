@@ -5,33 +5,15 @@ For customer passwords, the module implements upgrading hashes.
 
 ## Installation
 
-The Magento_Customer module is one of the base Magento 2 modules. You cannot disable or uninstall this module.
-This module is dependent on the following modules:
+Install `Magento_Customer` for customer accounts, addresses and groups. It uses
+`Magento_TaxClass` for customer group tax classes. The cart, order history and
+wishlist panels are provided by `Magento_Quote`, `Magento_Sales` and
+`Magento_Wishlist` respectively.
 
-- `Magento_Eav`
-- `Magento_Directory`
+`Magento_Customer` owns subscriber records so saved customer preferences remain
+readable. Changing a subscription requires `Magento_Newsletter`.
 
-The following modules depend on this module:
-
-- `Magento_Captcha`
-- `Magento_Catalog`
-- `Magento_CatalogCustomerGraphQl`
-- `Magento_CatalogRule`
-- `Magento_CompareListGraphQl`
-- `Magento_CustomerAnalytics`
-- `Magento_CustomerGraphQl`
-- `Magento_EncryptionKey`
-- `Magento_LoginAsCustomerGraphQl`
-- `Magento_NewRelicReporting`
-- `Magento_ProductAlert`
-- `Magento_Reports`
-- `Magento_Sales`
-- `Magento_Swatches`
-- `Magento_Tax`
-- `Magento_Wishlist`
-- `Magento_WishlistGraphQl`
-
-The Magento_Customer module creates the following tables in the database:
+The Magento_Customer module creates the following tables.
 
 - `customer_entity`
 - `customer_entity_datetime`
@@ -51,6 +33,7 @@ The Magento_Customer module creates the following tables in the database:
 - `customer_eav_attribute_website`
 - `customer_visitor`
 - `customer_log`
+- `newsletter_subscriber`
 
 For information about a module installation, see [Enable or disable modules](https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/tutorials/manage-modules).
 

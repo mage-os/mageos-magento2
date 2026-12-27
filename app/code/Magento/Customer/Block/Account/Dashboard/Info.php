@@ -9,6 +9,8 @@ use Magento\Customer\Api\Data\CustomerInterface;
 use Magento\Customer\Block\Form\Register;
 use Magento\Customer\Helper\Session\CurrentCustomer;
 use Magento\Customer\Helper\View;
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\App\Route\OptionalRoutes;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\Template\Context;
@@ -53,14 +55,17 @@ class Info extends Template
      * @param SubscriberFactory $subscriberFactory
      * @param View $helperView
      * @param array $data
+     * @param OptionalRoutes|null $optionalRoutes
      */
     public function __construct(
         Context $context,
         CurrentCustomer $currentCustomer,
         SubscriberFactory $subscriberFactory,
         View $helperView,
-        array $data = []
+        array $data = [],
+        private ?OptionalRoutes $optionalRoutes = null
     ) {
+        $this->optionalRoutes ??= ObjectManager::getInstance()->get(OptionalRoutes::class);
         $this->currentCustomer = $currentCustomer;
         $this->_subscriberFactory = $subscriberFactory;
         $this->_helperView = $helperView;
@@ -141,6 +146,17 @@ class Info extends Template
         return $this->getLayout()
             ->getBlockSingleton(Register::class)
             ->isNewsletterEnabled();
+    }
+
+    /**
+     * Return the management link provided by the newsletter module.
+     *
+     * @return string
+     */
+    public function getManageNewsletterUrl()
+    {
+        $route = $this->optionalRoutes->get('customer_newsletter');
+        return $route ? $this->getUrl($route) : '';
     }
 
     /**

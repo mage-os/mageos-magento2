@@ -3,13 +3,9 @@
  * Copyright 2014 Adobe
  * All Rights Reserved.
  */
+
+/** @var \Magento\Framework\View\Element\Template $block */
 ?>
-<?php
-/**
- * Customer additional info for register and login forms
- *
- */
-?>
-<?php if ($this->helper(\Magento\Checkout\Helper\Data::class)->isContextCheckout()) : ?>
+<?php if ($block->getRequest()->getParam('context') === 'checkout') : ?>
     <input name="context" type="hidden" value="checkout" />
 <?php endif; ?>

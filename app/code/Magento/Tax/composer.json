@@ -22,7 +22,8 @@
         "magento/module-shipping": "*",
         "magento/module-store-config": "*",
         "magento/module-store": "*",
-        "magento/module-ui": "*"
+        "magento/module-ui": "*",
+        "magento/module-tax-class": "*"
     },
     "suggest": {
         "magento/module-tax-sample-data": "*"
@@ -37,7 +38,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\Tax\\": ""
+            "Magento\\Tax\\": "",
+            "Magento\\Customer\\": "BackwardCompatibility/Customer/"
         }
     }
 }

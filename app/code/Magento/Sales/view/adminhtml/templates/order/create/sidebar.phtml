@@ -19,6 +19,8 @@ use Magento\Sales\ViewModel\Order\Create\SidebarPermissionCheck;
  * @var SidebarPermissionCheck $sideBarPermissionCheck
  */
 $sideBarPermissionCheck = $block->getData('sideBarPermissionCheck');
+$wishlistRoute = $block->getData('wishlist_configure_route');
+$wishlistUrl = $wishlistRoute ? $block->getUrl($wishlistRoute) : '';
 
 ?>
 <?php  if ($sideBarPermissionCheck->isAllowed()): ?>
@@ -50,10 +52,14 @@ require([
             urlFetch: '{$block->escapeJs($block->getUrl('sales/order_create/configureProductToAdd'))}',
             urlConfirm: '{$block->escapeJs($block->getUrl('sales/order_create/addConfigured'))}'
         });
-        productConfigure.addListType('sidebar_wishlist', {
-            urlFetch: '{$block->escapeJs($block->getUrl('customer/wishlist_product_composite_wishlist/configure'))}',
-            urlConfirm: '{$block->escapeJs($block->getUrl('sales/order_create/addConfigured'))}'
-        });
+        var wishlistUrl = '{$escaper->escapeJs($wishlistUrl)}';
+
+        if (wishlistUrl) {
+            productConfigure.addListType('sidebar_wishlist', {
+                urlFetch: wishlistUrl,
+                urlConfirm: '{$block->escapeJs($block->getUrl('sales/order_create/addConfigured'))}'
+            });
+        }
     }
 
     if (typeof(sidebarListTypeWorkedOn) == 'undefined') {

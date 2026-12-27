@@ -7,16 +7,6 @@
 -->
 <schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
-    <table name="tax_class" resource="default" engine="innodb" comment="Tax Class">
-        <column xsi:type="smallint" name="class_id" unsigned="false" nullable="false" identity="true"
-                comment="Class ID"/>
-        <column xsi:type="varchar" name="class_name" nullable="false" length="255" comment="Class Name"/>
-        <column xsi:type="varchar" name="class_type" nullable="false" length="8" default="CUSTOMER"
-                comment="Class Type"/>
-        <constraint xsi:type="primary" referenceId="PRIMARY">
-            <column name="class_id"/>
-        </constraint>
-    </table>
     <table name="tax_calculation_rule" resource="default" engine="innodb" comment="Tax Calculation Rule">
         <column xsi:type="int" name="tax_calculation_rule_id" unsigned="false" nullable="false"
                 identity="true" comment="Tax Calculation Rule ID"/>

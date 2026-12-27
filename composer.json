@@ -307,6 +307,7 @@
         "magento/module-swatches": "*",
         "magento/module-swatches-layered-navigation": "*",
         "magento/module-tax": "*",
+        "magento/module-tax-class": "*",
         "magento/module-tax-import-export": "*",
         "magento/module-theme": "*",
         "magento/module-theme-graph-ql": "*",
@@ -404,7 +405,14 @@
             ],
             "Magento\\Customer\\": [
                 "app/code/Magento/Theme/BackwardCompatibility/Customer/",
-                "app/code/Magento/Captcha/BackwardCompatibility/Customer/"
+                "app/code/Magento/Captcha/BackwardCompatibility/Customer/",
+                "app/code/Magento/Checkout/BackwardCompatibility/Customer/",
+                "app/code/Magento/Sales/BackwardCompatibility/Customer/",
+                "app/code/Magento/Wishlist/BackwardCompatibility/Customer/",
+                "app/code/Magento/Quote/BackwardCompatibility/Customer/",
+                "app/code/Magento/Catalog/BackwardCompatibility/Customer/",
+                "app/code/Magento/Tax/BackwardCompatibility/Customer/",
+                "app/code/Magento/Newsletter/BackwardCompatibility/Customer/"
             ],
             "Magento\\QuoteGraphQl\\": "app/code/Magento/CatalogGraphQl/BackwardCompatibility/QuoteGraphQl/",
             "Magento\\Developer\\": "app/code/Magento/Config/BackwardCompatibility/Developer/",
@@ -423,6 +431,9 @@
             "Magento\\Deploy\\": "app/code/Magento/Config/BackwardCompatibility/Deploy/",
             "Magento\\CatalogUrlRewrite\\": "app/code/Magento/Catalog/BackwardCompatibility/CatalogUrlRewrite/",
             "Magento\\Checkout\\": "app/code/Magento/CheckoutApi/BackwardCompatibility/Checkout/",
+            "Magento\\Quote\\": "app/code/Magento/CheckoutApi/BackwardCompatibility/Quote/",
+            "Magento\\Tax\\": "app/code/Magento/TaxClass/BackwardCompatibility/Tax/",
+            "Magento\\Newsletter\\": "app/code/Magento/Customer/BackwardCompatibility/Newsletter/",
             "MageOS\\Installer\\": "setup/src/MageOS/Installer/"
         },
         "psr-0": {

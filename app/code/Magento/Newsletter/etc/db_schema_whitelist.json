@@ -1,24 +1,4 @@
 {
-    "newsletter_subscriber": {
-        "column": {
-            "subscriber_id": true,
-            "store_id": true,
-            "change_status_at": true,
-            "customer_id": true,
-            "subscriber_email": true,
-            "subscriber_status": true,
-            "subscriber_confirm_code": true
-        },
-        "index": {
-            "NEWSLETTER_SUBSCRIBER_CUSTOMER_ID": true,
-            "NEWSLETTER_SUBSCRIBER_STORE_ID": true,
-            "NEWSLETTER_SUBSCRIBER_SUBSCRIBER_EMAIL": true
-        },
-        "constraint": {
-            "PRIMARY": true,
-            "NEWSLETTER_SUBSCRIBER_STORE_ID_STORE_STORE_ID": true
-        }
-    },
     "newsletter_template": {
         "column": {
             "template_id": true,
@@ -31,7 +11,8 @@
             "template_sender_email": true,
             "template_actual": true,
             "added_at": true,
-            "modified_at": true
+            "modified_at": true,
+            "is_legacy": true
         },
         "index": {
             "NEWSLETTER_TEMPLATE_TEMPLATE_ACTUAL": true,

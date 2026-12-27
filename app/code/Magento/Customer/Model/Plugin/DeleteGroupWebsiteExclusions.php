@@ -1,0 +1,71 @@
+<?php
+/**
+ * Copyright 2021 Adobe
+ * All Rights Reserved.
+ */
+declare(strict_types=1);
+
+namespace Magento\Customer\Model\Plugin;
+
+use Magento\Customer\Api\GroupRepositoryInterface;
+use Magento\Customer\Model\ResourceModel\GroupExcludedWebsiteRepository;
+use Magento\Framework\Exception\CouldNotDeleteException;
+use Magento\Framework\Exception\LocalizedException;
+
+/**
+ * Delete customer group excluded websites while deleting customer group by id.
+ */
+class DeleteGroupWebsiteExclusions
+{
+    /**
+     * @var GroupExcludedWebsiteRepository
+     */
+    private $groupExcludedWebsiteRepository;
+
+    /**
+     * @var \Magento\Framework\Indexer\AbstractProcessor|null
+     */
+    protected ?\Magento\Framework\Indexer\AbstractProcessor $priceIndexProcessor = null;
+
+    /**
+     * @param GroupExcludedWebsiteRepository $groupExcludedWebsiteRepository
+     */
+    public function __construct(
+        GroupExcludedWebsiteRepository $groupExcludedWebsiteRepository
+    ) {
+        $this->groupExcludedWebsiteRepository = $groupExcludedWebsiteRepository;
+    }
+
+    /**
+     * Delete excluded customer group websites while deleting customer group by id.
+     *
+     * @param GroupRepositoryInterface $subject
+     * @param bool $result
+     * @param string $groupId
+     * @return bool
+     * @throws CouldNotDeleteException
+     * @throws LocalizedException
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     */
+    public function afterDeleteById(GroupRepositoryInterface $subject, bool $result, string $groupId): bool
+    {
+        $excludedWebsites = $this->groupExcludedWebsiteRepository->getCustomerGroupExcludedWebsites((int)$groupId);
+        if (!empty($excludedWebsites)) {
+            try {
+                $this->groupExcludedWebsiteRepository->delete((int)$groupId);
+            } catch (LocalizedException $e) {
+                throw new CouldNotDeleteException(
+                    __(
+                        'Could not delete customer group website with ID: %1',
+                        $groupId
+                    ),
+                    $e
+                );
+            }
+            // invalidate product price index if websites were deleted from customer group exclusion
+            $this->priceIndexProcessor?->getIndexer()->invalidate();
+        }
+
+        return $result;
+    }
+}

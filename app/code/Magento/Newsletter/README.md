@@ -15,9 +15,10 @@ Before disabling or uninstalling this module, note that the following modules de
 
 - `Magento_NewsletterGraphQl`
 
-This module creates the following tables in the database:
+The `newsletter_subscriber` table belongs to `Magento_Customer`. The
+`Magento_Newsletter` module manages subscription changes and creates the
+following tables.
 
-- `newsletter_subscriber`
 - `newsletter_template`
 - `newsletter_queue`
 - `newsletter_queue_link`
