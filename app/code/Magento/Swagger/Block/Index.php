@@ -34,22 +34,23 @@ class Index extends Template
      */
     private function getSchemaType()
     {
-        if (!$this->hasSchemaTypes()) {
+        $schemaTypes = $this->getSchemaTypes();
+        if (!$schemaTypes) {
             return null;
         }
 
         $schemaTypeCode = $this->getRequest()->getParam(
             'type',
-            $this->getDefaultSchemaTypeCode()
+            $this->getDefaultSchemaTypeCode() ?? array_key_first($schemaTypes)
         );
 
-        if (!array_key_exists($schemaTypeCode, $this->getSchemaTypes())) {
+        if (!is_string($schemaTypeCode) || !array_key_exists($schemaTypeCode, $schemaTypes)) {
             throw new \UnexpectedValueException(
                 new Phrase('Unknown schema type supplied')
             );
         }
 
-        return $this->getSchemaTypes()[$schemaTypeCode];
+        return $schemaTypes[$schemaTypeCode];
     }
 
     /**
@@ -58,11 +59,12 @@ class Index extends Template
      */
     public function getSchemaUrl()
     {
-        if ($this->getSchemaType() === null) {
+        $schemaType = $this->getSchemaType();
+        if ($schemaType === null) {
             return null;
         }
 
         return rtrim($this->getBaseUrl(), '/') .
-            $this->getSchemaType()->getSchemaUrlPath($this->getParamStore());
+            $schemaType->getSchemaUrlPath($this->getParamStore());
     }
 }

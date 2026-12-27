@@ -4,12 +4,7 @@ This module provides flexible login as a customer using GraphQl so a merchant or
 
 ## Installation
 
-Before installing this module, note that the Magento_GroupedProductGraphQl is dependent on the following modules:
-
-- Magento_LoginAsCustomerApi
-- Magento_Customer
-- Magento_Store
-- Magento_CatalogGraphQl
+The module adds the admin-assisted login mutation. It also extends the customer fields when Magento_CustomerGraphQl is enabled.
 
 For information about a module installation, see [Enable or disable modules](https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/tutorials/manage-modules).
 

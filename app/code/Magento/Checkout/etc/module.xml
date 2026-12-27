@@ -11,7 +11,6 @@
             <module name="Magento_Sales"/>
             <module name="Magento_Quote"/>
             <module name="Magento_CatalogInventory"/>
-            <module name="Magento_Tax"/>
         </sequence>
     </module>
 </config>

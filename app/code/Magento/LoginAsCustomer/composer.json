@@ -10,9 +10,6 @@
         "magento/module-user": "*",
         "magento/module-authorization": "*"
     },
-    "suggest": {
-        "magento/module-backend": "*"
-    },
     "type": "magento2-module",
     "license": [
         "OSL-3.0",

@@ -554,12 +554,19 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
             'Magento\SalesGraphQl' => 'Magento\CustomerGraphQl',
             // The rules field extends the Cart type defined in QuoteGraphQl.
             'Magento\SalesRuleGraphQl' => 'Magento\QuoteGraphQl',
+            // These Swagger providers construct URLs served by the REST and asynchronous schema processors.
+            'Magento\SwaggerWebapi' => 'Magento\Webapi',
+            'Magento\SwaggerWebapiAsync' => 'Magento\WebapiAsync',
+            // The product attribute form extension adds swatch types to the layered navigation fields.
+            'Magento\SwatchesLayeredNavigation' => ['Magento\Swatches', 'Magento\LayeredNavigation'],
         ];
         foreach ($runtimeDependencies as $module => $dependency) {
             if (isset(self::$mapDependencies[$module])) {
                 $declared = $this->_getDependencies($module, self::TYPE_HARD, self::MAP_TYPE_DECLARED);
-                self::assertContains($dependency, $declared, "$module must require $dependency");
-                self::addDependency($module, self::TYPE_HARD, self::MAP_TYPE_FOUND, $dependency);
+                foreach ((array)$dependency as $required) {
+                    self::assertContains($required, $declared, "$module must require $required");
+                    self::addDependency($module, self::TYPE_HARD, self::MAP_TYPE_FOUND, $required);
+                }
             }
         }
 
@@ -928,6 +935,22 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
             $found['Magento\Framework'] = 'Magento\Framework';
             $this->_setDependencies($module, self::TYPE_HARD, self::MAP_TYPE_REDUNDANT, array_diff($declared, $found));
         }
+    }
+
+    /**
+     * A package already installed by Composer cannot be an optional integration.
+     */
+    public function testRequiredModulesAreNotSuggested(): void
+    {
+        $duplicates = [];
+        foreach (array_keys(self::$mapDependencies) as $module) {
+            $required = $this->_getDependencies($module, self::TYPE_HARD, self::MAP_TYPE_DECLARED);
+            $suggested = $this->_getDependencies($module, self::TYPE_SOFT, self::MAP_TYPE_DECLARED);
+            foreach (array_intersect($required, $suggested) as $dependency) {
+                $duplicates[] = "$module requires and suggests $dependency";
+            }
+        }
+        self::assertSame([], $duplicates, implode("\n", $duplicates));
     }
 
     /**

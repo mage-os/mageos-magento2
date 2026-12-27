@@ -11,10 +11,6 @@
         "magento/module-url-rewrite-graph-ql": "*",
         "magento/framework": "*"
     },
-    "suggest": {
-        "magento/module-catalog-graph-ql": "*",
-        "magento/module-url-rewrite-graph-ql": "*"
-    },
     "license": [
         "OSL-3.0",
         "AFL-3.0"
