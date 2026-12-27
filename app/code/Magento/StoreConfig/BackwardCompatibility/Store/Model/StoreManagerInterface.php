@@ -9,7 +9,7 @@ namespace Magento\Store\Model;
 use Magento\Framework\Exception\NoSuchEntityException;
 
 /**
- * Store manager interface
+ * Resolve stores, store groups and websites for the current scope.
  *
  * @api
  * @since 100.0.2
@@ -19,12 +19,12 @@ interface StoreManagerInterface
     /**
      * Store cache context
      */
-    const CONTEXT_STORE = 'store';
+    public const CONTEXT_STORE = 'store';
 
     /**
      * The store GET Param name
      */
-    const PARAM_NAME = '___store';
+    public const PARAM_NAME = '___store';
 
     /**
      * Allow or disallow single store mode

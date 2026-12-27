@@ -23,8 +23,6 @@ class EmptyGroupCategory implements \Magento\Framework\Notification\MessageInter
     private $collection;
 
     /**
-     * URL builder.
-     *
      * @var UrlInterface
      */
     private $urlBuilder;
@@ -49,9 +47,7 @@ class EmptyGroupCategory implements \Magento\Framework\Notification\MessageInter
     }
 
     /**
-     * {@inheritdoc}
-     *
-     * Check whether all store groups has assigned root category.
+     * Check whether any store group is missing a root category.
      *
      * @return bool - true if at least one group does not have category
      */

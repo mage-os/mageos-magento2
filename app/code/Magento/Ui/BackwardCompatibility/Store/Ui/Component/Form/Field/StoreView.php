@@ -20,8 +20,6 @@ use Magento\Ui\Component\Form\Field;
 class StoreView extends Field
 {
     /**
-     * Store manager
-     *
      * @var StoreManager
      */
     private $storeManager;
