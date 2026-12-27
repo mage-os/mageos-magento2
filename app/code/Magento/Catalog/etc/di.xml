@@ -1453,7 +1453,8 @@
             </argument>
         </arguments>
     </type>
-    <preference for="\Magento\Msrp\Pricing\MsrpPriceCalculatorInterface" type="\Magento\Msrp\Pricing\MsrpPriceCalculator"/>
+    <preference for="Magento\Msrp\Pricing\MsrpPriceCalculatorInterface"
+                type="Magento\Msrp\Pricing\MsrpPriceCalculator"/>
     <type name="Magento\Msrp\Model\Product\Options" shared="true"/>
     <type name="Magento\Msrp\Helper\Data" shared="true">
         <arguments>
