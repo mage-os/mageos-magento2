@@ -39,6 +39,7 @@ use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Variable\Model\Source\Variables;
 use Magento\Variable\Model\Variable;
+use Magento\Variable\Model\Variable\CacheTagCollector;
 use Magento\Variable\Model\VariableFactory;
 use Psr\Log\LoggerInterface;
 
@@ -173,6 +174,9 @@ class Filter extends Template
      */
     protected $configVariables;
 
+    /** @var CacheTagCollector */
+    private CacheTagCollector $cacheTagCollector;
+
     /**
      * @var Css\Processor
      */
@@ -226,6 +230,7 @@ class Filter extends Template
      * @param StoreInformation|null $storeInformation
      * @param StateInterface|null $inlineTranslationState
      * @param BlockDirectivePolicy|null $blockDirectivePolicy
+     * @param CacheTagCollector|null $cacheTagCollector
      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
      */
     public function __construct(
@@ -249,8 +254,10 @@ class Filter extends Template
         array $directiveProcessors = [],
         ?StoreInformation $storeInformation = null,
         ?StateInterface $inlineTranslationState = null,
-        ?BlockDirectivePolicy $blockDirectivePolicy = null
+        ?BlockDirectivePolicy $blockDirectivePolicy = null,
+        ?CacheTagCollector $cacheTagCollector = null
     ) {
+        $this->cacheTagCollector = $cacheTagCollector ?? ObjectManager::getInstance()->get(CacheTagCollector::class);
         $this->_escaper = $escaper;
         $this->_assetRepo = $assetRepo;
         $this->_logger = $logger;
@@ -908,6 +915,7 @@ class Filter extends Template
         $storeInformationObj = $this->storeInformation
             ->getStoreInformationObject($store);
         if (isset($params['path']) && $this->isAvailableConfigVariable($params['path'])) {
+            $this->cacheTagCollector->registerConfig($params['path'], (int)$store->getId());
             $configValue = $this->_scopeConfig->getValue(
                 $params['path'],
                 ScopeInterface::SCOPE_STORE,

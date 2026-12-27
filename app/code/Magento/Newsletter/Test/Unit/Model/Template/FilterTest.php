@@ -25,6 +25,7 @@ use Magento\Newsletter\Model\Template\Filter;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Variable\Model\Source\Variables;
+use Magento\Variable\Model\Variable\CacheTagCollector;
 use Magento\Variable\Model\VariableFactory;
 use Magento\Widget\Model\ResourceModel\Widget as WidgetResourceModel;
 use Magento\Widget\Model\Widget;
@@ -58,7 +59,9 @@ class FilterTest extends TestCase
     protected function setUp(): void
     {
         $objectManager = new ObjectManager($this);
-        $objectManager->prepareObjectManager();
+        $objectManager->prepareObjectManager([
+            [CacheTagCollector::class, $this->createStub(CacheTagCollector::class)]
+        ]);
 
         $scopeConfig = $this->createMock(ScopeConfigInterface::class);
         $this->storeManagerMock = $this->createMock(StoreManagerInterface::class);

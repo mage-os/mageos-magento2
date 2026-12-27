@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Magento\Cms\Block;
 
+use Magento\Variable\Model\Config\CacheIdentity as ConfigIdentity;
 use Magento\Variable\Model\Variable\CacheIdentity;
 use Magento\Variable\Model\Variable\CacheTagCollector;
 
@@ -29,7 +30,10 @@ trait VariableCacheTrait
     public function getCacheKey()
     {
         $key = parent::getCacheKey();
-        return $this->getCacheLifetime() ? 'CMS_V2_' . $key : $key;
+        if (!$this->getCacheLifetime()) {
+            return $key;
+        }
+        return ($this->cacheTagCollector->isConfigEnabled() ? 'CMS_V3_' : 'CMS_V2_') . $key;
     }
 
     /**
@@ -55,7 +59,10 @@ trait VariableCacheTrait
     {
         $this->variableTags = null;
         $data = parent::_loadCache();
-        if ($this->variableTags === null && str_starts_with($data, "\0" . CacheIdentity::PREFIX)) {
+        if ($this->variableTags === null
+            && (str_starts_with($data, "\0" . CacheIdentity::PREFIX)
+                || str_starts_with($data, "\0" . ConfigIdentity::PREFIX))
+        ) {
             $end = strpos($data, "\0", 1);
             if ($end !== false) {
                 $this->variableTags = explode(',', substr($data, 1, $end - 1));
