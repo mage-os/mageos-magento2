@@ -136,6 +136,10 @@ class SubscriptionTest extends TestCase
      */
     protected function tearDown(): void
     {
+        // Drop the catalog_product_entity triggers before their changelog table; with DB isolation
+        // disabled, leftover triggers make every later product insert fail on the missing _cl table.
+        $this->subscription->remove();
+
         // Clean up changelog table
         $changelog = $this->view->getChangelog();
         if ($changelog) {

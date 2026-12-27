@@ -1063,7 +1063,12 @@ XMLRequest;
     protected function _getRestQuotes()
     {
         $url = $this->getConfigData('gateway_rest_url');
-        $accessToken = $this->setAPIAccessRequest();
+        try {
+            $accessToken = $this->setAPIAccessRequest();
+        } catch (LocalizedException $exception) {
+            $this->_logger->critical($exception);
+            return $this->_parseRestResponse('');
+        }
         $rowRequest = $this->_rawRequest;
 
         $params = $this->setQuoteRequestData($rowRequest);

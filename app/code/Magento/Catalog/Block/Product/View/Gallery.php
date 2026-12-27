@@ -164,7 +164,7 @@ class Gallery extends AbstractView
                 'thumb' => $this->_imageHelper->getDefaultPlaceholderUrl('thumbnail'),
                 'img' => $this->_imageHelper->getDefaultPlaceholderUrl('image'),
                 'full' => $this->_imageHelper->getDefaultPlaceholderUrl('image'),
-                'caption' => '',
+                'caption' => $this->getProduct()->getName(),
                 'position' => '0',
                 'isMain' => true,
                 'type' => 'image',

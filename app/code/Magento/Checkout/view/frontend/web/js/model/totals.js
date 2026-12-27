@@ -16,13 +16,28 @@ define([
     var quoteItems = ko.observable(quote.totals().items),
         cartData = customerData.get('cart'),
         quoteSubtotal = parseFloat(quote.totals().subtotal),
-        subtotalAmount = parseFloat(cartData().subtotalAmount);
+        quoteSubtotalInclTax = parseFloat(quote.totals()['subtotal_incl_tax']),
+        subtotalAmount = parseFloat(cartData().subtotalAmount),
+        displayMode = window.checkoutConfig && window.checkoutConfig.reviewTotalsDisplayMode,
+        sectionSubtotal = quoteSubtotal;
 
     quote.totals.subscribe(function (newValue) {
         quoteItems(newValue.items);
     });
 
-    if (!isNaN(subtotalAmount) && quoteSubtotal !== subtotalAmount && quoteSubtotal !== 0) {
+    // The cart section's subtotalAmount includes tax when the cart displays the subtotal including
+    // tax (or both), so compare it with the quote subtotal of the configured mode only: a stale
+    // amount excl. tax can equal the current amount incl. tax.
+    if ((displayMode === 'including' || displayMode === 'both') && !isNaN(quoteSubtotalInclTax)) {
+        sectionSubtotal = quoteSubtotalInclTax;
+    }
+
+    // Totals are rounded to cents, but a sum computed in PHP can carry float noise
+    // (30.299999999999997) that the stored value (30.3) has not.
+    if (!isNaN(subtotalAmount) &&
+        !(Math.abs(sectionSubtotal - subtotalAmount) < 0.005) &&
+        quoteSubtotal !== 0
+    ) {
         customerData.reload(['cart'], false);
     }
 

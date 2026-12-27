@@ -90,7 +90,7 @@ class GalleryTest extends \PHPUnit\Framework\TestCase
         'thumb' => '/placeholder/thumbnail.jpg',
         'img' => '/placeholder/image.jpg',
         'full' => '/placeholder/image.jpg',
-        'caption' => '',
+        'caption' => 'Simple Product',
         'position' => '0',
         'isMain' => true,
         'type' => 'image',

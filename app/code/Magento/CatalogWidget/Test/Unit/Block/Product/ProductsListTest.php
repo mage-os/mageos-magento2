@@ -202,6 +202,65 @@ class ProductsListTest extends TestCase
         $this->assertEquals($cacheKey, $this->productsList->getCacheKeyInfo());
     }
 
+    public function testGetCacheKeyInfoSubstitutesMalformedUtf8InRequestParams(): void
+    {
+        $params = [
+            'fbclid' => "foo\xC0\xAF",
+            'utm_source' => "bar\xE0",
+            'nested' => ['dclid' => "\xEDclid"],
+            "key\xFF" => 'value',
+        ];
+
+        $this->assertSame(
+            '{"fbclid":"foo\\ufffd\\ufffd","utm_source":"bar\\ufffd",'
+                . '"nested":{"dclid":"\\ufffdclid"},"key\\ufffd":"value"}',
+            $this->getRequestParamsCacheKeyEntry($params)
+        );
+    }
+
+    public function testGetCacheKeyInfoKeepsJsonSerializerOutputForValidRequestParams(): void
+    {
+        $params = [
+            'int' => 1,
+            'string' => '1',
+            'float' => 1.5,
+            'bool' => true,
+            'null' => null,
+            'nested' => ['null' => null, 'int' => 0, 'list' => [1, '2']],
+            'utf8' => 'zażółć',
+            'ключ' => 'значение',
+        ];
+
+        $this->assertSame((new Json())->serialize($params), $this->getRequestParamsCacheKeyEntry($params));
+    }
+
+    private function getRequestParamsCacheKeyEntry(array $params): string
+    {
+        $store = $this->createPartialMock(Store::class, ['getId']);
+        $store->method('getId')->willReturn(1);
+        $this->storeManager->method('getStore')->willReturn($store);
+
+        $theme = $this->createMock(ThemeInterface::class);
+        $theme->method('getId')->willReturn('blank');
+        $this->design->method('getDesignTheme')->willReturn($theme);
+
+        $currency = $this->createMock(Currency::class);
+        $currency->method('getCode')->willReturn('USD');
+        $this->priceCurrency->method('getCurrency')->willReturn($currency);
+
+        $this->serializer->method('serialize')->willReturnCallback('json_encode');
+        $this->request->method('getParam')->willReturn(1);
+        $this->request->expects($this->once())->method('getParams')->willReturn($params);
+
+        $this->productsList->setData('page_var_name', 'page_number');
+        $this->productsList->setTemplate('test_template');
+        $this->productsList->setData('title', 'test_title');
+
+        $cacheKeyInfo = $this->productsList->getCacheKeyInfo();
+
+        return $cacheKeyInfo[10];
+    }
+
     public function testGetProductPriceHtml()
     {
         $product = $this->createPartialMock(Product::class, ['getId']);

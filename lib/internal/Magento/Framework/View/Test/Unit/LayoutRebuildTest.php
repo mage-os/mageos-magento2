@@ -9,7 +9,7 @@ namespace Magento\Framework\View\Test\Unit;
 
 use Magento\Framework\App\State;
 use Magento\Framework\Cache\FrontendInterface;
-use Magento\Framework\Serialize\SerializerInterface;
+use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager as ObjectManagerHelper;
 use Magento\Framework\View\Design\Theme\ResolverInterface;
 use Magento\Framework\View\Layout;
@@ -96,7 +96,7 @@ class LayoutRebuildTest extends TestCase
                 'generatorContextFactory' => $this->createGeneratorContextFactory($structure),
                 'appState' => $state,
                 'logger' => $logger,
-                'serializer' => $this->createMock(SerializerInterface::class),
+                'serializer' => new Json(),
             ]
         );
 

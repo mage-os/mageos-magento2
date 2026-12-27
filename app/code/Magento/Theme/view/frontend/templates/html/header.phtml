@@ -9,13 +9,16 @@
  * @var \Magento\Framework\Escaper $escaper
  */
 $welcomeMessage = $block->getWelcome();
+// The logged-in greeting stays an attribute, not a JS literal, so quotes cannot break the binding
+// and inline translation keeps it editable; split/join inserts the name verbatim, "$&" included.
+// htmlspecialchars-only escaping keeps backslashes literal for the inline parser's JSON encoding.
 ?>
 <?php if ($block->getShowPart() == 'welcome'): ?>
     <li class="greet welcome" data-bind="scope: 'customer'">
         <!-- ko if: customer().fullname  -->
         <span class="logged-in"
-              data-bind="text: new String('<?= $escaper->escapeHtml(__('Welcome, %1!', '%1')) ?>').
-              replace('%1', customer().fullname)">
+              data-greeting="<?= $escaper->escapeHtmlAttr(__('Welcome, %1!', '%1'), false) ?>"
+              data-bind="text: $element.getAttribute('data-greeting').split('%1').join(customer().fullname)">
         </span>
         <!-- /ko -->
         <!-- ko ifnot: customer().fullname  -->

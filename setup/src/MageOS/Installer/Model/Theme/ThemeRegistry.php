@@ -27,6 +27,7 @@ class ThemeRegistry
      *     name: string,
      *     description: string,
      *     package: string|null,
+     *     theme_path: string,
      *     requires_auth: bool,
      *     is_already_installed: bool,
      *     is_recommended: bool,
@@ -40,6 +41,7 @@ class ThemeRegistry
                 'name' => 'Hyva',
                 'description' => 'Modern, performance-focused theme (recommended)',
                 'package' => 'hyva-themes/magento2-default-theme',
+                'theme_path' => 'Hyva/default',
                 'requires_auth' => true,
                 'is_already_installed' => false,
                 'is_recommended' => true,
@@ -49,6 +51,7 @@ class ThemeRegistry
                 'name' => 'Luma',
                 'description' => 'Legacy Magento theme (already installed)',
                 'package' => null,
+                'theme_path' => 'Magento/luma',
                 'requires_auth' => false,
                 'is_already_installed' => true,
                 'is_recommended' => false,
@@ -65,6 +68,7 @@ class ThemeRegistry
      *     name: string,
      *     description: string,
      *     package: string|null,
+     *     theme_path: string,
      *     requires_auth: bool,
      *     is_already_installed: bool,
      *     is_recommended: bool,
@@ -75,6 +79,17 @@ class ThemeRegistry
     {
         $themes = $this->getAvailableThemes();
         return $themes[$themeId] ?? null;
+    }
+
+    /**
+     * Get the path the theme is registered with in the `theme` table
+     *
+     * @param string $themeId
+     * @return string|null
+     */
+    public function getThemePath(string $themeId): ?string
+    {
+        return $this->getTheme($themeId)['theme_path'] ?? null;
     }
 
     /**

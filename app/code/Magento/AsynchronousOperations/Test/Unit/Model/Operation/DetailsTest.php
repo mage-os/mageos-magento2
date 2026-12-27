@@ -31,6 +31,27 @@ class DetailsTest extends TestCase
         $this->model = new Details($this->bulkStatusMock);
     }
 
+    /**
+     * Test that getFailedNotRetriable() loads the bulk details when it is the first getter called.
+     *
+     * @return void
+     */
+    public function testGetFailedNotRetriableAsFirstCall(): void
+    {
+        $uuid = 'some_uuid_string';
+        $this->bulkStatusMock->method('getOperationsCountByBulkIdAndStatus')
+            ->willReturnMap([
+                [$uuid, OperationInterface::STATUS_TYPE_COMPLETE, 100],
+                [$uuid, OperationInterface::STATUS_TYPE_RETRIABLY_FAILED, 23],
+                [$uuid, OperationInterface::STATUS_TYPE_NOT_RETRIABLY_FAILED, 45],
+                [$uuid, OperationInterface::STATUS_TYPE_OPEN, 303],
+                [$uuid, OperationInterface::STATUS_TYPE_REJECTED, 0],
+            ]);
+        $model = new Details($this->bulkStatusMock, $uuid);
+
+        $this->assertSame(45, $model->getFailedNotRetriable());
+    }
+
     public function testGetDetails()
     {
         $uuid = 'some_uuid_string';
@@ -61,5 +82,44 @@ class DetailsTest extends TestCase
 
         $result = $this->model->getDetails($uuid);
         $this->assertEquals($expectedResult, $result);
+    }
+
+    /**
+     * getDetails() is called with null when the bulk details modal is rendered without a uuid request param.
+     * Null must not be used as an array key (deprecated in PHP 8.5).
+     */
+    public function testGetDetailsWithNullUuid(): void
+    {
+        $this->bulkStatusMock->expects($this->exactly(5))
+            ->method('getOperationsCountByBulkIdAndStatus')
+            ->with(null, $this->anything())
+            ->willReturn(0);
+
+        $expectedResult = [
+            'operations_total' => 0,
+            'operations_successful' => 0,
+            'operations_failed' => 0,
+            'failed_retriable' => 0,
+            'failed_not_retriable' => 0,
+            'rejected' => 0,
+            'open' => 0,
+        ];
+
+        $this->assertEquals($expectedResult, $this->model->getDetails(null));
+        // second call is served from the cache, no further lookups
+        $this->assertEquals($expectedResult, $this->model->getDetails(null));
+    }
+
+    /**
+     * Constructor defaults bulkUuid to null; methods index operationCache with it.
+     * Null must not be used as an array key (deprecated in PHP 8.5).
+     */
+    public function testGetOperationsTotalWithNullConstructorUuid(): void
+    {
+        $this->bulkStatusMock->expects($this->exactly(5))
+            ->method('getOperationsCountByBulkIdAndStatus')
+            ->willReturn(0);
+
+        $this->assertSame(0, $this->model->getOperationsTotal());
     }
 }
