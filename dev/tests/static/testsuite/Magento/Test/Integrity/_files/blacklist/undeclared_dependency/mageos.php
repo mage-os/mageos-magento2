@@ -21,7 +21,11 @@ return [
     // These load the script of the admin order form, but only in grids that belong to that form
     'app/code/Magento/Backend/view/adminhtml/templates/dashboard/grid.phtml' => ['Magento\Sales'],
     'app/code/Magento/Backend/view/adminhtml/templates/widget/grid.phtml' => ['Magento\Sales'],
-    'app/code/Magento/Backend/view/adminhtml/templates/widget/grid/extended.phtml' => ['Magento\Sales'],
+    // Also checks if the grid shows a product collection
+    'app/code/Magento/Backend/view/adminhtml/templates/widget/grid/extended.phtml' => [
+        'Magento\Sales',
+        'Magento\Catalog',
+    ],
     // Stores the class name as frontend model of attributes with the "media_image" input, which only Catalog offers
     'app/code/Magento/Eav/Model/Entity/Attribute.php' => ['Magento\Catalog'],
     // Creates the block for {{block id="..."}} in email templates, which needs a CMS block in Magento_Cms anyway

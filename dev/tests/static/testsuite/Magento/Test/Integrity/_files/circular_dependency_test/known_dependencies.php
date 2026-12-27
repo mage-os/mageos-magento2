@@ -22,7 +22,6 @@ return [
     ],
     'magento/module-backend' => [
         'magento/module-backup',
-        'magento/module-catalog',
         'magento/module-config',
         'magento/module-developer',
         'magento/module-directory',
