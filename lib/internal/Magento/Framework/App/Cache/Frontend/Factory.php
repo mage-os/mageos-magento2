@@ -526,6 +526,10 @@ class Factory
         $originalBackendType = $options['backend'] ?? $this->_defaultBackend;
         $backend = $this->_getBackendOptions($options);
         $backendOptions = $backend['options'];
+        if (strtolower($originalBackendType) === 'memcached' && $backend['type'] === 'TwoLevels') {
+            // The legacy resolver wraps Memcached, but Symfony connects to the configured servers directly.
+            $backendOptions = $backendOptions['fast_backend_options'];
+        }
 
         // Get default lifetime
         $frontend = $this->_getFrontendOptions($options);
