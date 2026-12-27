@@ -152,6 +152,84 @@ class SymfonyDatabaseAdapterTest extends TestCase
     }
 
     /**
+     * Null is a cacheable value. Its serialized envelope must never reach callers.
+     */
+    #[DbIsolation(true)]
+    public function testCachedNullIsAHit(): void
+    {
+        $provider = Bootstrap::getObjectManager()->get(SymfonyAdapterProvider::class);
+        $pool = $provider->createAdapter('database', [], 'dbnull_', 3600);
+        self::assertTrue($pool->save($pool->getItem('entry')->set(null)->tag('EMPTY')));
+        $item = $pool->getItem('entry');
+        self::assertTrue($item->isHit());
+        self::assertNull($item->get());
+        self::assertTrue($pool->invalidateTags(['EMPTY']));
+        self::assertFalse($pool->hasItem('entry'));
+    }
+
+    /**
+     * Tags from the previous read are metadata, not dependencies of the next write.
+     */
+    #[DbIsolation(true)]
+    public function testReplacementCanDropAllTags(): void
+    {
+        $provider = Bootstrap::getObjectManager()->get(SymfonyAdapterProvider::class);
+        $pool = $provider->createAdapter('database', [], 'dbreplace_', 3600);
+        self::assertTrue($pool->save($pool->getItem('entry')->set('before')->tag('PREVIOUS')));
+        self::assertTrue($pool->save($pool->getItem('entry')->set('after')));
+        self::assertTrue($pool->invalidateTags(['PREVIOUS']));
+        self::assertSame('after', $pool->getItem('entry')->get());
+    }
+
+    /**
+     * Reads through the same pool see pending values.
+     */
+    #[DbIsolation(true)]
+    public function testDeferredWriteIsVisibleToThePool(): void
+    {
+        $provider = Bootstrap::getObjectManager()->get(SymfonyAdapterProvider::class);
+        $pool = $provider->createAdapter('database', [], 'dbread_', 3600);
+        self::assertTrue($pool->saveDeferred($pool->getItem('one')->set('first')));
+        self::assertTrue($pool->hasItem('one'));
+        self::assertTrue($pool->saveDeferred($pool->getItem('two')->set('second')));
+        self::assertSame('second', $pool->getItem('two')->get());
+    }
+
+    /**
+     * A later save or removal supersedes earlier deferred work on the same key.
+     */
+    #[DbIsolation(true)]
+    public function testCommitCannotRestoreAnOlderValue(): void
+    {
+        $provider = Bootstrap::getObjectManager()->get(SymfonyAdapterProvider::class);
+        $pool = $provider->createAdapter('database', [], 'dborder_', 3600);
+        $replacement = $pool->getItem('one')->set('replacement');
+        self::assertTrue($pool->saveDeferred($pool->getItem('one')->set('old')));
+        self::assertTrue($pool->save($replacement));
+        self::assertTrue($pool->saveDeferred($pool->getItem('two')->set('removed')));
+        self::assertTrue($pool->deleteItem('two'));
+        self::assertTrue($pool->commit());
+        self::assertSame('replacement', $pool->getItem('one')->get());
+        self::assertFalse($pool->hasItem('two'));
+    }
+
+    /**
+     * A tag purge issued before commit must include pending entries.
+     */
+    #[DbIsolation(true)]
+    public function testInvalidationIncludesPendingTags(): void
+    {
+        $provider = Bootstrap::getObjectManager()->get(SymfonyAdapterProvider::class);
+        $pool = $provider->createAdapter('database', [], 'dbpending_', 3600);
+        self::assertTrue($pool->saveDeferred($pool->getItem('one')->set('old')->tag('MATCH')));
+        self::assertTrue($pool->saveDeferred($pool->getItem('two')->set('control')->tag('OTHER')));
+        self::assertTrue($pool->invalidateTags(['MATCH']));
+        self::assertTrue($pool->commit());
+        self::assertFalse($pool->getItem('one')->isHit());
+        self::assertSame('control', $pool->getItem('two')->get());
+    }
+
+    /**
      * An explicit PSR-6 expiry of zero is different from the backend's unlimited lifetime.
      */
     #[DbIsolation(true)]

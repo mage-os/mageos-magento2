@@ -84,6 +84,9 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
      */
     public function getItem(mixed $key): CacheItem
     {
+        if (isset($this->deferred[$key])) {
+            $this->commit();
+        }
         $prefixedKey = $this->getPrefixedKey($key);
         $serializedData = $this->backend->load($prefixedKey);
 
@@ -99,7 +102,7 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
 
             if ($unserialized !== false && is_array($unserialized)) {
                 // New format with tag_versions
-                if (isset($unserialized['data'])) {
+                if (array_key_exists('data', $unserialized)) {
                     $value = $unserialized['data'];
                     $tagVersions = $unserialized['tag_versions'] ?? [];
                     if (isset($unserialized['expire'])) {
@@ -149,6 +152,9 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
      */
     public function hasItem(string $key): bool
     {
+        if (isset($this->deferred[$key])) {
+            return $this->getItem($key)->isHit();
+        }
         $prefixedKey = $this->getPrefixedKey($key);
         return $this->backend->test($prefixedKey) !== false;
     }
@@ -158,6 +164,7 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
      */
     public function clear(string $prefix = ''): bool
     {
+        $this->deferred = [];
         return $this->backend->clean(CacheConstants::CLEANING_MODE_ALL);
     }
 
@@ -166,6 +173,7 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
      */
     public function deleteItem(string $key): bool
     {
+        unset($this->deferred[$key]);
         $prefixedKey = $this->getPrefixedKey($key);
         return $this->backend->remove($prefixedKey) !== false;
     }
@@ -188,6 +196,7 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
     public function save(CacheItemInterface $item): bool
     {
         $key = $item->getKey();
+        unset($this->deferred[$key]);
         $prefixedKey = $this->getPrefixedKey($key);
         $now = time();
         $expiration = $this->getCacheItemExpiration($item);
@@ -236,11 +245,12 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
      */
     public function commit(): bool
     {
+        $items = $this->deferred;
+        $this->deferred = [];
         $success = true;
-        foreach ($this->deferred as $item) {
+        foreach ($items as $item) {
             $success = $this->save($item) && $success;
         }
-        $this->deferred = [];
         return $success;
     }
 
@@ -259,7 +269,12 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
      */
     public function invalidateTags(array $tags): bool
     {
-        return $this->deleteByIds($this->getIdsMatchingAnyTags($tags));
+        if (!$tags) {
+            return true;
+        }
+        // Include pending writes in the tag lookup so a later commit cannot restore a purged entry.
+        $committed = !$this->deferred || $this->commit();
+        return $this->deleteByIds($this->getIdsMatchingAnyTags($tags)) && $committed;
     }
 
     /**
@@ -373,13 +388,10 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
     }
 
     /**
-     * Extract tag versions from CacheItem's newMetadata
-     *
-     * TagAwareAdapter stores actual tag versions (random bytes) in newMetadata,
-     * not in the metadata returned by getMetadata()
+     * Only index tags assigned for this write. getMetadata() describes the previous value.
      *
      * @param CacheItemInterface $item
-     * @return array Tag versions in format ['TAG1' => 'version_bytes', 'TAG2' => 'version_bytes']
+     * @return array
      */
     private function extractTagVersions(CacheItemInterface $item): array
     {
@@ -387,32 +399,8 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
             return [];
         }
 
-        try {
-            $reflection = new \ReflectionClass($item);
-
-            // Try newMetadata first (set by TagAwareAdapter during save)
-            if ($reflection->hasProperty('newMetadata')) {
-                $newMetadataProperty = $reflection->getProperty('newMetadata');
-                $newMetadata = $newMetadataProperty->getValue($item);
-
-                if (isset($newMetadata[CacheItem::METADATA_TAGS]) && is_array($newMetadata[CacheItem::METADATA_TAGS])) {
-                    return $newMetadata[CacheItem::METADATA_TAGS];
-                }
-            }
-
-            // Fallback to regular metadata
-            $metadata = $item->getMetadata();
-            if (isset($metadata[CacheItem::METADATA_TAGS]) && is_array($metadata[CacheItem::METADATA_TAGS])) {
-                return $metadata[CacheItem::METADATA_TAGS];
-            }
-            // phpcs:disable Magento2.CodeAnalysis.EmptyBlock
-        } catch (\ReflectionException $e) {
-            // Unable to access metadata - silently fail and return empty array
-            // This can happen if CacheItem structure changes in future Symfony versions
-        }
-        // phpcs:enable Magento2.CodeAnalysis.EmptyBlock
-
-        return [];
+        $metadata = (new \ReflectionProperty(CacheItem::class, 'newMetadata'))->getValue($item);
+        return $metadata[CacheItem::METADATA_TAGS] ?? [];
     }
 
     /**

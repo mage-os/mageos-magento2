@@ -367,9 +367,10 @@ class MagentoDatabaseAdapterTest extends TestCase
     {
         $backendMock = $this->getMockBuilder(Database::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(['clean'])
+            ->onlyMethods(['clean', 'save'])
             ->getMock();
 
+        $backendMock->expects($this->never())->method('save');
         $backendMock
             ->expects($this->once())
             ->method('clean')
@@ -380,9 +381,11 @@ class MagentoDatabaseAdapterTest extends TestCase
         $backendProperty = $reflection->getProperty('backend');
         $backendProperty->setValue($this->adapter, $backendMock);
 
-        $result = $this->adapter->clear();
-
-        $this->assertTrue($result);
+        $item = new CacheItem();
+        (new \ReflectionProperty(CacheItem::class, 'key'))->setValue($item, 'pending');
+        self::assertTrue($this->adapter->saveDeferred($item->set('before')));
+        self::assertTrue($this->adapter->clear());
+        self::assertTrue($this->adapter->commit());
     }
 
     /**
