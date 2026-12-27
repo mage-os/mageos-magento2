@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace Magento\PageCache\Test\Unit\Observer;
 
 use Magento\Config\Controller\Adminhtml\System\Config\Save;
+use Magento\Config\Model\ConfigCacheUpdater;
 use Magento\Framework\Event\Observer;
 use Magento\PageCache\Observer\InvalidateCache;
 use Magento\PageCache\Observer\InvalidateCacheOnConfigSave;
@@ -15,7 +16,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Extensions can opt in a single path or restore the warning for a core setting.
+ * The page cache needs a refresh unless every changed setting is known to be safe.
  */
 class InvalidateCacheOnConfigSaveTest extends TestCase
 {
@@ -39,12 +40,8 @@ class InvalidateCacheOnConfigSaveTest extends TestCase
         return [
             'failed or unknown save' => [null, true],
             'no change' => [[], false],
-            'extension opt-in' => [['example/group/admin_only'], false],
-            'extension opt-out' => [['admin/security/session_lifetime'], true],
-            'only a boolean can opt in' => [['example/group/misconfigured'], true],
-            'unexpected path data' => [[['path' => 'example/group/admin_only']], true],
-            'same section, different field' => [['example/group/visible'], true],
-            'once for mixed fields' => [['example/group/admin_only', 'example/group/a', 'example/group/b'], true]
+            'independent setting' => [['example/group/admin_only'], false],
+            'other setting' => [['example/group/visible'], true]
         ];
     }
 
@@ -64,11 +61,10 @@ class InvalidateCacheOnConfigSaveTest extends TestCase
     {
         $delegate = $this->createMock(InvalidateCache::class);
         $delegate->expects($invalidate ? $this->once() : $this->never())->method('execute')->with($observer);
-        $model = new InvalidateCacheOnConfigSave($delegate, [
-            'example/group/admin_only' => true,
-            'example/group/misconfigured' => 'false',
-            'admin/security/session_lifetime' => false
-        ]);
+        $cacheUpdater = $this->createStub(ConfigCacheUpdater::class);
+        $cacheUpdater->method('isIndependent')
+            ->willReturnCallback(static fn (array $paths) => !array_diff($paths, ['example/group/admin_only']));
+        $model = new InvalidateCacheOnConfigSave($delegate, $cacheUpdater);
         $model->execute($observer);
     }
 }

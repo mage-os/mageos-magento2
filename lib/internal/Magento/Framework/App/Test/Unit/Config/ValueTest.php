@@ -230,4 +230,21 @@ class ValueTest extends TestCase
         $this->cacheTypeListMock->expects($this->once())->method('invalidate');
         $this->assertInstanceOf(get_class($this->model), $this->model->afterDelete());
     }
+
+    /**
+     * A PHP error leaves the transaction open. A reload would cache values that are rolled back afterwards.
+     */
+    public function testErrorDoesNotReloadUncommittedValues(): void
+    {
+        $config = $this->createMock(ReinitableConfigInterface::class);
+        $config->expects(self::never())->method('reinit');
+        $this->expectException(\TypeError::class);
+        try {
+            ConfigSave::execute($config, static function (): void {
+                throw new \TypeError('Broken backend model');
+            });
+        } finally {
+            self::assertFalse(ConfigSave::isReloadPending());
+        }
+    }
 }

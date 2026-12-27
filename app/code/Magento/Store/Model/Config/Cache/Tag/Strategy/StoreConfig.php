@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace Magento\Store\Model\Config\Cache\Tag\Strategy;
 
 use Magento\Framework\App\Cache\Tag\StrategyInterface;
+use Magento\Framework\App\Config\ConfigSave;
 use Magento\Framework\App\Config\Value;
 use Magento\Framework\App\Config\ValueInterface;
 use Magento\Framework\DataObject\IdentityInterface;
@@ -40,10 +41,16 @@ class StoreConfig implements StrategyInterface
             throw new \InvalidArgumentException('Provided argument is not an object');
         }
 
+        $hasChanged = $object instanceof ValueInterface && $this->hasChanged($object);
+        if (!$hasChanged && $object instanceof ValueInterface && ConfigSave::isReloadPending()) {
+            // A form posts every field of a section. The other values still apply.
+            return [];
+        }
+
         // This strategy replaces the default one, which returns the identities of the object.
         $tags = $object instanceof IdentityInterface ? $object->getIdentities() : [];
 
-        if ($object instanceof ValueInterface && $this->hasChanged($object)) {
+        if ($hasChanged) {
             $tags = array_merge($tags, $this->tagGenerator->generateTags($object));
         }
 

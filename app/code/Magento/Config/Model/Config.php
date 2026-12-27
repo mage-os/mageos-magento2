@@ -118,6 +118,18 @@ class Config extends \Magento\Framework\DataObject
     private $pillPut;
 
     /**
+     * @var ConfigCacheUpdater
+     */
+    private $cacheUpdater;
+
+    /**
+     * Backend models of the current save by path
+     *
+     * @var \Magento\Framework\App\Config\ValueInterface[]
+     */
+    private array $savedValues = [];
+
+    /**
      * @param \Magento\Framework\App\Config\ReinitableConfigInterface $config
      * @param \Magento\Framework\Event\ManagerInterface $eventManager
      * @param \Magento\Config\Model\Config\Structure $configStructure
@@ -130,6 +142,7 @@ class Config extends \Magento\Framework\DataObject
      * @param ScopeResolverPool|null $scopeResolverPool
      * @param ScopeTypeNormalizer|null $scopeTypeNormalizer
      * @param \Magento\Framework\MessageQueue\PoisonPill\PoisonPillPutInterface|null $pillPut
+     * @param ConfigCacheUpdater|null $cacheUpdater
      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
      */
     public function __construct(
@@ -144,7 +157,8 @@ class Config extends \Magento\Framework\DataObject
         array $data = [],
         ?ScopeResolverPool $scopeResolverPool = null,
         ?ScopeTypeNormalizer $scopeTypeNormalizer = null,
-        ?\Magento\Framework\MessageQueue\PoisonPill\PoisonPillPutInterface $pillPut = null
+        ?\Magento\Framework\MessageQueue\PoisonPill\PoisonPillPutInterface $pillPut = null,
+        ?ConfigCacheUpdater $cacheUpdater = null
     ) {
         parent::__construct($data);
         $this->_eventManager = $eventManager;
@@ -162,6 +176,8 @@ class Config extends \Magento\Framework\DataObject
             ?? ObjectManager::getInstance()->get(ScopeTypeNormalizer::class);
         $this->pillPut = $pillPut ?: \Magento\Framework\App\ObjectManager::getInstance()
             ->get(\Magento\Framework\MessageQueue\PoisonPill\PoisonPillPutInterface::class);
+        $this->cacheUpdater = $cacheUpdater
+            ?? ObjectManager::getInstance()->get(ConfigCacheUpdater::class);
     }
 
     /**
@@ -196,6 +212,7 @@ class Config extends \Magento\Framework\DataObject
         $saveTransaction = $this->_transactionFactory->create();
 
         $changedPaths = [];
+        $this->savedValues = [];
         // Extends for old config data
         $extraOldGroups = [];
 
@@ -216,11 +233,38 @@ class Config extends \Magento\Framework\DataObject
         $changedPaths = array_merge([], ...$changedPaths);
         $previousValues = $this->getEffectiveValues($changedPaths);
 
-        ConfigSave::execute($this->_appConfig, static function () use ($deleteTransaction, $saveTransaction) {
-            $deleteTransaction->delete();
-            $saveTransaction->save();
-        });
+        // Keep null until the save has completed. A failure may have changed any of the submitted settings.
+        $effectiveChanges = null;
+        $tags = [];
+        try {
+            ConfigSave::execute(
+                $this->_appConfig,
+                function () use ($deleteTransaction, $saveTransaction, &$tags) {
+                    $deleteTransaction->delete();
+                    $saveTransaction->save();
+                    $tags = $this->cacheUpdater->getTags($this->savedValues);
+                }
+            );
+            $this->dispatchSectionChanged($changedPaths);
+            $this->pillPut->put();
+            $effectiveChanges = $this->getEffectiveChanges($previousValues);
+        } finally {
+            $this->savedValues = [];
+            $this->cacheUpdater->update($effectiveChanges, $tags);
+        }
+        $this->setData('changed_paths', $effectiveChanges);
 
+        return $this;
+    }
+
+    /**
+     * Notify observers of the section about the reloaded values.
+     *
+     * @param string[] $changedPaths
+     * @throws \Exception
+     */
+    private function dispatchSectionChanged(array $changedPaths): void
+    {
         try {
             // website and store codes can be used in event implementation, so set them as well
             $this->_eventManager->dispatch(
@@ -236,18 +280,23 @@ class Config extends \Magento\Framework\DataObject
             $this->_appConfig->reinit();
             throw $e;
         }
+    }
 
-        $this->pillPut->put();
-        // Forms can post defaults, arrays and masked values. Keep the section event's original path list.
-        $effectiveChanges = [];
-        foreach ($this->getEffectiveValues($changedPaths) as $path => $values) {
+    /**
+     * Forms can post defaults, arrays and masked values. Return only the paths with a different value.
+     *
+     * @param array $previousValues
+     * @return string[]
+     */
+    private function getEffectiveChanges(array $previousValues): array
+    {
+        $changes = [];
+        foreach ($this->getEffectiveValues(array_keys($previousValues)) as $path => $values) {
             if ($previousValues[$path] !== $values) {
-                $effectiveChanges[] = $path;
+                $changes[] = $path;
             }
         }
-        $this->setData('changed_paths', $effectiveChanges);
-
-        return $this;
+        return $changes;
     }
 
     /**
@@ -494,6 +543,9 @@ class Config extends \Magento\Framework\DataObject
                 $backendModel->setPath($path)->setValue($fieldData['value']);
 
                 $inherit = !empty($fieldData['inherit']);
+                if (isset($oldConfig[$path]) || !$inherit) {
+                    $this->savedValues[$path] = $backendModel;
+                }
                 if (isset($oldConfig[$path])) {
                     $backendModel->setConfigId($oldConfig[$path]['config_id']);
 

@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace Magento\Store\Test\Unit\Model\Config\Cache\Tag\Strategy;
 
 use Magento\Framework\App\Cache\TypeListInterface;
+use Magento\Framework\App\Config\ConfigSave;
+use Magento\Framework\App\Config\ReinitableConfigInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Config\Value;
 use Magento\Framework\App\Config\ValueInterface;
@@ -68,6 +70,35 @@ class StoreConfigTest extends TestCase
             'value with identities, changed' => [true, true, ['identity_1', 'generated_1']],
             'value with identities, unchanged' => [true, false, ['identity_1']],
         ];
+    }
+
+    /**
+     * A form posts every field of a section. The unchanged ones must not purge anything.
+     *
+     * @param bool $isValueChanged
+     * @param string[] $expected
+     */
+    #[DataProvider('sectionSaveDataProvider')]
+    public function testIdentitiesDuringSectionSave(bool $isValueChanged, array $expected): void
+    {
+        $value = $this->createStubForIntersectionOfInterfaces([ValueInterface::class, IdentityInterface::class]);
+        $value->method('getIdentities')->willReturn(['identity_1']);
+        $value->method('isValueChanged')->willReturn($isValueChanged);
+
+        $tags = null;
+        ConfigSave::execute($this->createStub(ReinitableConfigInterface::class), function () use ($value, &$tags) {
+            $tags = $this->strategy->getTags($value);
+        });
+
+        self::assertSame($expected, $tags);
+    }
+
+    /**
+     * @return array
+     */
+    public static function sectionSaveDataProvider(): array
+    {
+        return ['changed' => [true, ['identity_1', 'generated_1']], 'unchanged' => [false, []]];
     }
 
     /**

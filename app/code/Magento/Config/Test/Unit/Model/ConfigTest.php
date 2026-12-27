@@ -14,6 +14,8 @@ use Magento\Config\Model\Config\Structure;
 use Magento\Config\Model\Config\Structure\Element\Field;
 use Magento\Config\Model\Config\Structure\Element\Group;
 use Magento\Config\Model\Config\Structure\Reader;
+use Magento\Config\Model\ConfigCacheUpdater;
+use Magento\Framework\App\Config\ConfigSave;
 use Magento\Framework\App\Config\ReinitableConfigInterface;
 use Magento\Framework\App\Config\Value;
 use Magento\Framework\App\Config\ValueFactory;
@@ -111,6 +113,11 @@ class ConfigTest extends TestCase
     private $scopeTypeNormalizer;
 
     /**
+     * @var ConfigCacheUpdater|MockObject
+     */
+    private $cacheUpdater;
+
+    /**
      * @var ObjectManager
      */
     private $objectManager;
@@ -163,6 +170,7 @@ class ConfigTest extends TestCase
         $this->scopeTypeNormalizer = $this->createMock(ScopeTypeNormalizer::class);
 
         $stubPillPut = $this->createMock(PoisonPillPutInterface::class);
+        $this->cacheUpdater = $this->createMock(ConfigCacheUpdater::class);
 
         $this->model = new Config(
             $this->appConfigMock,
@@ -176,7 +184,8 @@ class ConfigTest extends TestCase
             [],
             $this->scopeResolverPool,
             $this->scopeTypeNormalizer,
-            $stubPillPut
+            $stubPillPut,
+            $this->cacheUpdater
         );
     }
 
@@ -360,6 +369,123 @@ class ConfigTest extends TestCase
         $this->dataFactoryMock->expects($this->any())->method('create')->willReturn($backendModel);
 
         $this->model->save();
+    }
+
+    /**
+     * The tags have to be collected before the reload replaces the old value, and purged after it.
+     */
+    public function testUpdateCachesAfterReload(): void
+    {
+        $steps = [];
+        $value = $this->prepareSave($steps);
+        $this->eventManagerMock->method('dispatch')->willReturnCallback(static function () use (&$steps): void {
+            $steps[] = 'section event';
+        });
+        $this->cacheUpdater->expects($this->once())->method('getTags')->with(['section/1/key' => $value])
+            ->willReturnCallback(static function () use (&$steps): array {
+                self::assertTrue(ConfigSave::isReloadPending());
+                $steps[] = 'collect tags';
+                return ['section/1/key' => ['tag']];
+            });
+        $this->cacheUpdater->expects($this->once())->method('update')
+            ->with(['section/1/key'], ['section/1/key' => ['tag']])
+            ->willReturnCallback(static function () use (&$steps): void {
+                $steps[] = 'update caches';
+            });
+
+        $this->model->save();
+
+        self::assertSame(
+            ['reload', 'delete', 'save', 'collect tags', 'reload', 'section event', 'update caches'],
+            $steps
+        );
+        self::assertSame(['section/1/key'], $this->model->getData('changed_paths'));
+    }
+
+    /**
+     * Any of the submitted settings may have been written before the failure.
+     *
+     * @param \Throwable $failure
+     * @param string[] $expectedSteps
+     */
+    #[DataProvider('failureDataProvider')]
+    public function testUpdateCachesAfterFailure(\Throwable $failure, array $expectedSteps): void
+    {
+        $steps = [];
+        $this->prepareSave($steps, $failure);
+        $this->cacheUpdater->expects($this->once())->method('update')->with(null, []);
+
+        try {
+            $this->model->save();
+            self::fail('Expected the failure');
+        } catch (\Throwable $caught) {
+            self::assertSame($failure, $caught);
+        }
+
+        self::assertSame($expectedSteps, $steps);
+        self::assertNull($this->model->getData('changed_paths'));
+    }
+
+    /**
+     * @return array
+     */
+    public static function failureDataProvider(): array
+    {
+        return [
+            'exception' => [new \RuntimeException('Write failed'), ['reload', 'delete', 'save', 'reload']],
+            'PHP error with an open transaction' => [new \TypeError('Broken'), ['reload', 'delete', 'save']]
+        ];
+    }
+
+    /**
+     * Submit a new value for section/1/key and record the order of the steps.
+     *
+     * @param string[] $steps
+     * @param \Throwable|null $failure
+     * @return Value
+     */
+    private function prepareSave(array &$steps, ?\Throwable $failure = null): Value
+    {
+        $written = false;
+        $this->appConfigMock->method('reinit')->willReturnCallback(static function () use (&$steps): void {
+            $steps[] = 'reload';
+        });
+        $this->appConfigMock->method('getValue')->willReturnCallback(static function () use (&$written): string {
+            return $written ? 'new' : 'old';
+        });
+        $deletes = $this->createStub(Transaction::class);
+        $deletes->method('delete')->willReturnCallback(static function () use (&$steps, $deletes): Transaction {
+            $steps[] = 'delete';
+            return $deletes;
+        });
+        $saves = $this->createStub(Transaction::class);
+        $saves->method('save')->willReturnCallback(
+            static function () use (&$steps, &$written, $failure, $saves): Transaction {
+                $steps[] = 'save';
+                if ($failure) {
+                    throw $failure;
+                }
+                $written = true;
+                return $saves;
+            }
+        );
+        $this->transFactoryMock->method('create')->willReturnOnConsecutiveCalls($deletes, $saves);
+        $this->configLoaderMock->method('getConfigByPath')
+            ->willReturn(['section/1/key' => ['value' => 'old', 'config_id' => 7]]);
+
+        $group = $this->createStub(Group::class);
+        $group->method('getPath')->willReturn('section/1');
+        $field = $this->createStub(Field::class);
+        $field->method('getGroupPath')->willReturn('section/1');
+        $this->configStructure->method('getElement')
+            ->willReturnCallback(static fn (string $path) => $path === 'section/1' ? $group : $field);
+        $value = $this->createPartialMock(Value::class, []);
+        $this->dataFactoryMock->method('create')->willReturn($value);
+
+        $this->model->setSection('section');
+        $this->model->setGroups(['1' => ['fields' => ['key' => ['value' => 'new']]]]);
+
+        return $value;
     }
 
     /**

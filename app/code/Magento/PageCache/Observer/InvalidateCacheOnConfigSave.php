@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace Magento\PageCache\Observer;
 
 use Magento\Config\Controller\Adminhtml\System\Config\Save;
+use Magento\Config\Model\ConfigCacheUpdater;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 
@@ -18,11 +19,11 @@ class InvalidateCacheOnConfigSave implements ObserverInterface
 {
     /**
      * @param InvalidateCache $invalidateCache
-     * @param array $excludedPaths Exact config paths, overridable by extensions.
+     * @param ConfigCacheUpdater $cacheUpdater
      */
     public function __construct(
         private readonly InvalidateCache $invalidateCache,
-        private readonly array $excludedPaths = []
+        private readonly ConfigCacheUpdater $cacheUpdater
     ) {
     }
 
@@ -33,17 +34,9 @@ class InvalidateCacheOnConfigSave implements ObserverInterface
     {
         $action = $observer->getData('controller_action');
         $paths = $action instanceof Save ? $action->getChangedPaths() : null;
-        if ($paths === null) {
-            // A custom controller or a partially failed save may have changed any setting.
+        // A custom controller or a partially failed save may have changed any setting.
+        if ($paths === null || !$this->cacheUpdater->isIndependent($paths)) {
             $this->invalidateCache->execute($observer);
-            return;
-        }
-
-        foreach ($paths as $path) {
-            if (!is_string($path) || ($this->excludedPaths[$path] ?? false) !== true) {
-                $this->invalidateCache->execute($observer);
-                return;
-            }
         }
     }
 }

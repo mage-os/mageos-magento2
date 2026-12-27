@@ -18,6 +18,8 @@ class ConfigSave
     /**
      * Reload system configuration even if only part of the batch was persisted.
      *
+     * An error can leave a transaction open. Reloading then would cache values that are never committed.
+     *
      * @param ReinitableConfigInterface $config
      * @param callable $save
      * @return void
@@ -26,11 +28,18 @@ class ConfigSave
     {
         $previous = self::$pending;
         self::$pending = true;
+        $reload = false;
         try {
             $save();
+            $reload = true;
+        } catch (\Exception $exception) {
+            $reload = true;
+            throw $exception;
         } finally {
             self::$pending = $previous;
-            $config->reinit();
+            if ($reload) {
+                $config->reinit();
+            }
         }
     }
 

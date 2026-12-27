@@ -69,17 +69,17 @@ class SaveTest extends AbstractBackendController
     /**
      * @param string $path
      * @param string $value
-     * @param bool $expectPageWarning
+     * @param bool $expectWarning
      */
     #[DataProvider('settings')]
-    public function testChangedSetting(string $path, string $value, bool $expectPageWarning): void
+    public function testChangedSetting(string $path, string $value, bool $expectWarning): void
     {
         [$section, $group, $field] = explode('/', $path);
         $this->save($section, [$group => ['fields' => [$field => ['value' => $value]]]]);
 
         $config = $this->_objectManager->get(ScopeConfigInterface::class);
         self::assertSame($value, (string)$config->getValue($path));
-        $this->assertInvalidations(false, $expectPageWarning);
+        $this->assertInvalidations($expectWarning);
     }
 
     /**
@@ -104,7 +104,7 @@ class SaveTest extends AbstractBackendController
     {
         $this->_objectManager->get(WriterInterface::class)->save('catalog/frontend/grid_per_page', '36');
         $this->save('catalog', ['frontend' => ['fields' => ['grid_per_page' => ['value' => '36']]]]);
-        $this->assertInvalidations(false, false);
+        $this->assertInvalidations(false);
     }
 
     /**
@@ -115,7 +115,7 @@ class SaveTest extends AbstractBackendController
         $path = 'catalog/frontend/grid_per_page';
         $this->_objectManager->get(WriterInterface::class)->delete($path);
         $this->save('catalog', ['frontend' => ['fields' => ['grid_per_page' => ['value' => '12']]]]);
-        $this->assertInvalidations(false, false);
+        $this->assertInvalidations(false);
     }
 
     /**
@@ -130,7 +130,7 @@ class SaveTest extends AbstractBackendController
         self::assertTrue($this->_objectManager->get(StoreManagerInterface::class)->isSingleStoreMode());
         $writer->delete('catalog/frontend/grid_per_page');
         $this->save('catalog', ['frontend' => ['fields' => ['grid_per_page' => ['value' => '12']]]]);
-        $this->assertInvalidations(false, false);
+        $this->assertInvalidations(false);
     }
 
     /**
@@ -145,7 +145,7 @@ class SaveTest extends AbstractBackendController
             'time' => ['value' => ['02', '00', '00']],
             'frequency' => ['value' => 'D']
         ]]]);
-        $this->assertInvalidations(false, false);
+        $this->assertInvalidations(false);
     }
 
     /**
@@ -159,7 +159,7 @@ class SaveTest extends AbstractBackendController
         ]]]);
         $config = $this->_objectManager->get(ScopeConfigInterface::class);
         self::assertSame('15 3 * * *', $config->getValue('crontab/default/jobs/sitemap_generate/schedule/cron_expr'));
-        $this->assertInvalidations(false, false);
+        $this->assertInvalidations(false);
     }
 
     /**
@@ -177,7 +177,7 @@ class SaveTest extends AbstractBackendController
 
         $config = $this->_objectManager->get(ScopeConfigInterface::class);
         self::assertSame('Original store', $config->getValue($path, ScopeInterface::SCOPE_WEBSITE, 'base'));
-        $this->assertInvalidations(false, true);
+        $this->assertInvalidations(true);
     }
 
     /**
@@ -186,7 +186,7 @@ class SaveTest extends AbstractBackendController
     public function testNoFields(): void
     {
         $this->save('general', ['unknown' => ['fields' => ['missing' => ['value' => 'noop']]]]);
-        $this->assertInvalidations(false, false);
+        $this->assertInvalidations(false);
     }
 
     /**
@@ -198,7 +198,7 @@ class SaveTest extends AbstractBackendController
             'title' => ['value' => 'Pay later'],
             'payable_to' => ['value' => 'Example Company']
         ]]]);
-        $this->assertInvalidations(false, true);
+        $this->assertInvalidations(true);
     }
 
     /**
@@ -214,7 +214,7 @@ class SaveTest extends AbstractBackendController
 
         $config = $this->_objectManager->get(ScopeConfigInterface::class);
         self::assertSame('Default title', $config->getValue($path, ScopeInterface::SCOPE_WEBSITE, 'base'));
-        $this->assertInvalidations(false, false);
+        $this->assertInvalidations(false);
     }
 
     /**
@@ -241,11 +241,11 @@ class SaveTest extends AbstractBackendController
         );
         $config = $this->_objectManager->get(ScopeConfigInterface::class);
         self::assertSame('monthly', $config->getValue($path, ScopeInterface::SCOPE_WEBSITE, 'base'));
-        $this->assertInvalidations(false, true);
+        $this->assertInvalidations(true);
     }
 
     /**
-     * An extension can fail after the model has already saved a covered setting.
+     * An extension can fail after the model has already saved a covered setting. Only the pages are uncertain then.
      */
     #[AppIsolation(true)]
     public function testFailingSaveObserverKeepsThePageWarning(): void
@@ -264,7 +264,7 @@ class SaveTest extends AbstractBackendController
         $this->assertSessionMessages($this->containsEqual('Save observer failed.'), MessageInterface::TYPE_ERROR);
         $config = $this->_objectManager->get(ScopeConfigInterface::class);
         self::assertSame('7450', (string)$config->getValue('admin/security/session_lifetime'));
-        $this->assertInvalidations(false, true);
+        $this->assertInvalidations(true, false);
     }
 
     /**
@@ -274,7 +274,7 @@ class SaveTest extends AbstractBackendController
     {
         $this->types->invalidate([Config::TYPE_IDENTIFIER, PageCache::TYPE_IDENTIFIER]);
         $this->save('admin', ['security' => ['fields' => ['session_lifetime' => ['value' => '7450']]]]);
-        $this->assertInvalidations(true, true);
+        $this->assertInvalidations(true);
     }
 
     /**
@@ -295,13 +295,15 @@ class SaveTest extends AbstractBackendController
     }
 
     /**
-     * @param bool $config
+     * The configuration cache also holds data that depends on settings, for example the list of countries.
+     *
      * @param bool $page
+     * @param bool|null $config The same as for the page cache by default
      */
-    private function assertInvalidations(bool $config, bool $page): void
+    private function assertInvalidations(bool $page, ?bool $config = null): void
     {
         $flags = $this->types->getInvalidated();
-        self::assertSame($config, isset($flags[Config::TYPE_IDENTIFIER]), 'Configuration');
+        self::assertSame($config ?? $page, isset($flags[Config::TYPE_IDENTIFIER]), 'Configuration');
         self::assertSame($page, isset($flags[PageCache::TYPE_IDENTIFIER]), 'Page cache');
     }
 }
