@@ -5,6 +5,7 @@
  */
 namespace Magento\Catalog\Block\Product;
 
+use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Block\Product\Widget\NewWidget;
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\Product;
@@ -13,6 +14,7 @@ use Magento\Catalog\Test\Fixture\Product as ProductFixture;
 use Magento\Framework\App\CacheInterface;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Store\Model\StoreManagerInterface;
+use Magento\Store\Test\Fixture\Website as WebsiteFixture;
 use Magento\TestFramework\Fixture\Cache;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
@@ -199,6 +201,25 @@ class NewTest extends \PHPUnit\Framework\TestCase
         $refreshed = $this->createHiddenProductWidget();
         $refreshed->toHtml();
         self::assertNotNull($refreshed->getProductCollection());
+    }
+
+    /**
+     * A product with new dates enters the widget when it is added to another website.
+     */
+    #[
+        DataFixture(WebsiteFixture::class, as: 'website'),
+        DataFixture(ProductFixture::class, ['news_from_date' => '2000-01-01'], 'dated'),
+        DataFixture(ProductFixture::class, as: 'ordinary')
+    ]
+    public function testAddingANewProductToAWebsiteRefreshesWidgets(): void
+    {
+        $fixtures = DataFixtureStorageManager::getStorage();
+        $repository = Bootstrap::getObjectManager()->get(ProductRepositoryInterface::class);
+        foreach (['dated' => true, 'ordinary' => false] as $name => $expected) {
+            $product = $repository->get($fixtures->get($name)->getSku(), true, 0, true);
+            $product->setWebsiteIds([1, $fixtures->get('website')->getId()])->save();
+            self::assertSame($expected, in_array(NewProduct::CACHE_TAG, $product->getIdentities(), true), $name);
+        }
     }
 
     /**
