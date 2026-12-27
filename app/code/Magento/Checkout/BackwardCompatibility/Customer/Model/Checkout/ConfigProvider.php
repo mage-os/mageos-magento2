@@ -27,6 +27,7 @@ class ConfigProvider implements ConfigProviderInterface
     /**
      * @var UrlInterface
      * @deprecated 101.0.4
+     * @see Url::getLoginUrl()
      */
     protected $urlBuilder;
 

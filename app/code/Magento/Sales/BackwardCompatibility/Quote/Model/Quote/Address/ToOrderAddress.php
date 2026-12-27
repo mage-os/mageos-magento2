@@ -12,7 +12,7 @@ use Magento\Sales\Model\Order\AddressRepository as OrderAddressRepository;
 use Magento\Sales\Api\Data\OrderAddressInterface;
 
 /**
- * Class ToOrderAddress
+ * Copy a quote address into a sales order address.
  */
 class ToOrderAddress
 {
@@ -47,6 +47,8 @@ class ToOrderAddress
     }
 
     /**
+     * Create an order address from the supplied quote address.
+     *
      * @param Address $object
      * @param array $data
      * @return OrderAddressInterface

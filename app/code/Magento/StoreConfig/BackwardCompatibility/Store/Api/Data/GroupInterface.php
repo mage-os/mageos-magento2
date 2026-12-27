@@ -6,7 +6,7 @@
 namespace Magento\Store\Api\Data;
 
 /**
- * Group interface
+ * Describe a store group and its root category and default store view.
  *
  * @api
  * @since 100.0.2
@@ -14,55 +14,75 @@ namespace Magento\Store\Api\Data;
 interface GroupInterface extends \Magento\Framework\Api\ExtensibleDataInterface
 {
     /**
+     * Get the store group ID.
+     *
      * @return int
      */
     public function getId();
 
     /**
+     * Set the store group ID.
+     *
      * @param int $id
      * @return $this
      */
     public function setId($id);
 
     /**
+     * Get the website ID.
+     *
      * @return int
      */
     public function getWebsiteId();
 
     /**
+     * Set the website ID.
+     *
      * @param int $websiteId
      * @return $this
      */
     public function setWebsiteId($websiteId);
 
     /**
+     * Get the root category ID.
+     *
      * @return int
      */
     public function getRootCategoryId();
 
     /**
+     * Set the root category ID.
+     *
      * @param int $rootCategoryId
      * @return $this
      */
     public function setRootCategoryId($rootCategoryId);
 
     /**
+     * Get the default store view ID.
+     *
      * @return int
      */
     public function getDefaultStoreId();
 
     /**
+     * Set the default store view ID.
+     *
      * @param int $defaultStoreId
      * @return $this
      */
     public function setDefaultStoreId($defaultStoreId);
 
     /**
+     * Get the store group name.
+     *
      * @return string
      */
     public function getName();
 
     /**
+     * Set the store group name.
+     *
      * @param string $name
      * @return $this
      */
@@ -70,6 +90,7 @@ interface GroupInterface extends \Magento\Framework\Api\ExtensibleDataInterface
 
     /**
      * Retrieves group code.
+     *
      * Group code is a unique field.
      *
      * @return string

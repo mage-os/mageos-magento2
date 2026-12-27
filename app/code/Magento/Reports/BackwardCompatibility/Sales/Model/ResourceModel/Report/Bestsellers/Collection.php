@@ -12,15 +12,11 @@ namespace Magento\Sales\Model\ResourceModel\Report\Bestsellers;
 class Collection extends \Magento\Sales\Model\ResourceModel\Report\Collection\AbstractCollection
 {
     /**
-     * Rating limit
-     *
      * @var int
      */
     protected $_ratingLimit = 5;
 
     /**
-     * Selected columns
-     *
      * @var array
      */
     protected $_selectedColumns = [];
@@ -235,8 +231,7 @@ class Collection extends \Magento\Sales\Model\ResourceModel\Report\Collection\Ab
     }
 
     /**
-     * Redeclare parent method for applying filters after parent method
-     * but before adding unions and calculating totals
+     * Apply filters after the parent hook and before combining results and calculating totals.
      *
      * @return $this|\Magento\Framework\Model\ResourceModel\Db\Collection\AbstractCollection
      * @SuppressWarnings(PHPMD.CyclomaticComplexity)

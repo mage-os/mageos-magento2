@@ -13,7 +13,7 @@ use Magento\Sales\Api\Data\OrderItemInterfaceFactory as OrderItemFactory;
 use Magento\Sales\Api\Data\OrderItemInterface;
 
 /**
- * Class ToOrderItem
+ * Convert a quote item or address item to a sales order item.
  */
 class ToOrderItem
 {

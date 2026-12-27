@@ -7,7 +7,7 @@
 namespace Magento\Tax\Api\Data;
 
 /**
- * Applied tax rate interface.
+ * Identify a rate included in an applied tax.
  * @api
  * @since 100.0.2
  */

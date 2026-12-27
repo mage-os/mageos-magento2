@@ -21,8 +21,6 @@ abstract class AbstractMain extends \Magento\Backend\Block\Widget\Form\Generic
     protected $_attribute = null;
 
     /**
-     * Eav data
-     *
      * @var \Magento\Eav\Helper\Data
      */
     protected $_eavData = null;

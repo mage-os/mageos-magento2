@@ -24,8 +24,6 @@ class ProductTaxSetup
     protected $salesSetup;
 
     /**
-     * Product type config
-     *
      * @var ConfigInterface
      */
     protected $productTypeConfig;

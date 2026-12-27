@@ -42,6 +42,8 @@ class EditAction extends Column
     }
 
     /**
+     * Add edit actions to the listing rows.
+     *
      * @param array $dataSource
      * @return array
      * @since 101.0.0

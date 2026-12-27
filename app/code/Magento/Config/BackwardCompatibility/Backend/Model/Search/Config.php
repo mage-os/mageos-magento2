@@ -36,6 +36,8 @@ class Config extends \Magento\Framework\DataObject
     }
 
     /**
+     * Set the search query for system configuration.
+     *
      * @param string $query
      * @return $this
      */
@@ -46,6 +48,8 @@ class Config extends \Magento\Framework\DataObject
     }
 
     /**
+     * Get the current configuration search query.
+     *
      * @return string|null
      */
     public function getQuery()
@@ -54,6 +58,8 @@ class Config extends \Magento\Framework\DataObject
     }
 
     /**
+     * Check whether a configuration search query is set.
+     *
      * @return bool
      */
     public function hasQuery()
@@ -62,6 +68,8 @@ class Config extends \Magento\Framework\DataObject
     }
 
     /**
+     * Set the results of the configuration search.
+     *
      * @param array $results
      * @return $this
      */
@@ -72,6 +80,8 @@ class Config extends \Magento\Framework\DataObject
     }
 
     /**
+     * Get matching configuration entries.
+     *
      * @return array|null
      */
     public function getResults()
@@ -92,6 +102,8 @@ class Config extends \Magento\Framework\DataObject
     }
 
     /**
+     * Search the configuration structure for matching entries.
+     *
      * @param ElementIterator $structureElementIterator
      * @param string $searchTerm
      * @param string $pathLabel

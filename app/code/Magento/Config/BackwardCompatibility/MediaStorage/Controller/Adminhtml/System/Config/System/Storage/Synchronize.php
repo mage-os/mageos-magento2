@@ -14,7 +14,7 @@ class Synchronize extends \Magento\MediaStorage\Controller\Adminhtml\System\Conf
      */
     public function execute()
     {
-        session_write_close();
+        $this->_session->writeClose();
 
         $requestStorage = $this->getRequest()->getParam('storage');
         $requestConnection = $this->getRequest()->getParam('connection');

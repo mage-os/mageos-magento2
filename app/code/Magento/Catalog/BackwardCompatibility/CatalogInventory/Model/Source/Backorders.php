@@ -13,12 +13,14 @@ use Magento\CatalogInventory\Model\Configuration;
  * @since 100.0.2
  *
  * @deprecated 100.3.0 Replaced with Multi Source Inventory
- * @link https://developer.adobe.com/commerce/webapi/rest/inventory/index.html
+ * @see https://developer.adobe.com/commerce/webapi/rest/inventory/index.html
  * @link https://developer.adobe.com/commerce/webapi/rest/inventory/inventory-api-reference.html
  */
 class Backorders implements \Magento\Framework\Option\ArrayInterface
 {
     /**
+     * List the available backorder policies.
+     *
      * @return array
      */
     public function toOptionArray()

@@ -16,7 +16,6 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Class IframeConfigProvider
- * @package Magento\Payment\Model
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  *
  * Default implementation of config provider for iframe integrations.
@@ -31,17 +30,17 @@ class IframeConfigProvider implements ConfigProviderInterface
     /**
      * 30 sec
      */
-    const TIMEOUT_TIME = 30000;
+    public const TIMEOUT_TIME = 30000;
 
     /**
      * Default length of Cc year field
      */
-    const DEFAULT_YEAR_LENGTH = 2;
+    public const DEFAULT_YEAR_LENGTH = 2;
 
     /**
      * Checkout identifier for transparent iframe payments
      */
-    const CHECKOUT_IDENTIFIER = 'checkout_flow';
+    public const CHECKOUT_IDENTIFIER = 'checkout_flow';
 
     /**
      * @var Repository
@@ -100,7 +99,7 @@ class IframeConfigProvider implements ConfigProviderInterface
     }
 
     /**
-     * {@inheritdoc}
+     * @inheritdoc
      */
     public function getConfig()
     {
@@ -151,6 +150,7 @@ class IframeConfigProvider implements ConfigProviderInterface
 
     /**
      * Get map of cc_code, cc_num, cc_expdate for gateway
+     *
      * Returns json formatted string
      *
      * @return string

@@ -16,8 +16,6 @@ namespace Magento\Payment\Model\Checks;
 class SpecificationFactory
 {
     /**
-     * Composite Factory
-     *
      * @var \Magento\Payment\Model\Checks\CompositeFactory
      */
     protected $compositeFactory;

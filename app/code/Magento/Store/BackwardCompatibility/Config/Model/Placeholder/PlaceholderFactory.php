@@ -17,7 +17,7 @@ class PlaceholderFactory
     /**
      * @const string Environment type
      */
-    const TYPE_ENVIRONMENT = 'environment';
+    public const TYPE_ENVIRONMENT = 'environment';
 
     /**
      * @var ObjectManagerInterface
