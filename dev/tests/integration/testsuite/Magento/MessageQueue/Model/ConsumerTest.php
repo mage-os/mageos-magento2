@@ -7,12 +7,15 @@ declare(strict_types=1);
 
 namespace Magento\MessageQueue\Model;
 
+use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\MessageQueue\Consumer;
+use Magento\Framework\MessageQueue\ConsumerConfiguration;
 use Magento\Framework\MessageQueue\ConsumerFactory;
 use Magento\Framework\MessageQueue\EnvelopeFactory;
 use Magento\Framework\MessageQueue\QueueInterface;
 use Magento\MysqlMq\Model\QueueManagement;
 use Magento\MysqlMq\Model\ResourceModel\Queue;
+use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\ObjectManager;
 use PHPUnit\Framework\TestCase;
 
@@ -75,6 +78,72 @@ class ConsumerTest extends TestCase
         $this->model->process(1);
         $message = $this->getLastMessage($queueName);
         $this->assertEquals(QueueManagement::MESSAGE_STATUS_IN_PROGRESS, $message['status']);
+    }
+
+    /**
+     * A PHP error skips the rollback in the handler. The queue and the next message must not share its transaction.
+     *
+     * @return void
+     */
+    #[DbIsolation(false)]
+    public function testNextMessageIsStoredAfterHandlerLeftTransactionOpen(): void
+    {
+        $topicName = 'demo.connection.exception';
+        $queueName = 'queue-connection-exception';
+        $resource = $this->objectManager->get(ResourceConnection::class);
+        $connection = $resource->getConnection();
+        $table = $resource->getTableName('flag');
+        $calls = 0;
+        $handler = static function () use ($connection, $table, &$calls): void {
+            $calls++;
+            $connection->beginTransaction();
+            $connection->insert($table, ['flag_code' => 'consumer_test_' . $calls]);
+            if ($calls === 1) {
+                throw new \TypeError('Handler threw a TypeError');
+            }
+            $connection->commit();
+        };
+        $configuration = $this->objectManager->create(ConsumerConfiguration::class, ['data' => [
+            ConsumerConfiguration::CONSUMER_NAME => 'demoConsumerWithConnectionException',
+            ConsumerConfiguration::QUEUE_NAME => $queueName,
+            ConsumerConfiguration::TOPICS => [$topicName => [
+                ConsumerConfiguration::TOPIC_HANDLERS => [$handler],
+                ConsumerConfiguration::TOPIC_TYPE => ConsumerConfiguration::TYPE_ASYNC,
+            ]],
+        ]]);
+        $queue = $configuration->getQueue();
+        while ($message = $queue->dequeue()) {
+            $queue->acknowledge($message);
+        }
+        foreach (['first', 'second'] as $name) {
+            $queue->push($this->objectManager->get(EnvelopeFactory::class)->create(
+                ['body' => json_encode(['name' => $name]), 'properties' => [
+                    'topic_name' => $topicName,
+                    'message_id' => uniqid($name, true),
+                ]]
+            ));
+        }
+
+        try {
+            $this->objectManager->create(Consumer::class, ['configuration' => $configuration])->process(2);
+            $level = $connection->getTransactionLevel();
+        } finally {
+            while ($connection->getTransactionLevel() > 0) {
+                $connection->rollBack();
+            }
+            $flags = $connection->fetchCol(
+                $connection->select()->from($table, 'flag_code')->where('flag_code LIKE ?', 'consumer_test_%')
+            );
+            $connection->delete($table, ['flag_code LIKE ?' => 'consumer_test_%']);
+        }
+
+        $this->assertSame(2, $calls);
+        $this->assertSame(0, $level, 'The transaction of the first message is still open.');
+        $this->assertSame(['consumer_test_2'], $flags);
+        $this->assertEquals(
+            QueueManagement::MESSAGE_STATUS_COMPLETE,
+            $this->getLastMessage($queueName)[QueueManagement::MESSAGE_STATUS]
+        );
     }
 
     /**

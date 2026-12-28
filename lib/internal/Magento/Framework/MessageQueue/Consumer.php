@@ -163,6 +163,48 @@ class Consumer implements ConsumerInterface
     }
 
     /**
+     * Dispatch the message and roll back a transaction that a failed handler left open.
+     *
+     * Database code usually rolls back in a catch block for exceptions, which a PHP error passes through. The status
+     * of this message and the work of all following messages would end up in that transaction and never be committed.
+     *
+     * @param EnvelopeInterface $message
+     * @param bool $isSync
+     * @return string|null
+     * @throws Throwable
+     */
+    private function handleMessage(EnvelopeInterface $message, bool $isSync = false): ?string
+    {
+        $isInTransaction = $this->resource->getConnection()->getTransactionLevel() > 0;
+        try {
+            return $this->dispatchMessage($message, $isSync);
+        } catch (Throwable $exception) {
+            if (!$isInTransaction) {
+                $this->rollBackOpenTransaction();
+            }
+            throw $exception;
+        }
+    }
+
+    /**
+     * Roll back all levels of the current transaction, or drop the connection if that fails.
+     *
+     * @return void
+     */
+    private function rollBackOpenTransaction(): void
+    {
+        $connection = $this->resource->getConnection();
+        try {
+            while ($connection->getTransactionLevel() > 0) {
+                $connection->rollBack();
+            }
+        } catch (Throwable $exception) {
+            $this->logger->error($exception->getMessage(), ['exception' => $exception]);
+            $this->resource->closeConnection();
+        }
+    }
+
+    /**
      * Decode message and invoke callback method, return reply back for sync processing.
      *
      * @param EnvelopeInterface $message
@@ -248,7 +290,7 @@ class Consumer implements ConsumerInterface
                 $lock = $this->messageController->lock($message, $this->configuration->getConsumerName());
 
                 if ($topicConfig[CommunicationConfig::TOPIC_IS_SYNCHRONOUS]) {
-                    $responseBody = $this->dispatchMessage($message, true);
+                    $responseBody = $this->handleMessage($message, true);
                     $responseMessage = $this->envelopeFactory->create(
                         ['body' => $responseBody, 'properties' => $message->getProperties()]
                     );
@@ -256,7 +298,7 @@ class Consumer implements ConsumerInterface
                 } else {
                     $allowedTopics = $this->configuration->getTopicNames();
                     if (in_array($topicName, $allowedTopics)) {
-                        $this->dispatchMessage($message);
+                        $this->handleMessage($message);
                     } else {
                         $queue->reject($message);
                         return;
