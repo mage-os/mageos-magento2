@@ -25,7 +25,7 @@ Views,Views
 Revenue,Revenue
 Tax,Tax
 Shipping,Shipping
-"Images (.gif, .jpg, .png)","Images (.gif, .jpg, .png)"
+"Images (.gif, .jpg, .png, .webp, .avif)","Images (.gif, .jpg, .png, .webp, .avif)"
 "Media (.avi, .flv, .swf)","Media (.avi, .flv, .swf)"
 "All Files","All Files"
 "Reset to Default","Reset to Default"
@@ -385,6 +385,8 @@ Host,Host
 "Port (25)","Port (25)"
 "Set Return-Path","Set Return-Path"
 "Return-Path Email","Return-Path Email"
+"Local Domain","Local Domain"
+"Domain name or IP address sent in the SMTP EHLO greeting. Leave empty to send [127.0.0.1], which some services, such as Google's SMTP relay, reject.","Domain name or IP address sent in the SMTP EHLO greeting. Leave empty to send [127.0.0.1], which some services, such as Google's SMTP relay, reject."
 Admin,Admin
 "Admin User Emails","Admin User Emails"
 "Forgot Password Email Template","Forgot Password Email Template"

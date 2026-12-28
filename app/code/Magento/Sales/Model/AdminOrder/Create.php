@@ -41,6 +41,11 @@ class Create extends \Magento\Framework\DataObject implements \Magento\Checkout\
      */
     public const XML_PATH_DEFAULT_EMAIL_DOMAIN = 'customer/create_account/email_domain';
 
+    /**
+     * Quote data key for applied rule IDs from the order being edited in admin.
+     */
+    public const ORIGINAL_ORDER_APPLIED_RULE_IDS = 'original_order_applied_rule_ids';
+
     private const XML_PATH_EMAIL_REQUIRED_CREATE_ORDER = 'customer/create_account/email_required_create_order';
     /**
      * Quote session object
@@ -548,6 +553,11 @@ class Create extends \Magento\Framework\DataObject implements \Magento\Checkout\
             $customerId = (int) $this->_quote->getCustomerId();
             if ($customerId > 0) {
                 $customerData = $this->customerRepository->getById($customerId);
+                $customerGroupId = $this->_quote->getData('customer_group_id');
+                if ($customerGroupId !== null) {
+                    // Keep the customer group selected for this order instead of the stored one
+                    $customerData->setGroupId((int)$customerGroupId);
+                }
                 $this->_quote->updateCustomerData($customerData);
             }
         }
@@ -625,6 +635,10 @@ class Create extends \Magento\Framework\DataObject implements \Magento\Checkout\
 
         $this->setShippingMethod($order->getShippingMethod());
         $quote->getShippingAddress()->setShippingDescription($order->getShippingDescription());
+
+        if ($order->getAppliedRuleIds() && !$order->getReordered()) {
+            $quote->setData(self::ORIGINAL_ORDER_APPLIED_RULE_IDS, $order->getAppliedRuleIds());
+        }
 
         $orderCouponCode = $order->getCouponCode();
         if ($orderCouponCode) {

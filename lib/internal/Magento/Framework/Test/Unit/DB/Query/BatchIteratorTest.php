@@ -173,6 +173,33 @@ class BatchIteratorTest extends TestCase
     }
 
     /**
+     * MAX() over zero rows is SQL NULL. The iterator must keep its position instead of starting over.
+     */
+    public function testEmptyBatchKeepsMinValue(): void
+    {
+        $this->connectionMock->method('fetchRow')->willReturnOnConsecutiveCalls(
+            ['max' => 10, 'cnt' => 10],
+            ['max' => null, 'cnt' => 0],
+            ['max' => null, 'cnt' => 0]
+        );
+        $minValues = [];
+        $this->selectMock->method('where')->willReturnCallback(
+            function ($condition, $value) use (&$minValues) {
+                $minValues[] = $value;
+                return $this->selectMock;
+            }
+        );
+
+        $this->model->current();
+        $this->model->next();
+        $this->assertFalse($this->model->valid());
+        $this->model->current();
+
+        $this->assertSame([0, 10, 10], $minValues);
+        $this->assertFalse($this->model->valid());
+    }
+
+    /**
      * Test steps:
      * 1. $iterator->next();
      * 2. $iterator->key()

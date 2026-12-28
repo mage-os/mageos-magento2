@@ -116,7 +116,7 @@ class ImageMagick extends AbstractAdapter
         } catch (\ImagickException $e) {
             //phpcs:ignore Magento2.Exceptions.DirectThrow
             throw new LocalizedException(
-                __('Unsupported image format. File: %1', $this->_fileName),
+                __('Unsupported image format. File: %1', $this->_fileSrcName),
                 $e,
                 $e->getCode()
             );
@@ -172,7 +172,11 @@ class ImageMagick extends AbstractAdapter
     protected function _applyOptions()
     {
         $this->_imageHandler->setImageCompressionQuality((int)$this->quality());
-        $this->_imageHandler->setImageCompression(\Imagick::COMPRESSION_JPEG);
+        // WebP and AVIF carry their own encoders; forcing JPEG compression on them yields a
+        // container whose declared compression contradicts its payload.
+        if (!in_array($this->_fileType, [IMAGETYPE_WEBP, IMAGETYPE_AVIF], true)) {
+            $this->_imageHandler->setImageCompression(\Imagick::COMPRESSION_JPEG);
+        }
         $this->_imageHandler->setImageUnits(\Imagick::RESOLUTION_PIXELSPERINCH);
         $this->_imageHandler->setImageResolution(
             $this->_options['resolution']['x'],
@@ -584,7 +588,7 @@ class ImageMagick extends AbstractAdapter
      * @param int $positionX
      * @param int $positionY
      * @param \Imagick $watermark
-     * @param bool $compositeChannels
+     * @param int $compositeChannels
      */
     private function addTiledWatermark($positionX, $positionY, \Imagick $watermark, $compositeChannels): void
     {
@@ -612,9 +616,9 @@ class ImageMagick extends AbstractAdapter
      * @param int $positionX
      * @param int $positionY
      * @param \Imagick $watermark
-     * @param bool $compositeChannels
+     * @param int $compositeChannels
      */
-    private function addSingleWatermark($positionX, int $positionY, \Imagick $watermark, bool $compositeChannels): void
+    private function addSingleWatermark($positionX, int $positionY, \Imagick $watermark, int $compositeChannels): void
     {
         $this->_imageHandler->compositeImage(
             $watermark,

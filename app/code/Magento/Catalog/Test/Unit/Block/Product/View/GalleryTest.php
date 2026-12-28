@@ -87,9 +87,11 @@ class GalleryTest extends TestCase
     {
         $this->registry = $this->createMock(Registry::class);
         $this->_scopeConfig = $this->createMock(ScopeConfigInterface::class);
+        $this->imageHelper = $this->createMock(Image::class);
         $this->context = $this->createConfiguredMock(
             Context::class,
             [
+                'getImageHelper' => $this->imageHelper,
                 'getRegistry' => $this->registry,
                 'getScopeConfig' => $this->_scopeConfig
             ]
@@ -140,6 +142,36 @@ class GalleryTest extends TestCase
         $json = $this->model->getGalleryImagesJson();
         $decodedJson = json_decode($json, true);
         $this->assertEquals('test_product_name', $decodedJson[0]['caption']);
+    }
+
+    /**
+     * @return void
+     */
+    public function testGetGalleryImagesJsonWithoutImages(): void
+    {
+        $productName = 'Name with "quotes" </script>';
+        $productMock = $this->createMock(Product::class);
+        $productMock->method('getTypeInstance')->willReturn(
+            $this->createConfiguredMock(AbstractType::class, ['getStoreFilter' => $this->createMock(Store::class)])
+        );
+        $productMock->method('getMediaGalleryImages')->willReturn(
+            $this->createConfiguredMock(Collection::class, ['getIterator' => new \ArrayIterator([])])
+        );
+        $productMock->method('getName')->willReturn($productName);
+        $this->registry->method('registry')->with('product')->willReturn($productMock);
+        $this->imageHelper->method('getDefaultPlaceholderUrl')->willReturnMap([
+            ['thumbnail', 'placeholder_thumbnail_url'],
+            ['image', 'placeholder_image_url'],
+        ]);
+
+        $json = $this->model->getGalleryImagesJson();
+
+        $this->assertStringNotContainsString('</script>', $json);
+        $decodedJson = json_decode($json, true);
+        $this->assertCount(1, $decodedJson);
+        $this->assertSame('placeholder_thumbnail_url', $decodedJson[0]['thumb']);
+        $this->assertSame('placeholder_image_url', $decodedJson[0]['img']);
+        $this->assertSame($productName, $decodedJson[0]['caption']);
     }
 
     /**

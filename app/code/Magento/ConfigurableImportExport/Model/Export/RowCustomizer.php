@@ -81,13 +81,13 @@ class RowCustomizer implements RowCustomizerInterface
             $variations = [];
             $variationsLabels = [];
 
-            /** @var \Magento\Eav\Model\Entity\Attribute\AbstractAttribute[] $superAttributes */
-            $superAttributes = $configurableInstance->getUsedProductAttributes($product) ?? [];
-            foreach ($superAttributes as $superAttribute) {
-                $code = $superAttribute->getAttributeCode();
-                $variationsLabels[$code] = $code . '=' . $superAttribute->getDefaultFrontendLabel();
+            foreach ($configurableInstance->getConfigurableAttributes($product) as $configurableAttribute) {
+                $code = $configurableAttribute->getProductAttribute()->getAttributeCode();
+                $variationsLabels[$code] = $code . '=' . $configurableAttribute->getLabel();
             }
 
+            /** @var \Magento\Eav\Model\Entity\Attribute\AbstractAttribute[] $superAttributes */
+            $superAttributes = $configurableInstance->getUsedProductAttributes($product) ?? [];
             /** @var \Magento\Catalog\Model\Product[] $childProducts */
             $childProducts = $configurableInstance->getUsedProducts($product) ?? [];
             foreach ($childProducts as $childProduct) {

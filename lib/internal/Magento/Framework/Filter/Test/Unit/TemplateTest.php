@@ -14,10 +14,12 @@ use Magento\Framework\Filter\DirectiveProcessor\LegacyDirective;
 use Magento\Framework\Filter\DirectiveProcessor\TemplateDirective;
 use Magento\Framework\Filter\DirectiveProcessorInterface;
 use Magento\Framework\Filter\Template;
+use Magento\Framework\Filter\Template\DeferredDirectiveRegistry;
 use Magento\Framework\Filter\Template\DirectiveOutputNeutralizer;
 use Magento\Framework\Filter\Template\FilteringDepthMeter;
 use Magento\Framework\Filter\Template\SignatureProvider;
 use Magento\Framework\Filter\VariableResolverInterface;
+use Magento\Framework\Math\Random;
 use Magento\Framework\Stdlib\StringUtils;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\Store\Model\Store;
@@ -40,6 +42,14 @@ class TemplateTest extends TestCase
      * @var Store
      */
     private $store;
+
+    /**
+     * Shared across the filters a test builds, mirroring the DI singleton: a child defers
+     * into it and the root template resolves out of it.
+     *
+     * @var DeferredDirectiveRegistry
+     */
+    private $deferredDirectiveRegistry;
 
     /**
      * @var \Magento\Framework\Filter\Template\SignatureProvider|\PHPUnit\Framework\MockObject\MockObject
@@ -90,12 +100,15 @@ class TemplateTest extends TestCase
             ['showMark']
         );
 
+        $this->deferredDirectiveRegistry = new DeferredDirectiveRegistry(new Random());
+
         $this->templateFilter = $objectManager->getObject(
             \Magento\Framework\Filter\Template::class,
             [
                 'signatureProvider' => $this->signatureProvider,
                 'filteringDepthMeter' => $this->filteringDepthMeter,
-                'directiveOutputNeutralizer' => new DirectiveOutputNeutralizer($this->signatureProvider)
+                'directiveOutputNeutralizer' => new DirectiveOutputNeutralizer($this->signatureProvider),
+                'deferredDirectiveRegistry' => $this->deferredDirectiveRegistry
             ]
         );
     }
@@ -479,6 +492,157 @@ TEMPLATE;
     }
 
     /**
+     * A directive that defers at the root template has no parent left to resolve it. The
+     * internal registry placeholder must not reach the output; the directive itself is
+     * emitted instead, as it was before out-of-band deferral. This is the shape of the
+     * Email FilterTest case "Child template mode results in unmodified directive".
+     */
+    public function testRootLevelDeferralDoesNotLeakPlaceholder(): void
+    {
+        $filter = $this->createFilter(
+            [$this->createDeferProcessor(null)],
+            new FilteringDepthMeter(),
+            new DirectiveOutputNeutralizer($this->signatureProvider)
+        );
+
+        $result = $filter->filter('<html><p></p> {{defer}}</html>');
+
+        $this->assertStringNotContainsString(':deferred:', $result);
+        $this->assertSame('<html><p></p> {{defer}}</html>', $result);
+    }
+
+    /**
+     * A directive that throws after a child template deferred to the root must not leave the
+     * shared depth meter and deferral registry behind. Otherwise the next template filtered in
+     * the same process (the next email of a cron or consumer batch) is no longer the root, and
+     * its deferrals reach the output as ":deferred:<hash>:" placeholders.
+     */
+    public function testThrowingDirectiveDoesNotPoisonLaterFilterCalls(): void
+    {
+        $depthMeter = new FilteringDepthMeter();
+        $neutralizer = new DirectiveOutputNeutralizer($this->signatureProvider);
+
+        $child = $this->createFilter(
+            [$this->createDeferProcessor(null)],
+            $depthMeter,
+            $neutralizer
+        );
+        $root = $this->createFilter(
+            [
+                $this->createIncludeProcessor($child, '{{defer}}'),
+                $this->createThrowingProcessor(),
+                $this->createDeferProcessor('DEFERRED-OK'),
+            ],
+            $depthMeter,
+            $neutralizer
+        );
+
+        try {
+            $root->filter('[{{include}}{{boom}}]');
+            $this->fail('The exception thrown by the directive must be rethrown.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('boom', $e->getMessage());
+        }
+
+        $this->assertSame(0, $depthMeter->showMark());
+        $this->assertSame([], $this->deferredDirectiveRegistry->getAll());
+
+        $result = $root->filter('[{{include}}]');
+
+        $this->assertSame('[DEFERRED-OK]', $result);
+        $this->assertSame(0, $depthMeter->showMark());
+    }
+
+    /**
+     * After-filter callbacks that a failed render registered must not run on the next value that the filter
+     * processes. Here {{callback}} registers one, then the root fails to resolve the directive deferred to it.
+     */
+    public function testThrowingDirectiveDoesNotLeaveAfterFilterCallbacks(): void
+    {
+        $depthMeter = new FilteringDepthMeter();
+        $neutralizer = new DirectiveOutputNeutralizer($this->signatureProvider);
+
+        $child = $this->createFilter([$this->createDeferProcessor(null)], $depthMeter, $neutralizer);
+        $root = $this->createFilter(
+            [
+                $this->createCallbackProcessor(),
+                $this->createIncludeProcessor($child, '{{defer}}'),
+                $this->createThrowingProcessor('/{{defer}}/'),
+            ],
+            $depthMeter,
+            $neutralizer
+        );
+
+        $this->assertSame('[] (after-filter callback)', $root->filter('[{{callback}}]'));
+
+        try {
+            $root->filter('[{{callback}}{{include}}]');
+            $this->fail('The exception thrown by the directive must be rethrown.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('boom', $e->getMessage());
+        }
+
+        $this->assertSame('[next]', $root->filter('[next]'));
+    }
+
+    /**
+     * Throwing processor, like a directive whose template variable is missing. Matches {{boom}} by default.
+     *
+     * @param string $pattern
+     * @return DirectiveProcessorInterface
+     */
+    private function createThrowingProcessor(string $pattern = '/{{boom}}/'): DirectiveProcessorInterface
+    {
+        return new class ($pattern) implements DirectiveProcessorInterface {
+            /**
+             * @var string
+             */
+            private $pattern;
+
+            public function __construct(string $pattern)
+            {
+                $this->pattern = $pattern;
+            }
+
+            public function process(array $construction, Template $filter, array $templateVariables): string
+            {
+                throw new \RuntimeException('boom');
+            }
+
+            public function getRegularExpression(): string
+            {
+                return $this->pattern;
+            }
+        };
+    }
+
+    /**
+     * {{callback}} processor: registers an after-filter callback that marks the filtered value, like {{inlinecss}}.
+     *
+     * @return DirectiveProcessorInterface
+     */
+    private function createCallbackProcessor(): DirectiveProcessorInterface
+    {
+        return new class implements DirectiveProcessorInterface {
+            public function process(array $construction, Template $filter, array $templateVariables): string
+            {
+                $filter->addAfterFilterCallback(
+                    static function (string $value): string {
+                        return $value . ' (after-filter callback)';
+                    }
+                );
+
+                return '';
+            }
+
+            public function getRegularExpression(): string
+            {
+                return '/{{callback}}/';
+            }
+        };
+    }
+
+    /**
      * {{passthrough}} processor: returns the directive unchanged without declaring deferral
      * when $resolved is null, otherwise resolves to $resolved.
      *
@@ -528,7 +692,8 @@ TEMPLATE;
             $this->createMock(VariableResolverInterface::class),
             $this->signatureProvider,
             $depthMeter,
-            $neutralizer
+            $neutralizer,
+            $this->deferredDirectiveRegistry
         );
     }
 
@@ -575,10 +740,10 @@ TEMPLATE;
             public function process(array $construction, Template $filter, array $templateVariables): string
             {
                 if ($this->resolved === null) {
-                    $filter->deferToParent($construction[0]);
+                    return $filter->deferToParent($construction[0]);
                 }
 
-                return $this->resolved ?? $construction[0];
+                return $this->resolved;
             }
 
             public function getRegularExpression(): string
