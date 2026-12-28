@@ -17,7 +17,7 @@
             </argument>
         </arguments>
     </type>
-    <type name="Magento\GraphQl\Plugin\OptionalEnumValues">
+    <type name="Magento\GraphQl\Model\Config\SchemaReader">
         <arguments>
             <argument name="fallbacks" xsi:type="array">
                 <item name="AttributeEntityTypeEnum" xsi:type="string">No EAV entity types are available.</item>
