@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Cms\Test\Unit\Model\Template;
+namespace Magento\Widget\Test\Unit\BackwardCompatibility\Cms\Model\Template;
 
 use Magento\Cms\Model\Template\Filter;
 use Magento\Framework\Filter\Template\FilteringDepthMeter;

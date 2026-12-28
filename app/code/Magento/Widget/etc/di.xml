@@ -19,12 +19,6 @@
             <argument name="cacheId" xsi:type="string">widget_config</argument>
         </arguments>
     </type>
-    <type name="Magento\Cms\Model\Template\FilterProvider">
-        <arguments>
-            <argument name="pageFilter" xsi:type="string">Magento\Widget\Model\Template\Filter</argument>
-            <argument name="blockFilter" xsi:type="string">Magento\Widget\Model\Template\Filter</argument>
-        </arguments>
-    </type>
     <virtualType name="WidgetValidationState" type="\Magento\Framework\Config\ValidationState\Configurable">
         <arguments>
             <argument name="required" xsi:type="boolean">true</argument>

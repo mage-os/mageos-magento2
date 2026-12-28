@@ -326,4 +326,10 @@
             </argument>
         </arguments>
     </type>
+    <type name="Magento\Cms\Model\Template\FilterProvider">
+        <arguments>
+            <argument name="pageFilter" xsi:type="string">Magento\Widget\Model\Template\Filter</argument>
+            <argument name="blockFilter" xsi:type="string">Magento\Widget\Model\Template\Filter</argument>
+        </arguments>
+    </type>
 </config>

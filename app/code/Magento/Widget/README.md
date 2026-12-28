@@ -4,16 +4,9 @@ This module allows Magento application to be extended with custom widget blocks.
 
 ## Installation details
 
-Before installing this module, note that this module is dependent on the following modules:
-
-- Magento_Cms
-- Magento_Store
-
-Before disabling or uninstalling this module, note the following dependencies:
-
-- Magento_CatalogWidget
-- Magento_CurrencySymbol
-- Magento_Newsletter
+The widget template filter is available without `Magento_Cms`. Its existing
+`Magento\Cms\Model\Template\Filter` class name is preserved. `Magento_Cms`
+requires `Magento_Widget` to process widget directives in CMS content.
 
 Refer to [how to enable or disable modules in Magento 2](https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/tutorials/manage-modules).
 
