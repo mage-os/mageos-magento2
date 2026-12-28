@@ -11,6 +11,7 @@ use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\Quote\Api\CartManagementInterface;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Api\Data\CartInterface;
+use Magento\Quote\Model\GuestCart\GetGuestCart;
 use Magento\Quote\Model\GuestCart\GuestCartManagement;
 use Magento\Quote\Model\QuoteIdMask;
 use Magento\Quote\Model\QuoteIdMaskFactory;
@@ -49,6 +50,11 @@ class GuestCartManagementTest extends TestCase
     protected $cartRepositoryMock;
 
     /**
+     * @var GetGuestCart|MockObject
+     */
+    private $getGuestCart;
+
+    /**
      * @var MockObject
      */
     protected $quoteMock;
@@ -73,6 +79,7 @@ class GuestCartManagementTest extends TestCase
         );
 
         $this->cartRepositoryMock = $this->createMock(CartRepositoryInterface::class);
+        $this->getGuestCart = $this->createMock(GetGuestCart::class);
 
         $this->quoteMock = $this->createMock(CartInterface::class);
 
@@ -81,7 +88,8 @@ class GuestCartManagementTest extends TestCase
             [
                 'quoteManagement' => $this->quoteManagementMock,
                 'quoteIdMaskFactory' => $this->quoteIdMaskFactoryMock,
-                'cartRepository' => $this->cartRepositoryMock
+                'cartRepository' => $this->cartRepositoryMock,
+                'getGuestCart' => $this->getGuestCart
             ]
         );
     }
@@ -103,29 +111,36 @@ class GuestCartManagementTest extends TestCase
     {
         $maskedCartId = 'masked1cart2id3';
         $cartId = 1;
-        $customerId = 1;
-        $storeId = 1;
+        $customerId = 2;
+        $storeId = 3;
 
-        $this->quoteIdMaskMock->expects($this->once())->method('load')->with($cartId, 'masked_id')->willReturnSelf();
-        $this->quoteIdMaskMock->expects($this->once())->method('getQuoteId')->willReturn($maskedCartId);
+        $this->quoteIdMaskMock->expects($this->once())->method('load')
+            ->with($maskedCartId, 'masked_id')->willReturnSelf();
+        $this->quoteIdMaskMock->method('getQuoteId')->willReturn($cartId);
         $this->quoteIdMaskFactoryMock->expects($this->once())->method('create')->willReturn($this->quoteIdMaskMock);
-        $this->quoteManagementMock->expects($this->once())->method('assignCustomer')->willReturn(true);
+        $this->getGuestCart->expects($this->once())->method('execute')->with($maskedCartId, $cartId);
+        $this->quoteManagementMock->expects($this->once())->method('assignCustomer')
+            ->with($cartId, $customerId, $storeId)->willReturn(true);
 
-        $this->assertTrue($this->guestCartManagement->assignCustomer($cartId, $customerId, $storeId));
+        $this->assertTrue($this->guestCartManagement->assignCustomer($maskedCartId, $customerId, $storeId));
     }
 
     public function testPlaceOrder()
     {
         $maskedCartId = 'masked1cart2id3';
         $cartId = 1;
-        $orderId = 1;
+        $orderId = 2;
 
-        $this->quoteIdMaskMock->expects($this->once())->method('load')->with($cartId, 'masked_id')->willReturnSelf();
-        $this->cartRepositoryMock->expects($this->once())->method('get')->willReturn($this->createMock(Quote::class));
-        $this->quoteIdMaskMock->method('getQuoteId')->willReturn($maskedCartId);
+        $this->quoteIdMaskMock->expects($this->once())->method('load')
+            ->with($maskedCartId, 'masked_id')->willReturnSelf();
+        $this->cartRepositoryMock->expects($this->once())->method('get')
+            ->with($cartId)->willReturn($this->createMock(Quote::class));
+        $this->quoteIdMaskMock->method('getQuoteId')->willReturn($cartId);
+        $this->getGuestCart->expects($this->once())->method('execute')->with($maskedCartId, $cartId);
         $this->quoteIdMaskFactoryMock->expects($this->once())->method('create')->willReturn($this->quoteIdMaskMock);
-        $this->quoteManagementMock->expects($this->once())->method('placeOrder')->willReturn($orderId);
+        $this->quoteManagementMock->expects($this->once())->method('placeOrder')
+            ->with($cartId, null)->willReturn($orderId);
 
-        $this->assertEquals($orderId, $this->guestCartManagement->placeOrder($cartId));
+        $this->assertEquals($orderId, $this->guestCartManagement->placeOrder($maskedCartId));
     }
 }
