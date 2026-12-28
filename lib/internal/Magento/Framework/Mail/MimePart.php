@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace Magento\Framework\Mail;
 
 use GuzzleHttp\Psr7\CachingStream;
+use GuzzleHttp\Psr7\FnStream;
 use GuzzleHttp\Psr7\StreamWrapper;
 use GuzzleHttp\Psr7\Utils;
 use Magento\Framework\Mail\Exception\InvalidArgumentException;
@@ -222,16 +223,28 @@ class MimePart implements MimePartInterface
         // 8bit content is sent as it is
         $convertLineEndings = $endOfLine !== "\r\n" && $this->getEncoding() !== MimeInterface::ENCODING_8BIT;
         $carry = '';
+        $writeError = null;
         foreach ($this->mimePart->bodyToIterable() as $chunk) {
+            if ($writeError !== null) {
+                // Symfony removes its encoding filter from the attachment after the last chunk
+                continue;
+            }
             if ($convertLineEndings) {
                 $chunk = $carry . $chunk;
                 // The line feed can be in the next chunk
                 $carry = str_ends_with($chunk, "\r") ? "\r" : '';
                 $chunk = str_replace("\r\n", $endOfLine, $carry === '' ? $chunk : substr($chunk, 0, -1));
             }
-            fwrite($stream, $chunk);
+            try {
+                $this->writeToStream($stream, $chunk);
+            } catch (InvalidArgumentException $e) {
+                $writeError = $e;
+            }
         }
-        fwrite($stream, $carry);
+        if ($writeError !== null) {
+            throw $writeError;
+        }
+        $this->writeToStream($stream, $carry);
         rewind($stream);
 
         return $stream;
@@ -320,10 +333,34 @@ class MimePart implements MimePartInterface
                 return $stream;
             }
 
+            // Detach instead of close, because the stream belongs to the caller
+            $source = Utils::streamFor($stream);
+            $source = FnStream::decorate($source, ['close' => [$source, 'detach']]);
+
             // The source is read and cached on the first read, not here
-            return StreamWrapper::getResource(new CachingStream(Utils::streamFor($stream)));
+            return StreamWrapper::getResource(new CachingStream($source));
         } catch (\Exception $e) {
             throw new InvalidArgumentException($e->getMessage());
+        }
+    }
+
+    /**
+     * Write all data to a stream, or fail
+     *
+     * @param resource $stream
+     * @param string $data
+     * @return void
+     * @throws InvalidArgumentException
+     */
+    private function writeToStream($stream, string $data): void
+    {
+        try {
+            $written = fwrite($stream, $data);
+        } catch (\Exception $e) {
+            throw new InvalidArgumentException($e->getMessage());
+        }
+        if ($written !== strlen($data)) {
+            throw new InvalidArgumentException('Unable to write the encoded content to a temporary stream.');
         }
     }
 }

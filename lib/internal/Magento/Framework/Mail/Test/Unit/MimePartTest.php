@@ -7,10 +7,12 @@ declare(strict_types=1);
 
 namespace Magento\Framework\Mail\Test\Unit;
 
+use Magento\Framework\Mail\Exception\InvalidArgumentException;
 use Magento\Framework\Mail\MimeInterface;
 use Magento\Framework\Mail\MimePart;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresFunction;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Mime\Part\File;
 
@@ -231,6 +233,88 @@ class MimePartTest extends TestCase
         $sent = implode('', iterator_to_array($part->getMimePart()->bodyToIterable(), false));
         $this->assertSame($content, base64_decode($sent));
         $this->assertSame($content, $part->getRawContent());
+
+        unset($part);
+        $this->assertIsResource($reader, 'The stream of the caller should stay open');
+        fclose($reader);
+    }
+
+    /**
+     * Test that a pipe can still be closed by the caller after the part is sent
+     *
+     * @return void
+     */
+    public function testPipeStaysOpen(): void
+    {
+        // phpcs:ignore Magento2.Security.InsecureFunction
+        $pipe = popen('printf sample; exit 7', 'r');
+        $part = new MimePart(
+            $pipe,
+            'application/pdf',
+            'test.pdf',
+            MimeInterface::DISPOSITION_ATTACHMENT,
+            MimeInterface::ENCODING_BASE64
+        );
+        $sent = implode('', iterator_to_array($part->getMimePart()->bodyToIterable(), false));
+        unset($part);
+
+        $this->assertSame('sample', base64_decode($sent));
+        $this->assertSame(7, pclose($pipe));
+    }
+
+    /**
+     * Test that a failed write of the encoded copy is reported and does not change what is sent afterwards
+     *
+     * @param string $getter
+     * @param bool $throwOnError
+     * @return void
+     */
+    #[DataProvider('failedWriteDataProvider')]
+    #[RequiresFunction('posix_setrlimit')]
+    public function testFailedWrite(string $getter, bool $throwOnError): void
+    {
+        // More than 2 MB, so php://temp uses a file
+        $content = str_repeat("stream data\n", 262144);
+        $part = $this->createStreamPart($content, MimeInterface::ENCODING_BASE64);
+        $limits = posix_getrlimit();
+        [$soft, $hard] = array_map(
+            static fn ($limit) => $limit === 'unlimited' ? POSIX_RLIMIT_INFINITY : (int)$limit,
+            [$limits['soft filesize'], $limits['hard filesize']]
+        );
+        $error = null;
+
+        set_error_handler(
+            static fn (int $code, string $message) => $throwOnError ? throw new \Exception($message, $code) : true
+        );
+        posix_setrlimit(POSIX_RLIMIT_FSIZE, 2700000, $hard);
+        try {
+            $part->$getter();
+        } catch (InvalidArgumentException $e) {
+            $error = $e;
+        } finally {
+            posix_setrlimit(POSIX_RLIMIT_FSIZE, $soft, $hard);
+            restore_error_handler();
+        }
+
+        $this->assertNotNull($error, 'A partial copy should not be returned');
+        $sent = implode('', iterator_to_array($part->getMimePart()->bodyToIterable(), false));
+        $this->assertTrue($content === base64_decode($sent), 'The attachment should be sent unchanged');
+        $this->assertTrue($content === base64_decode($part->getContent()));
+    }
+
+    /**
+     * Data provider for testFailedWrite
+     *
+     * @return array
+     */
+    public static function failedWriteDataProvider(): array
+    {
+        return [
+            'encoded stream, error is logged' => ['getEncodedStream', false],
+            'encoded stream, error is thrown' => ['getEncodedStream', true],
+            'content, error is logged' => ['getContent', false],
+            'content, error is thrown' => ['getContent', true],
+        ];
     }
 
     /**
