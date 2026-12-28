@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Cms\Test\Unit\Model\Plugin;
+namespace Magento\Catalog\Test\Unit\BackwardCompatibility\Cms\Model\Plugin;
 
 use Magento\Catalog\Model\Product as CatalogProduct;
 use Magento\Cms\Model\Page;

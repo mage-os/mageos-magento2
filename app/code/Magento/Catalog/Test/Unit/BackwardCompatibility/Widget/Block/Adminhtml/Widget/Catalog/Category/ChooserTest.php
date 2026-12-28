@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Widget\Test\Unit\Block\Adminhtml\Widget\Catalog\Category;
+namespace Magento\Catalog\Test\Unit\BackwardCompatibility\Widget\Block\Adminhtml\Widget\Catalog\Category;
 
 use Magento\Backend\Block\Template\Context;
 use Magento\Catalog\Model\Category;

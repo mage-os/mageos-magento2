@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Widget\Test\Unit\Controller\Adminhtml\Widget\Instance;
+namespace Magento\Catalog\Test\Unit\BackwardCompatibility\Widget\Controller\Adminhtml\Widget\Instance;
 
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\RequestInterface;

@@ -52,7 +52,9 @@
         "psr-4": {
             "Magento\\Catalog\\": "",
             "Magento\\Backend\\": "BackwardCompatibility/Backend/",
-            "Magento\\MediaStorage\\": "BackwardCompatibility/MediaStorage/"
+            "Magento\\MediaStorage\\": "BackwardCompatibility/MediaStorage/",
+            "Magento\\Cms\\": "BackwardCompatibility/Cms/",
+            "Magento\\Widget\\": "BackwardCompatibility/Widget/"
         }
     }
 }

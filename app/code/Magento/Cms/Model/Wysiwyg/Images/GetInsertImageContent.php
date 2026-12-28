@@ -8,7 +8,6 @@ declare(strict_types=1);
 
 namespace Magento\Cms\Model\Wysiwyg\Images;
 
-use Magento\Catalog\Helper\Data as CatalogHelper;
 use Magento\Cms\Helper\Wysiwyg\Images as ImagesHelper;
 
 class GetInsertImageContent
@@ -19,18 +18,13 @@ class GetInsertImageContent
     private $imagesHelper;
 
     /**
-     * @var CatalogHelper
-     */
-    private $catalogHelper;
-
-    /**
      * @param ImagesHelper $imagesHelper
-     * @param CatalogHelper $catalogHelper
+     * @param object|null $catalogHelper Retained for callers using the former named argument.
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
-    public function __construct(ImagesHelper $imagesHelper, CatalogHelper $catalogHelper)
+    public function __construct(ImagesHelper $imagesHelper, ?object $catalogHelper = null)
     {
         $this->imagesHelper = $imagesHelper;
-        $this->catalogHelper = $catalogHelper;
     }
 
     /**
@@ -50,7 +44,6 @@ class GetInsertImageContent
     ): string {
         $filename = $this->imagesHelper->idDecode($encodedFilename);
 
-        $this->catalogHelper->setStoreId($storeId);
         $this->imagesHelper->setStoreId($storeId);
 
         if ($forceStaticPath) {

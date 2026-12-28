@@ -30,7 +30,7 @@ class Layout extends Template implements RendererInterface
     protected $_template = 'Magento_Widget::instance/edit/layout.phtml';
 
     /**
-     * @var \Magento\Catalog\Model\Product\Type
+     * @var \Magento\Widget\Model\ProductTypeListInterface
      */
     protected $_productType;
 
@@ -41,13 +41,13 @@ class Layout extends Template implements RendererInterface
 
     /**
      * @param \Magento\Backend\Block\Template\Context $context
-     * @param \Magento\Catalog\Model\Product\Type $productType
+     * @param \Magento\Widget\Model\ProductTypeListInterface $productType
      * @param array $data
      * @param Json|null $serializer
      */
     public function __construct(
         \Magento\Backend\Block\Template\Context $context,
-        \Magento\Catalog\Model\Product\Type $productType,
+        \Magento\Widget\Model\ProductTypeListInterface $productType,
         array $data = [],
         ?Json $serializer = null
     ) {
@@ -165,6 +165,28 @@ class Layout extends Template implements RendererInterface
     {
         $options = [];
         $options[] = ['value' => '', 'label' => $this->escapeHtmlAttr(__('-- Please Select --'))];
+        if ($this->_productType->getTypes()) {
+            array_push($options, ...$this->getCatalogDisplayOnOptions());
+        }
+        $options[] = [
+            'label' => $this->escapeHtmlAttr(__('Generic Pages')),
+            'value' => [
+                ['value' => 'all_pages', 'label' => $this->escapeHtmlAttr(__('All Pages'))],
+                ['value' => 'pages', 'label' => $this->escapeHtmlAttr(__('Specified Page'))],
+                ['value' => 'page_layouts', 'label' => $this->escapeHtmlAttr(__('Page Layouts'))],
+            ],
+        ];
+        return $options;
+    }
+
+    /**
+     * Get the options for the pages of Magento_Catalog
+     *
+     * @return array
+     */
+    private function getCatalogDisplayOnOptions(): array
+    {
+        $options = [];
         $options[] = [
             'label' => __('Categories'),
             'value' => [
@@ -172,6 +194,7 @@ class Layout extends Template implements RendererInterface
                 ['value' => 'notanchor_categories', 'label' => $this->escapeHtmlAttr(__('Non-Anchor Categories'))],
             ],
         ];
+        $productsOptions = [];
         foreach ($this->_productType->getTypes() as $typeId => $type) {
             $productsOptions[] = [
                 'value' => $typeId . '_products',
@@ -183,14 +206,7 @@ class Layout extends Template implements RendererInterface
             ['value' => 'all_products', 'label' => $this->escapeHtmlAttr(__('All Product Types'))]
         );
         $options[] = ['label' => $this->escapeHtmlAttr(__('Products')), 'value' => $productsOptions];
-        $options[] = [
-            'label' => $this->escapeHtmlAttr(__('Generic Pages')),
-            'value' => [
-                ['value' => 'all_pages', 'label' => $this->escapeHtmlAttr(__('All Pages'))],
-                ['value' => 'pages', 'label' => $this->escapeHtmlAttr(__('Specified Page'))],
-                ['value' => 'page_layouts', 'label' => $this->escapeHtmlAttr(__('Page Layouts'))],
-            ],
-        ];
+
         return $options;
     }
 
