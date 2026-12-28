@@ -10,6 +10,8 @@
     <module name="Magento_OpenSearch">
         <sequence>
             <module name="Magento_Elasticsearch"/>
+            <!-- Both adapters set the fallback engine. Preserve OpenSearch when both are installed. -->
+            <module name="Magento_Elasticsearch8"/>
             <module name="Magento_Config"/>
         </sequence>
     </module>

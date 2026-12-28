@@ -14,10 +14,7 @@ It allows to:
 
 This module is one of the base modules. You cannot disable or uninstall this module.
 
-This module is dependent on the following modules:
-
-- `Magento_Store`
-- `Magento_AdminNotification`
+The indexer configuration loads after `Magento_Store`. The indexer can run without Admin Notification.
 
 This module creates the following tables in the database:
 

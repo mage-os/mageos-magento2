@@ -7,7 +7,9 @@
     "require": {
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
-        "magento/magento-composer-installer": "*"
+        "magento/magento-composer-installer": "*",
+        "magento/module-layered-navigation": "*",
+        "magento/module-swatches": "*"
     },
     "type": "magento2-module",
     "license": [

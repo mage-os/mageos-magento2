@@ -12,9 +12,6 @@
         "magento/module-catalog-rule": "*",
         "magento/module-configurable-product": "*"
     },
-    "suggest": {
-        "magento/module-catalog-rule": "*"
-    },
     "type": "magento2-module",
     "license": [
         "OSL-3.0",

@@ -67,6 +67,23 @@ class IndexTest extends TestCase
         );
     }
 
+    public function testSingleSchemaWithoutDefault(): void
+    {
+        $this->requestMock->method('getParam')->willReturnCallback(
+            static fn ($key, $default = null) => $default
+        );
+        $this->urlBuilder->method('getBaseUrl')->willReturn('https://example.test/');
+        $this->schemaTypeMock->expects(self::once())->method('getSchemaUrlPath')
+            ->with('all')->willReturn('/test');
+        self::assertSame('https://example.test/test', $this->index->getSchemaUrl());
+    }
+
+    public function testNoSchemaProvider(): void
+    {
+        $this->index->unsetData('schema_types');
+        self::assertNull($this->index->getSchemaUrl());
+    }
+
     /**
      * Test that the passed URL parameter is used when it is a valid schema type.
      *

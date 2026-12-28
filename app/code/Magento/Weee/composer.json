@@ -25,7 +25,6 @@
         "magento/module-tax-class": "*"
     },
     "suggest": {
-        "magento/module-bundle": "*",
         "magento/module-checkout": "*",
         "magento/module-swatches": "*"
     },
