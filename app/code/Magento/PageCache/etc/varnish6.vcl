@@ -21,7 +21,7 @@ backend default {
 acl purge {
 /* {{ ips }} */
 }
-
+/* {{ soft_refresh }} */
 sub vcl_recv {
     if (req.restarts > 0) {
         set req.hash_always_miss = true;
