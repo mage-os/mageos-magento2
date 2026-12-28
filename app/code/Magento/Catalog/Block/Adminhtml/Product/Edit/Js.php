@@ -106,6 +106,9 @@ class Js extends \Magento\Backend\Block\Template
     public function getAllRatesByProductClassJson()
     {
         $result = [];
+        if ($this->calculationService instanceof \Magento\Catalog\Model\Product\Price\UnavailableTaxCalculation) {
+            return $this->jsonHelper->jsonEncode($result);
+        }
         foreach ($this->productTaxClassSource->getAllOptions() as $productTaxClass) {
             $taxClassId = $productTaxClass['value'];
             $taxRate = $this->calculationService->getDefaultCalculatedRate(

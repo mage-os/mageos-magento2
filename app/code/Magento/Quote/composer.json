@@ -19,7 +19,8 @@
         "magento/module-sales-sequence": "*",
         "magento/module-store-config": "*",
         "magento/module-store": "*",
-        "magento/module-tax": "*"
+        "magento/module-tax": "*",
+        "magento/module-tax-class": "*"
     },
     "suggest": {
         "magento/module-catalog-rule": "*",
@@ -43,7 +44,8 @@
             "Magento\\Checkout\\": "BackwardCompatibility/Checkout/",
             "Magento\\Payment\\": "BackwardCompatibility/Payment/",
             "Magento\\Sales\\": "BackwardCompatibility/Sales/",
-            "Magento\\Backend\\": "BackwardCompatibility/Backend/"
+            "Magento\\Backend\\": "BackwardCompatibility/Backend/",
+            "Magento\\Tax\\": "BackwardCompatibility/Tax/"
         }
     }
 }

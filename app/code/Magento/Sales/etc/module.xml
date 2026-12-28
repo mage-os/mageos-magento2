@@ -14,6 +14,7 @@
             <module name="Magento_Payment"/>
             <module name="Magento_SalesSequence"/>
             <module name="Magento_Quote"/>
+            <module name="Magento_CheckoutApi"/>
         </sequence>
     </module>
 </config>

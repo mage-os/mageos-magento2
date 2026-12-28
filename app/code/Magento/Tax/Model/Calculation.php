@@ -31,22 +31,22 @@ class Calculation extends \Magento\Framework\Model\AbstractModel implements Rese
     /**
      * Identifier constant for Tax calculation before discount excluding TAX
      */
-    public const CALC_TAX_BEFORE_DISCOUNT_ON_EXCL = '0_0';
+    public const CALC_TAX_BEFORE_DISCOUNT_ON_EXCL = Config::CALC_TAX_BEFORE_DISCOUNT_ON_EXCL;
 
     /**
      * Identifier constant for Tax calculation before discount including TAX
      */
-    public const CALC_TAX_BEFORE_DISCOUNT_ON_INCL = '0_1';
+    public const CALC_TAX_BEFORE_DISCOUNT_ON_INCL = Config::CALC_TAX_BEFORE_DISCOUNT_ON_INCL;
 
     /**
      * Identifier constant for Tax calculation after discount excluding TAX
      */
-    public const CALC_TAX_AFTER_DISCOUNT_ON_EXCL = '1_0';
+    public const CALC_TAX_AFTER_DISCOUNT_ON_EXCL = Config::CALC_TAX_AFTER_DISCOUNT_ON_EXCL;
 
     /**
      * Identifier constant for Tax calculation after discount including TAX
      */
-    public const CALC_TAX_AFTER_DISCOUNT_ON_INCL = '1_1';
+    public const CALC_TAX_AFTER_DISCOUNT_ON_INCL = Config::CALC_TAX_AFTER_DISCOUNT_ON_INCL;
 
     /**
      * Identifier constant for unit based calculation
@@ -425,19 +425,19 @@ class Calculation extends \Magento\Framework\Model\AbstractModel implements Rese
         $request = new \Magento\Framework\DataObject();
         $request->setCountryId(
             $this->_scopeConfig->getValue(
-                \Magento\Shipping\Model\Config::XML_PATH_ORIGIN_COUNTRY_ID,
+                \Magento\Store\Model\ShippingOrigin::XML_PATH_ORIGIN_COUNTRY_ID,
                 \Magento\Store\Model\ScopeInterface::SCOPE_STORE,
                 $store
             )
         )->setRegionId(
             $this->_scopeConfig->getValue(
-                \Magento\Shipping\Model\Config::XML_PATH_ORIGIN_REGION_ID,
+                \Magento\Store\Model\ShippingOrigin::XML_PATH_ORIGIN_REGION_ID,
                 \Magento\Store\Model\ScopeInterface::SCOPE_STORE,
                 $store
             )
         )->setPostcode(
             $this->_scopeConfig->getValue(
-                \Magento\Shipping\Model\Config::XML_PATH_ORIGIN_POSTCODE,
+                \Magento\Store\Model\ShippingOrigin::XML_PATH_ORIGIN_POSTCODE,
                 \Magento\Store\Model\ScopeInterface::SCOPE_STORE,
                 $store
             )

@@ -13,7 +13,7 @@ use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Sales\Api\Data\CreditmemoInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\AbstractModel;
-use Magento\Sales\Model\EntityInterface;
+use Magento\CheckoutApi\Model\TaxDocumentInterface;
 
 /**
  * Order creditmemo model
@@ -30,7 +30,7 @@ use Magento\Sales\Model\EntityInterface;
  * @SuppressWarnings(PHPMD.TooManyFields)
  * @since 100.0.2
  */
-class Creditmemo extends AbstractModel implements EntityInterface, CreditmemoInterface
+class Creditmemo extends AbstractModel implements TaxDocumentInterface, CreditmemoInterface
 {
     public const STATE_OPEN = 1;
 

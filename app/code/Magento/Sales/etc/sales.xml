@@ -30,4 +30,23 @@
         <available_product_type name="simple"/>
         <available_product_type name="virtual"/>
     </order>
+    <section name="quote">
+        <group name="totals">
+            <item name="tax">
+                <renderer name="adminhtml" instance="Magento\Sales\Block\Adminhtml\Order\Create\Totals\Tax"/>
+            </item>
+            <item name="subtotal">
+                <renderer name="adminhtml" instance="Magento\Sales\Block\Adminhtml\Order\Create\Totals\Subtotal"/>
+            </item>
+            <item name="shipping">
+                <renderer name="adminhtml" instance="Magento\Sales\Block\Adminhtml\Order\Create\Totals\Shipping"/>
+            </item>
+            <item name="discount">
+                <renderer name="adminhtml" instance="Magento\Sales\Block\Adminhtml\Order\Create\Totals\Discount"/>
+            </item>
+            <item name="grand_total">
+                <renderer name="adminhtml" instance="Magento\Sales\Block\Adminhtml\Order\Create\Totals\Grandtotal"/>
+            </item>
+        </group>
+    </section>
 </config>

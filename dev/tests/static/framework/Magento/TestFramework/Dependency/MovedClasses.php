@@ -82,7 +82,8 @@ class MovedClasses
     private function findMovedClasses(): array
     {
         $ownerNames = [];
-        foreach ((new ComponentRegistrar())->getPaths(ComponentRegistrar::MODULE) as $moduleName => $moduleDir) {
+        $modules = (new ComponentRegistrar())->getPaths(ComponentRegistrar::MODULE);
+        foreach ($modules as $moduleName => $moduleDir) {
             $directory = $moduleDir . '/' . self::DIRECTORY;
             if (!is_dir($directory)) {
                 continue;
@@ -91,9 +92,21 @@ class MovedClasses
                 new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS)
             );
             foreach ($files as $file) {
-                $class = str_replace('/', '\\', substr($file->getPathname(), strlen($directory), -strlen('.php')));
-                $ownerNames[strstr($moduleName, '_', true) . $class] =
-                    str_replace('_', '\\', $moduleName) . '\\' . self::DIRECTORY . $class;
+                if ($file->getExtension() !== 'php') {
+                    continue;
+                }
+                $path = substr($file->getPathname(), strlen($directory) + 1, -strlen('.php'));
+                [$original, $relative] = explode('/', $path, 2);
+                $vendor = strstr($moduleName, '_', true);
+                $class = $vendor . '\\' . str_replace('/', '\\', $path);
+                $ownerNames[$class] = str_replace('_', '\\', $moduleName) . '\\' . self::DIRECTORY
+                    . '\\' . str_replace('/', '\\', $path);
+
+                // An explicit factory belongs to its own module even when its product has moved.
+                $source = $modules[$vendor . '_' . $original] ?? null;
+                if ($source && is_file($source . '/' . $relative . 'Factory.php')) {
+                    $ownerNames[$class . 'Factory'] = $class . 'Factory';
+                }
             }
         }
 

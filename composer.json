@@ -447,7 +447,12 @@
             ],
             "Magento\\Tax\\": [
                 "app/code/Magento/TaxClass/BackwardCompatibility/Tax/",
-                "app/code/Magento/Reports/BackwardCompatibility/Tax/"
+                "app/code/Magento/Reports/BackwardCompatibility/Tax/",
+                "app/code/Magento/Checkout/BackwardCompatibility/Tax/",
+                "app/code/Magento/Quote/BackwardCompatibility/Tax/",
+                "app/code/Magento/Sales/BackwardCompatibility/Tax/",
+                "app/code/Magento/CheckoutApi/BackwardCompatibility/Tax/",
+                "app/code/Magento/Catalog/BackwardCompatibility/Tax/"
             ],
             "Magento\\Newsletter\\": "app/code/Magento/Customer/BackwardCompatibility/Newsletter/",
             "Magento\\Sales\\": [

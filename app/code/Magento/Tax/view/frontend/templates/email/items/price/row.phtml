@@ -26,6 +26,6 @@ $_order = $_item->getOrder();
     <?php if ($block->displayBothPrices()) : ?>
         <br /><span class="label"><?= $block->escapeHtml(__('Incl. Tax')) ?>:</span>
     <?php endif; ?>
-    <?php $_incl = $this->helper(\Magento\Checkout\Helper\Data::class)->getSubtotalInclTax($_item); ?>
+    <?php $_incl = $block->getCheckoutHelper()->getSubtotalInclTax($_item); ?>
     <?= /* @noEscape */ $_order->formatPrice($_incl) ?>
 <?php endif; ?>

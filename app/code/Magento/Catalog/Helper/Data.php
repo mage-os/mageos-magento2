@@ -5,6 +5,7 @@
  */
 namespace Magento\Catalog\Helper;
 
+use Magento\Catalog\Model\Product\Price\UnavailableTaxCalculation;
 use Magento\Catalog\Api\CategoryRepositoryInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Store\Model\ScopeInterface;
@@ -526,6 +527,9 @@ class Data extends \Magento\Framework\App\Helper\AbstractHelper
 
         $store = $this->_storeManager->getStore($store);
         if ($this->_taxConfig->needPriceConversion($store)) {
+            if ($this->_taxCalculationService instanceof UnavailableTaxCalculation) {
+                throw new \Magento\Framework\Exception\LocalizedException(__('Tax calculation is unavailable.'));
+            }
             if ($priceIncludesTax === null) {
                 $priceIncludesTax = $this->_taxConfig->priceIncludesTax($store);
             }

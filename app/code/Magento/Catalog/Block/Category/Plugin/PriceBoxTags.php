@@ -6,13 +6,12 @@
 
 namespace Magento\Catalog\Block\Category\Plugin;
 
-use Magento\Catalog\Model\Product;
+use Magento\Catalog\Pricing\Price\TaxRateIdsInterface;
 use Magento\Customer\Model\Session;
 use Magento\Framework\App\ScopeResolverInterface;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\Pricing\Render\PriceBox;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
-use Magento\Tax\Model\Calculation as TaxCalculation;
 
 class PriceBoxTags
 {
@@ -30,16 +29,16 @@ class PriceBoxTags
      * @var PriceCurrencyInterface
      */
     private $priceCurrency;
-    
+
     /**
      * @var ScopeResolverInterface
      */
     private $scopeResolver;
 
     /**
-     * @var TaxCalculation
+     * @var TaxRateIdsInterface
      */
-    private $taxCalculation;
+    private $taxRateIds;
 
     /**
      * PriceBoxTags constructor.
@@ -47,13 +46,17 @@ class PriceBoxTags
      * @param TimezoneInterface $dateTime
      * @param ScopeResolverInterface $scopeResolver
      * @param Session $customerSession
+     * @param TaxRateIdsInterface|null $taxRateIds
      */
     public function __construct(
         PriceCurrencyInterface $priceCurrency,
         TimezoneInterface $dateTime,
         ScopeResolverInterface $scopeResolver,
-        Session $customerSession
+        Session $customerSession,
+        ?TaxRateIdsInterface $taxRateIds = null
     ) {
+        $this->taxRateIds = $taxRateIds
+            ?? \Magento\Framework\App\ObjectManager::getInstance()->get(TaxRateIdsInterface::class);
         $this->dateTime = $dateTime;
         $this->customerSession = $customerSession;
         $this->priceCurrency = $priceCurrency;
@@ -67,67 +70,17 @@ class PriceBoxTags
      */
     public function afterGetCacheKey(PriceBox $subject, $result)
     {
+        $scopeId = $this->scopeResolver->getScope()->getId();
         return implode(
             '-',
             [
                 $result,
                 $this->priceCurrency->getCurrency()->getCode(),
-                $this->dateTime->scopeDate($this->scopeResolver->getScope()->getId())->format('Ymd'),
-                $this->scopeResolver->getScope()->getId(),
+                $this->dateTime->scopeDate($scopeId)->format('Ymd'),
+                $scopeId,
                 $this->customerSession->getCustomerGroupId(),
-                $this->getTaxRateIds($subject),
+                implode('_', $this->taxRateIds->getRateIds($subject, $this->customerSession, $scopeId)),
             ]
         );
-    }
-
-    /**
-     * @param PriceBox $subject
-     * @return string
-     */
-    private function getTaxRateIds(PriceBox $subject)
-    {
-        $rateIds = [];
-
-        $customerSession = $this->customerSession;
-        $billingAddress = $customerSession->getDefaultTaxBillingAddress();
-        $shippingAddress = $customerSession->getDefaultTaxShippingAddress();
-        $customerTaxClassId = $customerSession->getCustomerTaxClassId();
-
-        if (!empty($billingAddress)) {
-            $billingAddress = new \Magento\Framework\DataObject($billingAddress);
-        }
-        if (!empty($shippingAddress)) {
-            $shippingAddress = new \Magento\Framework\DataObject($shippingAddress);
-        }
-
-        if (!empty($billingAddress) || !empty($shippingAddress)) {
-            $rateRequest = $this->getTaxCalculation()->getRateRequest(
-                $shippingAddress,
-                $billingAddress,
-                $customerTaxClassId,
-                $this->scopeResolver->getScope()->getId(),
-                $this->customerSession->getCustomerId()
-            );
-
-            $rateRequest->setProductClassId($subject->getSaleableItem()->getTaxClassId());
-            $rateIds = $this->getTaxCalculation()->getResource()->getRateIds($rateRequest);
-        }
-
-        return implode('_', $rateIds);
-    }
-
-    /**
-     * Get the TaxCalculation model
-     *
-     * @return \Magento\Tax\Model\Calculation
-     *
-     * @deprecated 101.0.0
-     */
-    private function getTaxCalculation()
-    {
-        if ($this->taxCalculation === null) {
-            $this->taxCalculation = \Magento\Framework\App\ObjectManager::getInstance()->get(TaxCalculation::class);
-        }
-        return $this->taxCalculation;
     }
 }

@@ -10,7 +10,7 @@ use Magento\Directory\Model\RegionFactory;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Setup\Patch\DataPatchInterface;
 use Magento\Framework\Setup\Patch\PatchVersionInterface;
-use Magento\Tax\Setup\TaxSetup;
+use Magento\Tax\Setup\ProductTaxSetup;
 use Magento\Tax\Setup\TaxSetupFactory;
 
 /**
@@ -55,7 +55,7 @@ class AddTaxAttributeAndTaxClasses implements DataPatchInterface, PatchVersionIn
      */
     public function apply()
     {
-        /** @var TaxSetup $taxSetup */
+        /** @var ProductTaxSetup $taxSetup */
         $taxSetup = $this->taxSetupFactory->create(['resourceName' => 'tax_setup', 'setup' => $this->moduleDataSetup]);
 
         /**

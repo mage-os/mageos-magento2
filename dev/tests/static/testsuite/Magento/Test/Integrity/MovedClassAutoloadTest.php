@@ -79,6 +79,20 @@ class MovedClassAutoloadTest extends TestCase
     }
 
     /**
+     * An explicit factory can remain behind when its product moves.
+     */
+    public function testExplicitFactoryOwnership(): void
+    {
+        $moved = new \Magento\TestFramework\Dependency\MovedClasses();
+        $factory = \Magento\Tax\Setup\TaxSetupFactory::class;
+        self::assertSame($factory, $moved->getOwnerName($factory));
+        self::assertStringStartsWith(
+            'Magento\Sales\BackwardCompatibility\\',
+            $moved->getOwnerName(\Magento\Tax\Setup\TaxSetup::class)
+        );
+    }
+
+    /**
      * Read the PSR-4 rules that point to a BackwardCompatibility directory
      *
      * @param string $file

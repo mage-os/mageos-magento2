@@ -9,8 +9,7 @@
         "magento/framework": "*",
         "magento/module-catalog": "*",
         "magento/module-eav": "*",
-        "magento/module-store-config": "*",
-        "magento/module-tax": "*"
+        "magento/module-store-config": "*"
     },
     "suggest": {
         "magento/module-bundle": "*",
