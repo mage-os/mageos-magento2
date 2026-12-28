@@ -898,6 +898,21 @@ class QuoteTest extends TestCase
     /**
      * @return void
      */
+    public function testCannotAddProductsWithoutInventory(): void
+    {
+        $quote = (new ObjectManager($this))->getObject(
+            Quote::class,
+            ['stockRegistry' => new \Magento\Catalog\Model\Product\Stock\UnavailableStockRegistry()]
+        );
+        $this->productMock->expects(self::never())->method('isSalable');
+        $this->expectException(\Magento\Framework\Exception\LocalizedException::class);
+        $this->expectExceptionMessage('Product that you are trying to add is not available.');
+        $quote->addProduct($this->productMock, new DataObject(['qty' => 1]));
+    }
+
+    /**
+     * @return void
+     */
     public function testAddProductException(): void
     {
         $this->expectException('Magento\Framework\Exception\LocalizedException');

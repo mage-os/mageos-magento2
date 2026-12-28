@@ -9,7 +9,6 @@
         "magento/framework": "*",
         "magento/module-captcha": "*",
         "magento/module-catalog": "*",
-        "magento/module-catalog-inventory": "*",
         "magento/module-config": "*",
         "magento/module-customer": "*",
         "magento/module-directory": "*",

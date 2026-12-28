@@ -13,15 +13,10 @@ use Magento\Framework\Data\Graph;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Keeps new circular dependencies out of the composer.json files of the core modules
- *
- * The <sequence> in module.xml needs no test, because the module list loader rejects cycles there.
+ * Detect any cycle in the Composer requirements of core modules.
  */
 class CircularDependencyTest extends TestCase
 {
-    /**
-     * Fails for each required module that depends on the requiring module, unless the pair is already known
-     */
     public function testNoNewCircularDependencies(): void
     {
         $requiredModules = $this->getRequiredModules();
@@ -29,59 +24,54 @@ class CircularDependencyTest extends TestCase
             $this->markTestSkipped('The core modules are not in app/code.');
         }
 
+        $cycles = $this->findCycles($requiredModules);
+        self::assertEmpty($cycles, "Circular dependencies in module composer.json files\n" . implode("\n", $cycles));
+    }
+
+    /**
+     * A common dependency is fine. A return path or a self-reference is a cycle.
+     */
+    public function testDetectsReturnPaths(): void
+    {
+        $graph = ['A' => ['B', 'C'], 'B' => ['C'], 'C' => [], 'D' => []];
+        self::assertSame([], $this->findCycles($graph));
+
+        $graph['C'][] = 'A';
+        $graph['D'][] = 'D';
+        $cycles = $this->findCycles($graph);
+        self::assertContains('A -> B -> C -> A', $cycles);
+        self::assertContains('A -> C -> A', $cycles);
+        self::assertContains('D -> D', $cycles);
+    }
+
+    /**
+     * Report a path back to the requiring module for each edge that closes a cycle.
+     *
+     * @param array<string, string[]> $requiredModules
+     * @return string[]
+     */
+    private function findCycles(array $requiredModules): array
+    {
+        $cycles = [];
         $relations = [];
         foreach ($requiredModules as $module => $dependencies) {
             foreach ($dependencies as $dependency) {
+                if ($module === $dependency) {
+                    $cycles[] = $module . ' -> ' . $module;
+                    continue;
+                }
                 $relations[] = [$module, $dependency];
             }
         }
         $graph = new Graph(array_keys($requiredModules), $relations);
-
-        $knownDependencies = include __DIR__ . '/_files/circular_dependency_test/known_dependencies.php';
-        $errors = [];
-        foreach ($requiredModules as $module => $dependencies) {
-            foreach (array_diff($dependencies, $knownDependencies[$module] ?? []) as $dependency) {
-                $pathBack = $graph->findPathsToReachableNodes($dependency)[$module] ?? null;
-                if ($pathBack) {
-                    $errors[] = sprintf('%s -> %s', $module, implode(' -> ', $pathBack));
-                }
+        $paths = [];
+        foreach ($relations as [$module, $dependency]) {
+            $paths[$dependency] ??= $graph->findPathsToReachableNodes($dependency);
+            if (isset($paths[$dependency][$module])) {
+                $cycles[] = $module . ' -> ' . implode(' -> ', $paths[$dependency][$module]);
             }
         }
-
-        $this->assertEmpty(
-            $errors,
-            "New circular dependencies between modules. One new requirement in composer.json can close several\n"
-            . "cycles. If it points to a more basic module, such as Magento_Ui, an older requirement causes the\n"
-            . "cycle: add the new one to _files/circular_dependency_test/known_dependencies.php. Otherwise remove\n"
-            . "it or turn it around.\n"
-            . implode("\n", $errors)
-        );
-    }
-
-    /**
-     * Fails for known dependencies that are gone, because they could come back unnoticed
-     */
-    public function testKnownDependenciesAreStillRequired(): void
-    {
-        $requiredModules = $this->getRequiredModules();
-        if (!$requiredModules) {
-            $this->markTestSkipped('The core modules are not in app/code.');
-        }
-
-        $errors = [];
-        $knownDependencies = include __DIR__ . '/_files/circular_dependency_test/known_dependencies.php';
-        foreach ($knownDependencies as $module => $dependencies) {
-            foreach (array_diff($dependencies, $requiredModules[$module] ?? []) as $dependency) {
-                $errors[] = sprintf('%s -> %s', $module, $dependency);
-            }
-        }
-
-        $this->assertEmpty(
-            $errors,
-            "These modules no longer require each other. Remove the entries from\n"
-            . "_files/circular_dependency_test/known_dependencies.php, so they can't come back:\n"
-            . implode("\n", $errors)
-        );
+        return $cycles;
     }
 
     /**

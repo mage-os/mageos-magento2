@@ -37,7 +37,7 @@ use Magento\Catalog\Model\ResourceModel\Eav\Attribute;
 use Magento\Catalog\Model\ResourceModel\Product;
 use Magento\CatalogInventory\Block\Adminhtml\Form\Field\Stock as StockField;
 use Magento\CatalogInventory\Model\Source\Stock as StockSourceModel;
-use Magento\CatalogInventory\Model\Stock as StockModel;
+use Magento\CatalogInventory\Api\Data\StockStatusInterface;
 use Magento\Eav\Model\Entity\Attribute\Backend\Datetime;
 use Magento\Eav\Model\Entity\Attribute\ScopedAttributeInterface;
 use Magento\Eav\Model\Entity\Attribute\Source\Boolean;
@@ -892,7 +892,7 @@ class CategorySetup extends EavSetup
                         'input_renderer' => StockField::class,
                         'source' => StockSourceModel::class,
                         'global' => ScopedAttributeInterface::SCOPE_GLOBAL,
-                        'default' => StockModel::STOCK_IN_STOCK,
+                        'default' => StockStatusInterface::STATUS_IN_STOCK,
                         'user_defined' => false,
                         'visible' => true,
                         'required' => false,

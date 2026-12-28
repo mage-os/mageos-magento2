@@ -2430,7 +2430,7 @@ class Product extends \Magento\Catalog\Model\AbstractModel implements
     {
         $stockItem = null;
         $extendedAttributes = $this->getExtensionAttributes();
-        if ($extendedAttributes !== null) {
+        if ($extendedAttributes !== null && method_exists($extendedAttributes, 'getStockItem')) {
             $stockItem = $extendedAttributes->getStockItem();
         }
         $stockData = $this->getStockData();

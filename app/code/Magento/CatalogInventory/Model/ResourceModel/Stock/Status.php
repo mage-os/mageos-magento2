@@ -6,6 +6,7 @@
 namespace Magento\CatalogInventory\Model\ResourceModel\Stock;
 
 use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\Product\Stock\StockStatusResourceInterface;
 use Magento\CatalogInventory\Api\StockConfigurationInterface;
 use Magento\CatalogInventory\Model\Stock;
 use Magento\Eav\Model\Config;
@@ -29,7 +30,7 @@ use Magento\Store\Model\WebsiteFactory;
  * @link https://developer.adobe.com/commerce/webapi/rest/inventory/inventory-api-reference.html
  * @since 100.0.2
  */
-class Status extends AbstractDb
+class Status extends AbstractDb implements StockStatusResourceInterface
 {
     /**
      * Store model manager

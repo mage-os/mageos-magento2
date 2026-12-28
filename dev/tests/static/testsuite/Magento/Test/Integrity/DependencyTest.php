@@ -508,6 +508,8 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
             'Magento\CardinalCommerce' => 'Magento\Checkout',
             // Customer mutations expose is_subscribed and must be able to update subscriptions.
             'Magento\CustomerGraphQl' => 'Magento\Newsletter',
+            // The shopping cart plugin loads the guest quote and persists its customer assignment.
+            'Magento\LoginAsCustomerQuote' => 'Magento\Quote',
             // The page cache plugin needs the preference for GetLoggedAsCustomerAdminIdInterface.
             'Magento\LoginAsCustomerPageCache' => 'Magento\LoginAsCustomer',
             // Both product-type adapters need the attributes installed by the MSRP setup patch.
@@ -517,6 +519,8 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
             'Magento\Payment' => 'Magento\Ui',
             // The PayPal CAPTCHA mixin extends the checkout payment method list.
             'Magento\PaypalCaptcha' => 'Magento\Checkout',
+            // Order placement relies on the stock validation, subtraction and rollback observers.
+            'Magento\Sales' => 'Magento\CatalogInventory',
             // Order addresses use CountryCodeEnum from the customer schema.
             'Magento\SalesGraphQl' => 'Magento\CustomerGraphQl',
             // The rules field extends the Cart type defined in QuoteGraphQl.

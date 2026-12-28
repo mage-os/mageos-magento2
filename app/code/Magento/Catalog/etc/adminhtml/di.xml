@@ -65,13 +65,6 @@
             <argument name="frontendUrlBuilder" xsi:type="object">Magento\Framework\Url</argument>
         </arguments>
     </type>
-    <type name="Magento\Framework\App\Rss\RssManagerInterface">
-        <arguments>
-            <argument name="dataProviders" xsi:type="array">
-                <item name="notifystock" xsi:type="string">Magento\Catalog\Block\Adminhtml\Rss\NotifyStock</item>
-            </argument>
-        </arguments>
-    </type>
     <type name="Magento\Catalog\Model\Indexer\Category\Product\Action\Full">
         <plugin name="invalidate_pagecache_after_full_reindex" type="Magento\Catalog\Plugin\Model\Indexer\Category\Product\Execute" />
     </type>

@@ -10,7 +10,6 @@
         "magento/module-authorization": "*",
         "magento/module-backend": "*",
         "magento/module-catalog": "*",
-        "magento/module-catalog-inventory": "*",
         "magento/module-checkout-api": "*",
         "magento/module-customer": "*",
         "magento/module-directory": "*",

@@ -372,6 +372,9 @@
         </arguments>
     </type>
     <type name="Magento\Framework\Pricing\Adjustment\Collection">
+        <arguments>
+            <argument name="adjustments" xsi:type="array"/>
+        </arguments>
     </type>
     <type name="Magento\Catalog\Model\Product\ReservedAttributeList">
         <arguments>
@@ -947,6 +950,7 @@
     <type name="Magento\Catalog\Model\ProductRenderList">
         <arguments>
             <argument name="collectionProcessor" xsi:type="object">Magento\Catalog\Model\Api\SearchCriteria\ProductCollectionProcessor</argument>
+            <argument name="productAttributes" xsi:type="array"/>
         </arguments>
     </type>
     <preference for="Magento\Catalog\Model\ResourceModel\Product\BaseSelectProcessorInterface" type="Magento\Catalog\Model\ResourceModel\Product\CompositeWithWebsiteProcessor" />
@@ -1043,6 +1047,7 @@
             <argument name="estimators" xsi:type="array">
                 <item name="default" xsi:type="object">Magento\Catalog\Model\Indexer\Price\BatchSizeManagement</item>
             </argument>
+            <argument name="batchSizeAdjusters" xsi:type="array"/>
         </arguments>
     </type>
     <virtualType name="Magento\Catalog\Model\Indexer\Price\CompositeProductBatchSizeManagement" type="Magento\Framework\Indexer\BatchSizeManagement">
@@ -1467,4 +1472,50 @@
                 type="Magento\Catalog\Model\Product\Price\UnavailableTaxCalculation"/>
     <preference for="Magento\Catalog\Pricing\Price\TaxRateIdsInterface"
                 type="Magento\Catalog\Pricing\Price\NoTaxRateIds"/>
+    <preference for="Magento\CatalogInventory\Api\StockConfigurationInterface"
+                type="Magento\CatalogInventory\Model\Configuration" />
+    <type name="Magento\CatalogInventory\Model\Configuration">
+        <arguments>
+            <argument name="config" xsi:type="object">Magento\Catalog\Model\ProductTypes\Config\Proxy</argument>
+        </arguments>
+    </type>
+    <preference for="Magento\CatalogInventory\Api\StockRegistryInterface"
+                type="Magento\Catalog\Model\Product\Stock\UnavailableStockRegistry"/>
+    <preference for="Magento\CatalogInventory\Model\Spi\StockRegistryProviderInterface"
+                type="Magento\Catalog\Model\Product\Stock\UnavailableStockRegistry"/>
+    <preference for="Magento\Catalog\Model\Product\Stock\StockStatusResourceInterface"
+                type="Magento\Catalog\Model\Product\Stock\UnavailableStockStatus"/>
+    <preference for="Magento\CatalogInventory\Api\StockStateInterface"
+                type="Magento\Catalog\Model\Product\Stock\UnavailableStockState"/>
+    <virtualType name="Magento\Checkout\Model\Session\Storage" type="Magento\Framework\Session\Storage">
+        <arguments>
+            <argument name="namespace" xsi:type="string">checkout</argument>
+        </arguments>
+    </virtualType>
+    <type name="Magento\Checkout\Model\Session">
+        <arguments>
+            <argument name="storage" xsi:type="object">Magento\Checkout\Model\Session\Storage</argument>
+        </arguments>
+    </type>
+    <preference for="Magento\Checkout\Model\Cart\RequestInfoFilterInterface"
+                type="Magento\Checkout\Model\Cart\RequestInfoFilterComposite"/>
+    <type name="Magento\Checkout\Model\Cart\RequestInfoFilter">
+        <arguments>
+            <argument name="filterList" xsi:type="array">
+                <item name="form_key" xsi:type="string">form_key</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Checkout\Model\Cart\RequestInfoFilterComposite">
+        <arguments>
+            <argument name="filters" xsi:type="array">
+                <item name="filter" xsi:type="object">Magento\Checkout\Model\Cart\RequestInfoFilter</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Catalog\Model\Product\CatalogPrice">
+        <arguments>
+            <argument name="priceModelPool" xsi:type="array"/>
+        </arguments>
+    </type>
 </config>

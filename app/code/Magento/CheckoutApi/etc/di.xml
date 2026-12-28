@@ -11,4 +11,11 @@
                 type="Magento\CheckoutApi\Model\UnavailableOrderTaxes"/>
     <preference for="Magento\CheckoutApi\Model\OrderTaxCollectionInterface"
                 type="Magento\CheckoutApi\Model\UnavailableOrderTaxes"/>
+    <preference for="Magento\Quote\Model\Cart\SessionOrderInterface" type="Magento\Quote\Model\Cart\MissingOrder"/>
+    <preference for="Magento\Quote\Api\CartRepositoryInterface"
+                type="Magento\CheckoutApi\Model\UnavailableCartRepository"/>
+    <preference for="Magento\CheckoutApi\Model\SessionCartInterface"
+                type="Magento\CheckoutApi\Model\UnavailableSessionCart"/>
+    <preference for="Magento\CheckoutApi\Model\SessionCartMaskInterface"
+                type="Magento\CheckoutApi\Model\UnavailableSessionCart"/>
 </config>
