@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MageOS\Installer\Model\Command;
 
+use MageOS\Installer\Model\Theme\ThemeRegistry;
 use MageOS\Installer\Model\VO\DatabaseConfiguration;
 use MageOS\Installer\Model\VO\ThemeConfiguration;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -15,9 +16,11 @@ class ThemeConfigurer
 {
     /**
      * @param ProcessRunner $processRunner
+     * @param ThemeRegistry $themeRegistry
      */
     public function __construct(
-        private readonly ProcessRunner $processRunner
+        private readonly ProcessRunner $processRunner,
+        private readonly ThemeRegistry $themeRegistry = new ThemeRegistry()
     ) {
     }
 
@@ -85,7 +88,7 @@ class ThemeConfigurer
     /**
      * Get theme ID by querying the database directly
      *
-     * @param string $themeCode Theme code (e.g., 'hyva', 'Hyva/default')
+     * @param string $themeCode Theme ID from the ThemeRegistry (e.g., 'hyva') or a theme path (e.g., 'Hyva/default')
      * @param DatabaseConfiguration $dbConfig
      * @return int|null Theme ID or null if not found
      */
@@ -99,10 +102,11 @@ class ThemeConfigurer
                 [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION, \PDO::ATTR_TIMEOUT => 5]
             );
 
+            // Match the exact path: a LIKE would also match child themes and other Hyva variants
             $stmt = $pdo->prepare(
-                "SELECT theme_id FROM theme WHERE area = 'frontend' AND theme_path LIKE :path LIMIT 1"
+                "SELECT theme_id FROM theme WHERE area = 'frontend' AND theme_path = :path LIMIT 1"
             );
-            $stmt->execute([':path' => '%' . $themeCode . '%']);
+            $stmt->execute([':path' => $this->themeRegistry->getThemePath($themeCode) ?? $themeCode]);
             $id = (int) $stmt->fetchColumn();
 
             return $id > 0 ? $id : null;

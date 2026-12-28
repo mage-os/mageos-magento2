@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Magento\Catalog\Test\Unit\ViewModel\Product;
 
+use Magento\Catalog\Helper\Image as ImageHelper;
 use Magento\Catalog\ViewModel\Product\Gallery;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Data\Collection;
@@ -33,6 +34,9 @@ class GalleryTest extends TestCase
     /** @var \Magento\Catalog\Block\Product\View\Gallery|MockObject */
     private \Magento\Catalog\Block\Product\View\Gallery $block;
 
+    /** @var ImageHelper|MockObject */
+    private ImageHelper $imageHelper;
+
     /**
      * @var Gallery
      */
@@ -47,10 +51,13 @@ class GalleryTest extends TestCase
         $this->storeManager = $this->createMock(StoreManagerInterface::class);
         $this->block = $this->createMock(\Magento\Catalog\Block\Product\View\Gallery::class);
 
+        $this->imageHelper = $this->createMock(ImageHelper::class);
+
         $this->galleryViewModel = new Gallery(
             $this->scopeConfig,
             $this->storeManager,
-            $this->block
+            $this->block,
+            $this->imageHelper
         );
     }
 
@@ -148,6 +155,47 @@ class GalleryTest extends TestCase
         $result = $this->galleryViewModel->getMainProductImage();
 
         self::assertSame('https://example.com/img.jpg?___store=secondview', $result);
+    }
+
+    /**
+     * The injected block is not the layout one, so it has no "imageHelper" argument
+     *
+     * @return void
+     * @throws NoSuchEntityException
+     */
+    public function testGetMainProductImageReturnsPlaceholderWhenProductHasNoImages(): void
+    {
+        $this->block->method('getGalleryImages')
+            ->willReturn($this->createGalleryImagesMock([], new DataObject()));
+        $this->block->method('getData')->with('imageHelper')->willReturn(null);
+        $this->imageHelper->expects(self::once())
+            ->method('getDefaultPlaceholderUrl')
+            ->with('image')
+            ->willReturn('https://example.com/placeholder.jpg');
+
+        self::assertSame('https://example.com/placeholder.jpg', $this->galleryViewModel->getMainProductImage());
+    }
+
+    /**
+     * @return void
+     * @throws NoSuchEntityException
+     */
+    public function testGetMainProductImagePrefersImageHelperSetOnBlock(): void
+    {
+        $blockImageHelper = $this->createMock(ImageHelper::class);
+        $blockImageHelper->expects(self::once())
+            ->method('getDefaultPlaceholderUrl')
+            ->with('image')
+            ->willReturn('https://example.com/custom-placeholder.jpg');
+        $this->block->method('getGalleryImages')
+            ->willReturn($this->createGalleryImagesMock([], new DataObject()));
+        $this->block->method('getData')->with('imageHelper')->willReturn($blockImageHelper);
+        $this->imageHelper->expects(self::never())->method('getDefaultPlaceholderUrl');
+
+        self::assertSame(
+            'https://example.com/custom-placeholder.jpg',
+            $this->galleryViewModel->getMainProductImage()
+        );
     }
 
     /**

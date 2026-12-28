@@ -79,7 +79,7 @@ class CallbackInvoker implements CallbackInvokerInterface
         $this->poisonPillVersion = $this->poisonPillRead->getLatestVersion();
 
         if ($queue instanceof AmqpQueue && $maxNumberOfMessages !== null) {
-            $this->invokeAmqp($queue, (int) $maxNumberOfMessages, $callback);
+            $this->invokeAmqp($queue, (int) $maxNumberOfMessages, $callback, (int) $maxIdleTime);
             return;
         }
 
@@ -119,10 +119,15 @@ class CallbackInvoker implements CallbackInvokerInterface
      * @param AmqpQueue $queue
      * @param int $maxNumberOfMessages
      * @param callable $callback
+     * @param int $maxIdleTime
      * @return void
      */
-    private function invokeAmqp(AmqpQueue $queue, int $maxNumberOfMessages, callable $callback): void
-    {
+    private function invokeAmqp(
+        AmqpQueue $queue,
+        int $maxNumberOfMessages,
+        callable $callback,
+        int $maxIdleTime
+    ): void {
         $poisonPillVersion = $this->poisonPillVersion;
 
         $wrappedCallback = function ($envelope) use ($callback, $poisonPillVersion, $queue) {
@@ -136,9 +141,9 @@ class CallbackInvoker implements CallbackInvokerInterface
         };
 
         // Mirror the consumers_wait_for_messages behaviour for AMQP:
-        //   1 (default) → block indefinitely waiting for the next message (waitTimeout=0 → null)
+        //   1 (default) → wait up to maxIdleTime seconds (0 = block indefinitely)
         //   0           → exit as soon as the queue is idle (waitTimeout=1 → 1-second channel timeout)
-        $waitTimeout = $this->isWaitingNextMessage() ? 0 : 1;
+        $waitTimeout = $this->isWaitingNextMessage() ? max(0, $maxIdleTime) : 1;
 
         $queue->subscribeWithLimit($wrappedCallback, $maxNumberOfMessages, $waitTimeout);
     }
