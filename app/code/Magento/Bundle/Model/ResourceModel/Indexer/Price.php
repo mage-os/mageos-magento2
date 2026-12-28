@@ -851,7 +851,7 @@ class Price implements DimensionalIndexerInterface
     {
         $select = $this->getConnection()->select();
         $select->from(
-            $this->getBundlePriceTable(),
+            ['i' => $this->getBundlePriceTable()],
             [
                 'entity_id',
                 'customer_group_id',
@@ -865,6 +865,8 @@ class Price implements DimensionalIndexerInterface
             ]
         );
 
+        $this->excludeIncompleteDynamicBundles($select);
+
         $this->tableMaintainer->insertFromSelect($select, $priceTable->getTableName(), [
             "entity_id",
             "customer_group_id",
@@ -876,6 +878,37 @@ class Price implements DimensionalIndexerInterface
             "max_price",
             "tier_price",
         ]);
+    }
+
+    /**
+     * A dynamic bundle needs a priced selection in every required option for this website and customer group.
+     *
+     * @param Select $select
+     * @return void
+     */
+    private function excludeIncompleteDynamicBundles(Select $select): void
+    {
+        $linkField = $this->metadataPool->getMetadata(ProductInterface::class)->getLinkField();
+        $connection = $this->getConnection();
+        $required = $connection->select()
+            ->from(['p' => $this->getTable('catalog_product_entity')], [new \Zend_Db_Expr('COUNT(*)')])
+            ->join(
+                ['bo' => $this->getTable('catalog_product_bundle_option')],
+                "bo.parent_id = p.$linkField",
+                []
+            )
+            ->where('p.entity_id = i.entity_id')
+            ->where('bo.required = 1');
+        // calculateBundleOptionPrice() sets min_price to NULL for optional options. A zero price still counts.
+        $priced = $connection->select()
+            ->from(['o' => $this->getBundleOptionTable()], [new \Zend_Db_Expr('COUNT(o.min_price)')])
+            ->where('o.entity_id = i.entity_id')
+            ->where('o.customer_group_id = i.customer_group_id')
+            ->where('o.website_id = i.website_id');
+        $select->where(
+            "i.price_type <> ? OR ($required) = ($priced)",
+            \Magento\Bundle\Model\Product\Price::PRICE_TYPE_DYNAMIC
+        );
     }
 
     /**

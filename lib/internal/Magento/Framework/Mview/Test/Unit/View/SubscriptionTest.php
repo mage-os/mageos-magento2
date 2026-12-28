@@ -20,10 +20,12 @@ use Magento\Framework\Mview\View\StateInterface;
 use Magento\Framework\Mview\View\Subscription;
 use Magento\Framework\Mview\View\SubscriptionStatementPostprocessorInterface;
 use Magento\Framework\Mview\ViewInterface;
+use Magento\Framework\ObjectManagerInterface;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use ReflectionException;
 use ReflectionMethod;
+use ReflectionProperty;
 
 /**
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
@@ -68,9 +70,9 @@ class SubscriptionTest extends TestCase
     private $tableName;
 
     /**
-     * @var DefaultProcessor|MockObject
+     * @var ObjectManagerInterface|null
      */
-    private $defaultProcessor;
+    private ?ObjectManagerInterface $previousObjectManager;
 
     /**
      * @inheritdoc
@@ -85,14 +87,16 @@ class SubscriptionTest extends TestCase
             ->method('quoteIdentifier')
             ->willReturnArgument(0);
 
-        $this->defaultProcessor = $this->createMock(DefaultProcessor::class);
+        $this->previousObjectManager = (new ReflectionProperty(ObjectManager::class, '_instance'))->getValue();
+        $objectManager = $this->createStub(ObjectManagerInterface::class);
+        $objectManager->method('get')->willReturnMap([
+            [DefaultProcessor::class, new DefaultProcessor($this->resourceMock)]
+        ]);
+        ObjectManager::setInstance($objectManager);
+
         $this->resourceMock->expects($this->atLeastOnce())
             ->method('getConnection')
             ->willReturn($this->connectionMock);
-        ObjectManager::getInstance()->expects($this->any())
-            ->method('get')
-            ->with(DefaultProcessor::class)
-            ->willReturn($this->defaultProcessor);
         $this->triggerFactoryMock = $this->createMock(TriggerFactory::class);
         $this->viewCollectionMock = $this->createMock(
             CollectionInterface::class,
@@ -143,6 +147,15 @@ class SubscriptionTest extends TestCase
             $mviewConfigMock,
             $statementPostprocessorMock
         );
+    }
+
+    /**
+     * Restore the initial state even when no object manager was installed.
+     */
+    protected function tearDown(): void
+    {
+        (new ReflectionProperty(ObjectManager::class, '_instance'))->setValue(null, $this->previousObjectManager);
+        parent::tearDown();
     }
 
     /**
