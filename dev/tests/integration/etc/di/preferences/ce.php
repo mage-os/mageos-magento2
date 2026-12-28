@@ -26,5 +26,7 @@ return [
     App\ResourceConnection\ConfigInterface::class => App\ResourceConnection\Config::class,
     MF\Lock\Backend\Database::class => TF\Lock\Backend\DummyLocker::class,
     MF\Session\SessionStartChecker::class => TF\Session\SessionStartChecker::class,
-    MF\HTTP\AsyncClientInterface::class => TF\HTTP\AsyncClientInterfaceMock::class
+    MF\HTTP\AsyncClientInterface::class => TF\HTTP\AsyncClientInterfaceMock::class,
+    \Morozov\PgCompat\DB\Adapter\Pdo\Postgres::class =>
+        \Morozov\PgCompat\Test\Integration\Framework\TransactionalAdapter::class,
 ];

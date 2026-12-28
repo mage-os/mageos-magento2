@@ -1,0 +1,81 @@
+name: Postgres adapter
+
+on:
+  push:
+    branches: ["pgcompat-*"]
+  pull_request:
+    paths:
+      - "app/code/Morozov/PgCompat/**"
+      - "lib/internal/Magento/Framework/DB/**"
+      - ".github/workflows/postgres-adapter.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install-and-smoke-test:
+    name: Install and smoke test on Postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: magento
+          POSTGRES_PASSWORD: magento
+          POSTGRES_DB: magento
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U magento" --health-interval 5s --health-timeout 5s --health-retries 20
+      opensearch:
+        image: opensearchproject/opensearch:2.19.1
+        env:
+          discovery.type: single-node
+          DISABLE_SECURITY_PLUGIN: "true"
+          DISABLE_INSTALL_DEMO_CONFIG: "true"
+          OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+        ports: ["9200:9200"]
+        options: --health-cmd "curl -fs http://localhost:9200/_cluster/health" --health-interval 10s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_pgsql, pdo_mysql, intl, gd, soap, xsl, zip, bcmath, sockets, sodium, ftp
+          ini-values: memory_limit=2G
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Unit tests of the module
+        working-directory: dev/tests/unit
+        run: ../../../vendor/bin/phpunit -c phpunit.xml.dist ../../../app/code/Morozov/PgCompat/Test/Unit
+
+      - name: Install on Postgres
+        run: >
+          bin/magento setup:install --no-interaction --db-engine=postgresql
+          --db-host=127.0.0.1:5432 --db-name=magento --db-user=magento --db-password=magento
+          --base-url=http://localhost/ --backend-frontname=admin
+          --admin-user=admin --admin-password=Test12345x --admin-email=admin@example.com
+          --admin-firstname=Admin --admin-lastname=User
+          --search-engine=opensearch --opensearch-host=127.0.0.1 --opensearch-port=9200
+
+      - name: Schema has nothing left to upgrade
+        run: bin/magento setup:db:status
+
+      - name: Storefront smoke test
+        run: php app/code/Morozov/PgCompat/Test/Smoke/storefront.php
+
+      - name: Fail on any query Postgres rejected
+        run: |
+          if [ -f var/log/sqltopostgres.log ] && grep -i 'ERROR' var/log/sqltopostgres.log; then
+            exit 1
+          fi
+
+      - name: Compile dependency injection
+        run: bin/magento setup:di:compile

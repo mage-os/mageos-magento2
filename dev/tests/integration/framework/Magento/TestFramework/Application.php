@@ -258,7 +258,12 @@ class Application
                 $password = $installConfig['db-password'];
                 $dbName = $installConfig['db-name'];
             }
-            $this->_db = new Db\Mysql(
+            // TODO: let modules register their own class here, as ConnectionAdapterRegistrar does for setup:install.
+            $isPostgres = str_starts_with($this->getInstallConfig()['db-engine'] ?? '', 'postgres');
+            $databaseClass = $isPostgres
+                ? \Morozov\PgCompat\Test\Integration\Framework\Database::class
+                : Db\Mysql::class;
+            $this->_db = new $databaseClass(
                 $host,
                 $user,
                 $password,

@@ -454,25 +454,16 @@ class Price implements DimensionalIndexerInterface
     }
 
     /**
-     * Calculate fixed bundle product selections price
+     * Aggregate selection prices per bundle option
      *
-     * @param IndexTableStructure $priceTable
-     * @param array $dimensions
+     * group_type is derived from the option type and option_id is a GROUP BY key, so it is constant
+     * per group; MIN(group_type) reads that value without a non-aggregated column in the select list.
      *
-     * @return void
-     * @throws \Exception
+     * @return \Magento\Framework\DB\Select
      */
-    private function calculateBundleOptionPrice($priceTable, $dimensions)
+    private function getBundleOptionPriceSelect()
     {
         $connection = $this->getConnection();
-
-        $this->prepareBundleSelectionTable();
-        $this->calculateFixedBundleSelectionPrice();
-        $this->calculateDynamicBundleSelectionPrice($dimensions);
-        $this->selectionPriceIndexer->modify($this->getBundleSelectionTable(), $dimensions);
-
-        $this->prepareBundleOptionTable();
-
         $select = $connection->select()->from(
             $this->getBundleSelectionTable(),
             ['entity_id', 'customer_group_id', 'website_id', 'option_id']
@@ -485,13 +476,38 @@ class Price implements DimensionalIndexerInterface
             [
                 'min_price' => new \Zend_Db_Expr('MIN(' . $minPrice . ')'),
                 'alt_price' => new \Zend_Db_Expr('MIN(price)'),
-                'max_price' => $connection->getCheckSql('group_type = 0', 'MAX(price)', 'SUM(price)'),
+                'max_price' => $connection->getCheckSql('MIN(group_type) = 0', 'MAX(price)', 'SUM(price)'),
                 'tier_price' => new \Zend_Db_Expr('MIN(' . $tierPrice . ')'),
                 'alt_tier_price' => new \Zend_Db_Expr('MIN(tier_price)'),
             ]
         );
 
-        $this->tableMaintainer->insertFromSelect($select, $this->getBundleOptionTable(), []);
+        return $select;
+    }
+
+    /**
+     * Calculate fixed bundle product selections price
+     *
+     * @param IndexTableStructure $priceTable
+     * @param array $dimensions
+     *
+     * @return void
+     * @throws \Exception
+     */
+    private function calculateBundleOptionPrice($priceTable, $dimensions)
+    {
+        $this->prepareBundleSelectionTable();
+        $this->calculateFixedBundleSelectionPrice();
+        $this->calculateDynamicBundleSelectionPrice($dimensions);
+        $this->selectionPriceIndexer->modify($this->getBundleSelectionTable(), $dimensions);
+
+        $this->prepareBundleOptionTable();
+
+        $this->tableMaintainer->insertFromSelect(
+            $this->getBundleOptionPriceSelect(),
+            $this->getBundleOptionTable(),
+            []
+        );
 
         $this->getConnection()->delete($priceTable->getTableName());
         $this->applyBundlePrice($priceTable);
@@ -734,33 +750,23 @@ class Price implements DimensionalIndexerInterface
             ]
         );
         $select = $this->stockStatusQueryProcessor->execute($select);
-        $query = str_replace('AS `idx`', 'AS `idx` USE INDEX (PRIMARY)', (string) $select);
-
-        $insertColumns = [
-            'entity_id',
-            'customer_group_id',
-            'website_id',
-            'option_id',
-            'selection_id',
-            'group_type',
-            'is_required',
-            'price',
-            'tier_price'
-        ];
-        $insertColumns = array_map(function ($item) use ($connection) {
-            return $connection->quoteIdentifier($item);
-        }, $insertColumns);
-        $updateValues = [];
-        foreach ($insertColumns as $column) {
-            $updateValues[] = sprintf("%s = VALUES(%s)", $column, $column);
-        }
-
-        $connection->query(sprintf(
-            "INSERT INTO `" . $this->getBundleSelectionTable() . "` (%s) %s ON DUPLICATE KEY UPDATE %s",
-            implode(",", $insertColumns),
-            $query,
-            implode(",", $updateValues)
-        ));
+        $query = $connection->insertFromSelect(
+            $select,
+            $this->getBundleSelectionTable(),
+            [
+                'entity_id',
+                'customer_group_id',
+                'website_id',
+                'option_id',
+                'selection_id',
+                'group_type',
+                'is_required',
+                'price',
+                'tier_price',
+            ],
+            \Magento\Framework\DB\Adapter\AdapterInterface::INSERT_ON_DUPLICATE
+        );
+        $connection->query(str_replace('AS `idx`', 'AS `idx` USE INDEX (PRIMARY)', $query));
     }
 
     /**
