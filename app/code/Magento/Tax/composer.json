@@ -18,7 +18,6 @@
         "magento/module-page-cache": "*",
         "magento/module-quote": "*",
         "magento/module-sales": "*",
-        "magento/module-shipping": "*",
         "magento/module-store-config": "*",
         "magento/module-store": "*",
         "magento/module-ui": "*",

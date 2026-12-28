@@ -32,4 +32,11 @@
             </argument>
         </arguments>
     </type>
+    <type name="Magento\Framework\App\Route\OptionalRoutes">
+        <arguments>
+            <argument name="routes" xsi:type="array">
+                <item name="checkout_coupon_post" xsi:type="string">checkout/cart/couponPost</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

@@ -7,12 +7,10 @@ declare(strict_types=1);
 
 namespace Magento\Catalog\Observer;
 
-use Magento\Catalog\Model\Indexer\Category\Product;
-use Magento\Catalog\Model\Indexer\Product\Category as ProductCategoryIndexer;
-use Magento\Catalog\Model\Indexer\Product\Price\Processor as PriceIndexProcessor;
+use Magento\Catalog\Model\Indexer\StoreScopeIndexers;
 use Magento\Catalog\Model\ResourceModel\CatalogCategoryAndProductResolverOnSingleStoreMode as Resolver;
-use Magento\CatalogRule\Model\Indexer\Rule\RuleProductProcessor;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\Indexer\IndexerRegistry;
@@ -29,13 +27,16 @@ class MoveStoreLevelCatalogDataToWebsiteScopeOnSingleStoreMode implements Observ
      * @param ScopeConfigInterface $scopeConfig
      * @param StoreManagerInterface $storeManager
      * @param Resolver $categoryAndProductResolver
+     * @param StoreScopeIndexers|null $storeScopeIndexers
      */
     public function __construct(
         private readonly IndexerRegistry $indexerRegistry,
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly StoreManagerInterface $storeManager,
-        private readonly Resolver $categoryAndProductResolver
+        private readonly Resolver $categoryAndProductResolver,
+        private ?StoreScopeIndexers $storeScopeIndexers = null
     ) {
+        $this->storeScopeIndexers ??= ObjectManager::getInstance()->get(StoreScopeIndexers::class);
     }
 
     /**
@@ -62,13 +63,12 @@ class MoveStoreLevelCatalogDataToWebsiteScopeOnSingleStoreMode implements Observ
      */
     private function invalidateIndexer(): void
     {
-        $productIndexer = $this->indexerRegistry->get(Product::INDEXER_ID);
-        $categoryProductIndexer = $this->indexerRegistry->get(ProductCategoryIndexer::INDEXER_ID);
-        $priceIndexer = $this->indexerRegistry->get(PriceIndexProcessor::INDEXER_ID);
-        $ruleIndexer = $this->indexerRegistry->get(RuleProductProcessor::INDEXER_ID);
-        $productIndexer->invalidate();
-        $categoryProductIndexer->invalidate();
-        $priceIndexer->invalidate();
-        $ruleIndexer->invalidate();
+        $indexers = [];
+        foreach ($this->storeScopeIndexers->getIds() as $indexerId) {
+            $indexers[] = $this->indexerRegistry->get($indexerId);
+        }
+        foreach ($indexers as $indexer) {
+            $indexer->invalidate();
+        }
     }
 }

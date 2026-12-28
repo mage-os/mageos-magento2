@@ -644,13 +644,6 @@
             </argument>
         </arguments>
     </type>
-    <type name="Magento\Quote\Model\Quote\Item\Repository">
-        <arguments>
-            <argument name="cartItemProcessors" xsi:type="array">
-                <item name="custom_options" xsi:type="object">Magento\Catalog\Model\CustomOptions\CustomOptionProcessor\Proxy</item>
-            </argument>
-        </arguments>
-    </type>
     <type name="Magento\Sales\Api\OrderItemRepositoryInterface">
         <arguments>
             <argument name="processorPool" xsi:type="array">
@@ -955,9 +948,6 @@
         <arguments>
             <argument name="collectionProcessor" xsi:type="object">Magento\Catalog\Model\Api\SearchCriteria\ProductCollectionProcessor</argument>
         </arguments>
-    </type>
-    <type name="Magento\Quote\Model\Quote\Item\ToOrderItem">
-        <plugin name="copy_quote_files_to_order" type="Magento\Catalog\Model\Plugin\QuoteItemProductOption"/>
     </type>
     <preference for="Magento\Catalog\Model\ResourceModel\Product\BaseSelectProcessorInterface" type="Magento\Catalog\Model\ResourceModel\Product\CompositeWithWebsiteProcessor" />
     <type name="Magento\Catalog\Model\ResourceModel\Product\CompositeBaseSelectProcessor">
@@ -1406,12 +1396,6 @@
             <argument name="attributeSetFactory" xsi:type="object">Magento\Catalog\Virtual\Product\Attribute\SetFactory</argument>
         </arguments>
     </type>
-    <type name="Magento\Catalog\Model\CustomOptions\CustomOptionProcessor">
-        <arguments>
-            <argument name="imageContentProcessor" xsi:type="object">Magento\Catalog\Model\Product\Option\Type\File\ImageContentProcessor\Proxy</argument>
-            <argument name="productRepository" xsi:type="object">Magento\Catalog\Api\ProductRepositoryInterface\Proxy</argument>
-        </arguments>
-    </type>
     <type name="Magento\Backend\Model\Config\Source\StoreRootCategory">
         <arguments>
             <argument name="sources" xsi:type="array">
@@ -1461,4 +1445,17 @@
             <argument name="productOptions" xsi:type="object">Magento\Msrp\Model\Product\Options\Proxy</argument>
         </arguments>
     </type>
+    <preference for="Magento\Catalog\Model\Product\Price\RulePriceInterface"
+                type="Magento\Catalog\Model\Product\Price\NoRulePrice"/>
+    <preference for="Magento\Catalog\Model\Product\Configuration\Item\Option\StoredOptionInterface"
+                type="Magento\Catalog\Model\Product\Configuration\Item\Option\MissingOption"/>
+    <type name="Magento\Wishlist\Helper\Data">
+        <arguments>
+            <argument name="customerSession" xsi:type="object">Magento\Customer\Model\Session\Proxy</argument>
+        </arguments>
+    </type>
+    <preference for="Magento\Catalog\Model\Product\Wishlist\WishlistInterface"
+                type="Magento\Catalog\Model\Product\Wishlist\EmptyWishlist"/>
+    <preference for="Magento\Wishlist\Controller\WishlistProviderInterface"
+                type="Magento\Catalog\Model\Product\Wishlist\EmptyWishlist"/>
 </config>

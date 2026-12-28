@@ -6,16 +6,6 @@
  */
 -->
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
-    <virtualType name="Magento\Checkout\Model\Session\Storage" type="Magento\Framework\Session\Storage">
-        <arguments>
-            <argument name="namespace" xsi:type="string">checkout</argument>
-        </arguments>
-    </virtualType>
-    <type name="Magento\Checkout\Model\Session">
-        <arguments>
-            <argument name="storage" xsi:type="object">Magento\Checkout\Model\Session\Storage</argument>
-        </arguments>
-    </type>
     <preference for="Magento\Checkout\Api\GuestShippingInformationManagementInterface" type="Magento\Checkout\Model\GuestShippingInformationManagement" />
     <preference for="Magento\Checkout\Api\ShippingInformationManagementInterface" type="Magento\Checkout\Model\ShippingInformationManagement" />
     <preference for="Magento\Checkout\Api\Data\ShippingInformationInterface" type="Magento\Checkout\Model\ShippingInformation" />
@@ -28,7 +18,6 @@
     <preference for="Magento\Checkout\Api\AgreementsValidatorInterface" type="Magento\Checkout\Model\AgreementsValidator" />
     <preference for="Magento\Checkout\Model\Cart\RequestInfoFilterInterface"
                 type="Magento\Checkout\Model\Cart\RequestInfoFilterComposite"/>
-    <preference for="Magento\Checkout\Model\AddressComparatorInterface" type="Magento\Checkout\Model\AddressComparator" />
     <type name="Magento\Checkout\Model\Cart\RequestInfoFilter">
         <arguments>
             <argument name="filterList" xsi:type="array">

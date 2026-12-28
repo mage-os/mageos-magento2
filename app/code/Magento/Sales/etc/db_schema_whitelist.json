@@ -136,7 +136,8 @@
             "base_discount_tax_compensation_refunded": true,
             "shipping_incl_tax": true,
             "base_shipping_incl_tax": true,
-            "coupon_rule_name": true
+            "coupon_rule_name": true,
+            "gift_message_id": true
         },
         "index": {
             "SALES_ORDER_STATUS": true,
@@ -332,7 +333,9 @@
             "tax_refunded": true,
             "base_tax_refunded": true,
             "discount_refunded": true,
-            "base_discount_refunded": true
+            "base_discount_refunded": true,
+            "gift_message_id": true,
+            "gift_message_available": true
         },
         "index": {
             "SALES_ORDER_ITEM_ORDER_ID": true,
@@ -1270,6 +1273,18 @@
         "constraint": {
             "PRIMARY": true,
             "SALES_ORDER_STATUS_CHANGE_HISTORY_ORDER_ID_SALES_ORDER_ENTITY_ID": true
+        }
+    },
+    "gift_message": {
+        "column": {
+            "gift_message_id": true,
+            "customer_id": true,
+            "sender": true,
+            "recipient": true,
+            "message": true
+        },
+        "constraint": {
+            "PRIMARY": true
         }
     }
 }

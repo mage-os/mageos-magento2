@@ -49,7 +49,9 @@ use Magento\Wishlist\Model\ResourceModel\Wishlist\Collection;
  * @api
  * @since 100.0.2
  */
-class Wishlist extends AbstractModel implements IdentityInterface
+class Wishlist extends AbstractModel implements
+    IdentityInterface,
+    \Magento\Catalog\Model\Product\Wishlist\WishlistInterface
 {
     /**
      * Wishlist cache tag name

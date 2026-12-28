@@ -18,7 +18,8 @@
         "magento/module-store-config": "*",
         "magento/module-theme": "*",
         "magento/module-ui": "*",
-        "magento/module-captcha": "*"
+        "magento/module-captcha": "*",
+        "magento/module-quote": "*"
     },
     "suggest": {
         "magento/module-configurable-product": "*",

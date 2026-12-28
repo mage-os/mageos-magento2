@@ -7,7 +7,7 @@
         "magento/module-login-as-customer-api": "*",
         "magento/module-customer": "*",
         "magento/module-store-config": "*",
-        "magento/module-checkout": "*"
+        "magento/module-quote": "*"
     },
     "type": "magento2-module",
     "license": [

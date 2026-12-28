@@ -252,6 +252,8 @@
                 nullable="true" comment="Base Shipping Incl Tax"/>
         <column xsi:type="varchar" name="coupon_rule_name" nullable="true" length="255"
                 comment="Coupon Sales Rule Name"/>
+        <column xsi:type="int" name="gift_message_id" unsigned="false" nullable="true" identity="false"
+                comment="Gift Message ID"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="entity_id"/>
         </constraint>
@@ -591,6 +593,10 @@
                 comment="Discount Refunded"/>
         <column xsi:type="decimal" name="base_discount_refunded" scale="4" precision="20" unsigned="false"
                 nullable="true" comment="Base Discount Refunded"/>
+        <column xsi:type="int" name="gift_message_id" unsigned="false" nullable="true" identity="false"
+                comment="Gift Message ID"/>
+        <column xsi:type="int" name="gift_message_available" unsigned="false" nullable="true"
+                identity="false" comment="Gift Message Available"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
             <column name="item_id"/>
         </constraint>
@@ -2116,5 +2122,17 @@
         <constraint xsi:type="foreign" referenceId="SALES_ORDER_STATUS_CHANGE_HISTORY_ORDER_ID_SALES_ORDER_ENTITY_ID"
                     table="sales_order_status_change_history" column="order_id"
                     referenceTable="sales_order" referenceColumn="entity_id" onDelete="CASCADE" />
+    </table>
+    <table name="gift_message" resource="default" engine="innodb" comment="Gift Message">
+        <column xsi:type="int" name="gift_message_id" unsigned="true" nullable="false" identity="true"
+                comment="GiftMessage ID"/>
+        <column xsi:type="int" name="customer_id" unsigned="true" nullable="false" identity="false"
+                default="0" comment="Customer ID"/>
+        <column xsi:type="varchar" name="sender" nullable="true" length="255" comment="Sender"/>
+        <column xsi:type="varchar" name="recipient" nullable="true" length="255" comment="Registrant"/>
+        <column xsi:type="text" name="message" nullable="true" comment="Message"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="gift_message_id"/>
+        </constraint>
     </table>
 </schema>

@@ -7,21 +7,22 @@ This module allows adding a message to an order or to each ordered item either o
 Before installing this module, note that this module is dependent on the following modules:
 
 - `Magento_Catalog`
+- `Magento_Checkout`
 - `Magento_Sales`
 - `Magento_Quote`
 
 Before disabling or uninstalling this module, note that the Magento_GiftMessageGraphQl module depends on this module.
 
-The Magento_GiftMessage module creates the `gift_message` table in the database.
+The `Magento_Sales` module owns the `gift_message` table and the message
+columns in `sales_order` and `sales_order_item`. This preserves the messages
+on past orders when the editing feature is disabled.
 
-This module modifies the following tables in the database:
+`Magento_GiftMessage` adds a `gift_message_id` column to each of these tables.
 
-- `quote` - adds column `gift_message_id`
-- `quote_address` - adds column `gift_message_id`
-- `quote_item` - adds column `gift_message_id`
-- `quote_address_item` - adds column `gift_message_id`
-- `sales_order` - adds column `gift_message_id`
-- `sales_order_item` - adds columns `gift_message_id` and `gift_message_available`
+- `quote`
+- `quote_address`
+- `quote_item`
+- `quote_address_item`
 
 For information about a module installation, see [Enable or disable modules](https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/tutorials/manage-modules).
 

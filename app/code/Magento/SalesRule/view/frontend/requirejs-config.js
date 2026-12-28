@@ -6,6 +6,9 @@
 var config = {
     config: {
         mixins: {
+            'Magento_Checkout/js/view/summary/shipping': {
+                'Magento_SalesRule/js/view/summary/shipping-mixin': true
+            },
             'Magento_Checkout/js/action/select-payment-method': {
                 'Magento_SalesRule/js/action/select-payment-method-mixin': true
             },

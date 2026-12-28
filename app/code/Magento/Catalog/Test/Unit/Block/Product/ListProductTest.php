@@ -29,6 +29,7 @@ use Magento\Framework\Url\Helper\Data;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Magento\Wishlist\Helper\Data as WishlistHelper;
 use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -113,6 +114,11 @@ class ListProductTest extends TestCase
      */
     private CollectionFactory $collectionFactory;
 
+    /**
+     * @var WishlistHelper
+     */
+    private WishlistHelper $wishlistHelper;
+
     protected function setUp(): void
     {
         $objectManager = new ObjectManager($this);
@@ -134,6 +140,8 @@ class ListProductTest extends TestCase
 
         $this->urlHelperMock = $this->createMock(Data::class);
         $this->context = $this->createMock(Context::class);
+        $this->wishlistHelper = $this->createStub(WishlistHelper::class);
+        $this->context->method('getWishlistHelper')->willReturn($this->wishlistHelper);
         $this->renderer = $this->createMock(Render::class);
         $eventManager = $this->createMock(ManagerInterface::class);
 
@@ -195,6 +203,30 @@ class ListProductTest extends TestCase
             ->method('getCurrentCategory')
             ->willReturn($currentCategory);
         $this->block->toHtml();
+    }
+
+    public function testWishlistVisibilityFollowsTheConfiguredHelper(): void
+    {
+        $this->wishlistHelper->method('isAllow')->willReturn(false, true);
+
+        $this->assertFalse($this->block->isWishlistEnabled());
+        $this->assertTrue($this->block->isWishlistEnabled());
+    }
+
+    public function testListingPostDataUsesUnescapedCartUrl(): void
+    {
+        $url = 'https://example.test/checkout/cart/add/?a=1&b=2';
+        $this->productMock->method('getEntityId')->willReturn('12');
+        $this->productMock->method('getTypeInstance')->willReturn($this->typeInstanceMock);
+        $this->typeInstanceMock->method('isPossibleBuyFromList')->willReturn(true);
+        $this->cartHelperMock->expects(self::once())->method('getAddUrl')
+            ->with($this->productMock, ['_escape' => false])
+            ->willReturn($url);
+        $this->postDataHelperMock->expects(self::once())->method('getPostData')
+            ->with($url, ['product' => 12])
+            ->willReturn('{"data":{"product":12}}');
+
+        self::assertSame('{"data":{"product":12}}', $this->block->getAddToCartPostData($this->productMock));
     }
 
     public function testGetIdentities()

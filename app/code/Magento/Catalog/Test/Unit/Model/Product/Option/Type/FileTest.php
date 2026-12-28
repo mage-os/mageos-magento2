@@ -403,6 +403,13 @@ class FileTest extends TestCase
         $this->assertEquals($optionValue, $fileObject->parseOptionValue($userInput, []));
     }
 
+    public function testParseOptionWithoutCart(): void
+    {
+        $this->itemOptionFactoryMock->expects(self::once())->method('create')
+            ->willReturn(new \Magento\Catalog\Model\Product\Configuration\Item\Option\MissingOption());
+        $this->assertNull($this->getFileObject()->parseOptionValue('Option [1]', []));
+    }
+
     public function testParseOptionValueNoId()
     {
         $optionValue = 'value';

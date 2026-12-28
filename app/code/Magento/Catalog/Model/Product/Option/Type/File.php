@@ -488,8 +488,9 @@ class File extends DefaultType
         if ($optionValue !== null && preg_match('/\[([0-9]+)\]/', $optionValue, $matches)) {
             $confItemOptionId = $matches[1];
             $option = $this->_itemOptionFactory->create()->load($confItemOptionId);
-            if ($this->serializer->unserialize($option->getValue()) !== null) {
-                return $option->getValue();
+            $value = $option->getValue();
+            if ($value !== null && $this->serializer->unserialize($value) !== null) {
+                return $value;
             }
         }
         return null;

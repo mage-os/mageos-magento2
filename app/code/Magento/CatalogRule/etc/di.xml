@@ -190,4 +190,14 @@
             <argument name="defaultBatchSize" xsi:type="number">5000</argument>
         </arguments>
     </type>
+    <preference for="Magento\Catalog\Model\Product\Price\RulePriceInterface"
+                type="Magento\CatalogRule\Model\ResourceModel\Rule"/>
+    <type name="Magento\Catalog\Model\Indexer\StoreScopeIndexers">
+        <arguments>
+            <argument name="additionalIndexers" xsi:type="array">
+                <item name="catalogrule"
+                    xsi:type="const">Magento\CatalogRule\Model\Indexer\Rule\RuleProductProcessor::INDEXER_ID</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

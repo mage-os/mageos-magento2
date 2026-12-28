@@ -57,6 +57,17 @@ class ViewTest extends TestCase
         $this->layout = $this->objectManager->get(LayoutInterface::class);
     }
 
+    public function testShipmentRouteWithOriginalConstructor(): void
+    {
+        $block = new View(
+            $this->objectManager->get(\Magento\Backend\Block\Widget\Context::class),
+            $this->registry,
+            $this->objectManager->get(\Magento\Sales\Model\ConfigInterface::class),
+            $this->objectManager->get(\Magento\Sales\Helper\Reorder::class)
+        );
+        self::assertStringContainsString('/order_shipment/start', $block->getShipUrl());
+    }
+
     /**
      * @inheritdoc
      */

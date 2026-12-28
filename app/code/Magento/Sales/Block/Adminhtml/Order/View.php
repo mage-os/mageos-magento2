@@ -5,6 +5,8 @@
  */
 namespace Magento\Sales\Block\Adminhtml\Order;
 
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\App\Route\OptionalRoutes;
 use Magento\Sales\Model\ConfigInterface;
 
 /**
@@ -15,6 +17,11 @@ use Magento\Sales\Model\ConfigInterface;
  */
 class View extends \Magento\Backend\Block\Widget\Form\Container
 {
+    /**
+     * @var string
+     */
+    private string $shipmentRoute;
+
     /**
      * @var string
      */
@@ -41,14 +48,18 @@ class View extends \Magento\Backend\Block\Widget\Form\Container
      * @param ConfigInterface $salesConfig
      * @param \Magento\Sales\Helper\Reorder $reorderHelper
      * @param array $data
+     * @param OptionalRoutes|null $optionalRoutes
      */
     public function __construct(
         \Magento\Backend\Block\Widget\Context $context,
         \Magento\Framework\Registry $registry,
         ConfigInterface $salesConfig,
         \Magento\Sales\Helper\Reorder $reorderHelper,
-        array $data = []
+        array $data = [],
+        ?OptionalRoutes $optionalRoutes = null
     ) {
+        $optionalRoutes ??= ObjectManager::getInstance()->get(OptionalRoutes::class);
+        $this->shipmentRoute = $optionalRoutes->get('sales_order_shipment');
         $this->_reorderHelper = $reorderHelper;
         $this->_coreRegistry = $registry;
         $this->_salesConfig = $salesConfig;
@@ -233,9 +244,8 @@ class View extends \Magento\Backend\Block\Widget\Form\Container
             );
         }
 
-        if ($this->_isAllowedAction(
-            'Magento_Sales::ship'
-        ) && $order->canShip() && !$order->getForcedShipmentWithInvoice()
+        if ($this->shipmentRoute !== '' && $this->_isAllowedAction('Magento_Sales::ship')
+            && $order->canShip() && !$order->getForcedShipmentWithInvoice()
         ) {
             $this->addButton(
                 'order_ship',
@@ -399,7 +409,7 @@ class View extends \Magento\Backend\Block\Widget\Form\Container
      */
     public function getShipUrl()
     {
-        return $this->getUrl('adminhtml/order_shipment/start');
+        return $this->shipmentRoute !== '' ? $this->getUrl($this->shipmentRoute) : '';
     }
 
     /**
