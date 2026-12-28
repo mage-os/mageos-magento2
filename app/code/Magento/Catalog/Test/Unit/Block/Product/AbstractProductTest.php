@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Magento\Catalog\Test\Unit\Block\Product;
 
+use Magento\Catalog\Model\Product\Stock\UnavailableStockRegistry;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Magento\Catalog\Block\Product\AbstractProduct;
@@ -86,6 +87,19 @@ class AbstractProductTest extends TestCase
             $this->productContextMock,
             $arrayUtilsMock
         );
+    }
+
+    public function testMissingInventoryAndCartDoNotAdvertisePurchasing(): void
+    {
+        $context = $this->createStub(Context::class);
+        $helper = $this->createStub(\Magento\Checkout\Helper\Cart::class);
+        $helper->method('isEnabled')->willReturn(false);
+        $context->method('getCartHelper')->willReturn($helper);
+        $context->method('getStockRegistry')->willReturn(new UnavailableStockRegistry());
+        $block = new Simple($context, $this->createStub(ArrayUtils::class));
+
+        self::assertFalse($block->displayProductStockStatus());
+        self::assertFalse($block->isCartEnabled());
     }
 
     /**

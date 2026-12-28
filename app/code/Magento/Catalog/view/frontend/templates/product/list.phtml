@@ -81,7 +81,7 @@ $_helper = $block->getData('outputHelper');
                         <div class="product-item-inner">
                             <div class="product actions product-item-actions">
                                 <div class="actions-primary">
-                                    <?php if ($_product->isSaleable()):?>
+                                    <?php if ($block->isCartEnabled() && $_product->isSaleable()):?>
                                         <?php $postParams = $block->getAddToCartPostParams($_product); ?>
                                         <form data-role="tocart-form"
                                               data-product-sku="<?= $escaper->escapeHtml($_product->getSku()) ?>"
@@ -110,7 +110,7 @@ $_helper = $block->getData('outputHelper');
                                                 <span><?= $escaper->escapeHtml(__('Add to Cart')) ?></span>
                                             </button>
                                         </form>
-                                    <?php else:?>
+                                    <?php elseif ($block->isCartEnabled()):?>
                                         <?php if ($_product->isAvailable()):?>
                                             <div class="stock available">
                                                 <span><?= $escaper->escapeHtml(__('In stock')) ?></span></div>

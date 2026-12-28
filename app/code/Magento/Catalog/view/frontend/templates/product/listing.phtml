@@ -60,7 +60,9 @@ $_productCollection = $block->getLoadedProductCollection();
                             $info['price'] = $block->getProductPrice($_product);
                             $info['review'] = $block->getReviewsSummaryHtml($_product, $templateType);
 
-                            if ($_product->isSaleable()) {
+                            if (!$block->isCartEnabled()) {
+                                $info['button'] = '';
+                            } elseif ($_product->isSaleable()) {
                                 if ($_product->getTypeInstance()->isPossibleBuyFromList($_product)) {
                                     $post = $block->getAddToCartPostData($_product);
                                     $action = 'data-post="' . $escaper->escapeHtmlAttr($post) . '"';

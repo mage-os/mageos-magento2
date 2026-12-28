@@ -29,7 +29,7 @@ use Magento\Wishlist\Helper\Data;
 
     $showWishlist = true;
     $showCompare = true;
-    $showCart = true;
+    $showCart = $block->isCartEnabled();
     $templateType = ReviewRendererInterface::SHORT_VIEW;
     $description = false;
     ?>

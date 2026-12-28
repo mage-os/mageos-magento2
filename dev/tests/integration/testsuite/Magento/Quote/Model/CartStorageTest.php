@@ -56,7 +56,7 @@ class CartStorageTest extends TestCase
     public function testReadCartTables(): void
     {
         $manager = Bootstrap::getObjectManager();
-        $resource = $manager->get(Cart::class);
+        $resource = new Cart($manager->get(\Magento\Framework\Model\ResourceModel\Db\Context::class));
         self::assertSame($manager->get(ResourceConnection::class)->getTableName('quote'), $resource->getMainTable());
         self::assertSame(['items_qty' => 0, 'items_count' => 0], $resource->fetchItemsSummary(0));
         self::assertSame([], $resource->fetchItems(0));

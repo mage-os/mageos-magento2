@@ -27,7 +27,7 @@ if ($exist = ($block->getProductCollection() && $block->getProductCollection()->
 
     $showWishlist = true;
     $showCompare = true;
-    $showCart = true;
+    $showCart = $block->isCartEnabled();
     $templateType = \Magento\Catalog\Block\Product\ReviewRendererInterface::DEFAULT_VIEW;
     $description = true;
 }

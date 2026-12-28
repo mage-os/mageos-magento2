@@ -244,12 +244,4 @@
     </type>
     <preference for="Magento\CheckoutApi\Model\SessionCartInterface" type="Magento\Quote\Model\Quote"/>
     <preference for="Magento\CheckoutApi\Model\SessionCartMaskInterface" type="Magento\Quote\Model\QuoteIdMask"/>
-    <type name="Magento\Checkout\Model\ResourceModel\Cart">
-        <arguments>
-            <argument name="quoteTables" xsi:type="array">
-                <item name="cart" xsi:type="string">quote</item>
-                <item name="item" xsi:type="string">quote_item</item>
-            </argument>
-        </arguments>
-    </type>
 </config>

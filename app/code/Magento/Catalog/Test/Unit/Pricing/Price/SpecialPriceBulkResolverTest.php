@@ -17,7 +17,9 @@ use Magento\Framework\DB\Select;
 use Magento\Framework\EntityManager\EntityMetadataInterface;
 use Magento\Framework\EntityManager\MetadataPool;
 use Magento\Customer\Model\Session as CustomerSession;
+use Magento\Framework\Module\Manager;
 use Magento\Framework\Session\SessionManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -56,6 +58,11 @@ class SpecialPriceBulkResolverTest extends TestCase
     private StoreManagerInterface $storeManager;
 
     /**
+     * @var Manager|MockObject
+     */
+    private Manager $moduleManager;
+
+    /**
      * @return void
      */
     protected function setUp(): void
@@ -65,11 +72,13 @@ class SpecialPriceBulkResolverTest extends TestCase
         $this->storeManager = $this->createMock(StoreManagerInterface::class);
         $this->customerSession = $this->createPartialMock(CustomerSession::class, ['getCustomerGroupId']);
 
+        $this->moduleManager = $this->createMock(Manager::class);
         $this->specialPriceBulkResolver = new SpecialPriceBulkResolver(
             $this->resource,
             $this->metadataPool,
             $this->customerSession,
-            $this->storeManager
+            $this->storeManager,
+            $this->moduleManager
         );
     }
 
@@ -82,12 +91,32 @@ class SpecialPriceBulkResolverTest extends TestCase
         $this->assertEmpty($this->specialPriceBulkResolver->generateSpecialPriceMap(1, null));
     }
 
+    public function testNoPriceQueryForAnEmptyCollection(): void
+    {
+        $collection = $this->createStub(AbstractCollection::class);
+        $collection->method('getAllIds')->willReturn([]);
+        $this->resource->expects(self::never())->method('getConnection');
+        self::assertSame([], $this->specialPriceBulkResolver->generateSpecialPriceMap(1, $collection));
+    }
+
     /**
+     * @return array
+     */
+    public static function configurableProducts(): array
+    {
+        return ['with configurable products' => [true], 'without configurable products' => [false]];
+    }
+
+    /**
+     * @param bool $configurable
      * @return void
      * @throws \Exception
      */
-    public function testGenerateSpecialPriceMapCollection(): void
+    #[DataProvider('configurableProducts')]
+    public function testGenerateSpecialPriceMapCollection(bool $configurable): void
     {
+        $this->moduleManager->expects(self::once())->method('isEnabled')
+            ->with('Magento_ConfigurableProduct')->willReturn($configurable);
         $storeId = 2;
         $websiteId = 1;
         $product = $this->createMock(Product::class);
@@ -107,7 +136,7 @@ class SpecialPriceBulkResolverTest extends TestCase
         $collection->method('getIterator')->willReturn(new \ArrayIterator([$product]));
 
         $metadata = $this->createMock(EntityMetadataInterface::class);
-        $metadata->expects($this->exactly(2))->method('getLinkField')->willReturn('row_id');
+        $metadata->expects($this->once())->method('getLinkField')->willReturn('row_id');
         $this->metadataPool->expects($this->once())
             ->method('getMetadata')
             ->with(ProductInterface::class)
@@ -119,17 +148,23 @@ class SpecialPriceBulkResolverTest extends TestCase
             ->method('from')
             ->with(['e' => 'catalog_product_entity'])
             ->willReturnSelf();
-        $select->expects($this->exactly(3))
+        $select->expects($this->exactly($configurable ? 3 : 1))
             ->method('joinLeft')
-            ->willReturnSelf();
+            ->willReturnCallback(static function (array $table, string $condition) use ($select, $configurable) {
+                if (isset($table['price'])) {
+                    $id = $configurable ? 'COALESCE(link.product_id, e.entity_id)' : 'e.entity_id';
+                    self::assertStringStartsWith('price.entity_id = ' . $id . ' AND', $condition);
+                }
+                return $select;
+            });
         $select->expects($this->once())
             ->method('where')
-            ->with('e.entity_id IN (1)')
+            ->with('e.entity_id IN (?)', [1])
             ->willReturnSelf();
         $select->expects($this->once())
             ->method('columns')
             ->with([
-                'link.product_id',
+                $configurable ? 'link.product_id' : 'e.entity_id AS product_id',
                 '(price.final_price < price.price) AS hasSpecialPrice',
                 'e.row_id AS identifier',
                 'e.entity_id'
@@ -149,14 +184,9 @@ class SpecialPriceBulkResolverTest extends TestCase
         ]);
         
         $this->resource->expects($this->once())->method('getConnection')->willReturn($connection);
-        $this->resource->expects($this->exactly(4))
+        $this->resource->expects($this->exactly($configurable ? 4 : 2))
             ->method('getTableName')
-            ->willReturnOnConsecutiveCalls(
-                'catalog_product_entity',
-                'catalog_product_super_link',
-                'catalog_product_website',
-                'catalog_product_index_price'
-            );
+            ->willReturnArgument(0);
         $result = $this->specialPriceBulkResolver->generateSpecialPriceMap($storeId, $collection);
         $expectedResult = [1 => true];
         $this->assertEquals($expectedResult, $result);

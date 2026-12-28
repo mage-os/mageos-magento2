@@ -155,6 +155,10 @@ switch ($type = $block->getType()) {
     default:
         $exist = null;
 }
+if ($exist && !$block->isCartEnabled()) {
+    $showCart = false;
+    $canItemsAddToCart = false;
+}
 $_item = null;
 ?>
 
@@ -193,7 +197,8 @@ $_item = null;
                     <ol class="products list items product-items">
                         <?php foreach ($items as $_item):?>
                             <?php $available = ''; ?>
-                            <?php if (!$_item->isComposite() && $_item->isSaleable() && $type == 'related'):?>
+                            <?php if ($type == 'related' && $block->isCartEnabled()
+                                && !$_item->isComposite() && $_item->isSaleable()):?>
                                 <?php if (!$_item->getRequiredOptions()):?>
                                     <?php $available = 'related-available'; ?>
                                 <?php endif; ?>

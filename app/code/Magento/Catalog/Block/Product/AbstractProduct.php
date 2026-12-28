@@ -124,6 +124,16 @@ class AbstractProduct extends \Magento\Framework\View\Element\Template
     }
 
     /**
+     * Determine whether a standard storefront add-to-cart action is available.
+     *
+     * @return bool
+     */
+    public function isCartEnabled(): bool
+    {
+        return $this->_cartHelper->isEnabled();
+    }
+
+    /**
      * Retrieve url for add product to cart
      *
      * Will return product view page URL if product has required options
@@ -386,6 +396,9 @@ class AbstractProduct extends \Magento\Framework\View\Element\Template
      */
     public function displayProductStockStatus()
     {
+        if ($this->stockRegistry instanceof \Magento\Catalog\Model\Product\Stock\UnavailableStockRegistry) {
+            return false;
+        }
         $statusInfo = new \Magento\Framework\DataObject(['display_status' => true]);
         $this->_eventManager->dispatch('catalog_block_product_status_display', ['status' => $statusInfo]);
         return (bool) $statusInfo->getDisplayStatus();

@@ -52,6 +52,16 @@ class Cart extends \Magento\Framework\Url\Helper\Data
     }
 
     /**
+     * Check whether the storefront has cart controller routes.
+     *
+     * @return bool
+     */
+    public function isEnabled(): bool
+    {
+        return $this->_moduleManager->isEnabled('Magento_Checkout');
+    }
+
+    /**
      * Retrieve cart instance
      *
      * @return \Magento\Checkout\Model\Cart
@@ -71,6 +81,9 @@ class Cart extends \Magento\Framework\Url\Helper\Data
      */
     public function getAddUrl($product, $additional = [])
     {
+        if (!$this->isEnabled()) {
+            return '';
+        }
         if (isset($additional['useUencPlaceholder'])) {
             $uenc = "%uenc%";
             unset($additional['useUencPlaceholder']);
@@ -112,6 +125,9 @@ class Cart extends \Magento\Framework\Url\Helper\Data
      */
     public function getRemoveUrl($item)
     {
+        if (!$this->isEnabled()) {
+            return '';
+        }
         $params = [
             'id' => $item->getId(),
             \Magento\Framework\App\ActionInterface::PARAM_NAME_BASE64_URL => $this->getCurrentBase64Url(),
@@ -127,6 +143,9 @@ class Cart extends \Magento\Framework\Url\Helper\Data
      */
     public function getDeletePostJson($item)
     {
+        if (!$this->isEnabled()) {
+            return '{}';
+        }
         $url = $this->_getUrl(self::DELETE_URL);
 
         $data = ['id' => $item->getId()];
@@ -144,6 +163,9 @@ class Cart extends \Magento\Framework\Url\Helper\Data
      */
     public function getCartUrl()
     {
+        if (!$this->isEnabled()) {
+            return '';
+        }
         return $this->_getUrl('checkout/cart');
     }
 
@@ -200,7 +222,7 @@ class Cart extends \Magento\Framework\Url\Helper\Data
      */
     public function getIsVirtualQuote()
     {
-        return $this->getQuote()->isVirtual();
+        return $this->_moduleManager->isEnabled('Magento_Quote') && $this->getQuote()->isVirtual();
     }
 
     /**
@@ -213,7 +235,7 @@ class Cart extends \Magento\Framework\Url\Helper\Data
      */
     public function getShouldRedirectToCart($store = null)
     {
-        return $this->scopeConfig->isSetFlag(
+        return $this->isEnabled() && $this->scopeConfig->isSetFlag(
             self::XML_PATH_REDIRECT_TO_CART,
             \Magento\Store\Model\ScopeInterface::SCOPE_STORE,
             $store
