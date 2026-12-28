@@ -51,14 +51,8 @@ class SaveTest extends TestCase
         $this->controller = new Save($this->context, $this->fileProcessor);
     }
 
-    protected function tearDown(): void
-    {
-        $_FILES = [];
-    }
-
     public function testExecute()
     {
-        $_FILES['test_key'] = [];
         $result = [
             'file' => '',
             'url' => ''
@@ -76,6 +70,13 @@ class SaveTest extends TestCase
         $this->resultPage->method('setData')
             ->with($result)
             ->willReturn($resultJson);
-        $this->assertEquals($resultJson, $this->controller->execute());
+
+        $files = $_FILES;
+        try {
+            $_FILES = ['test_key' => []];
+            $this->assertEquals($resultJson, $this->controller->execute());
+        } finally {
+            $_FILES = $files;
+        }
     }
 }
