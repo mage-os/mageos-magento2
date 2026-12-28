@@ -1,0 +1,12 @@
+{
+    "tax_class": {
+        "column": {
+            "class_id": true,
+            "class_name": true,
+            "class_type": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    }
+}

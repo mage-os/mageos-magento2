@@ -83,4 +83,12 @@
     </type>
     <preference for="Magento\Wishlist\Model\ResourceModel\Item\Product\CollectionBuilderInterface"
                 type="Magento\Wishlist\Model\ResourceModel\Item\Product\CollectionBuilder"/>
+    <type name="Magento\Sales\Model\AdminOrder\WishlistProvider">
+        <arguments>
+            <argument name="factories" xsi:type="array">
+                <item name="wishlist" xsi:type="object">Magento\Wishlist\Model\WishlistFactory</item>
+                <item name="item" xsi:type="object">Magento\Wishlist\Model\ItemFactory</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

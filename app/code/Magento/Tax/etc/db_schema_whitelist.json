@@ -1,14 +1,4 @@
 {
-    "tax_class": {
-        "column": {
-            "class_id": true,
-            "class_name": true,
-            "class_type": true
-        },
-        "constraint": {
-            "PRIMARY": true
-        }
-    },
     "tax_calculation_rule": {
         "column": {
             "tax_calculation_rule_id": true,

@@ -57,24 +57,6 @@
                     <label translate="true">Delete</label>
                 </settings>
             </action>
-            <action name="subscribe">
-                <settings>
-                    <url path="customer/index/massSubscribe"/>
-                    <type>subscribe</type>
-                    <label translate="true">Subscribe to Newsletter</label>
-                </settings>
-            </action>
-            <action name="unsubscribe">
-                <settings>
-                    <confirm>
-                        <message translate="true">Are you sure you want to unsubscribe the selected customers from the newsletter?</message>
-                        <title translate="true">Unsubscribe from Newsletter</title>
-                    </confirm>
-                    <url path="customer/index/massUnsubscribe"/>
-                    <type>unsubscribe</type>
-                    <label translate="true">Unsubscribe from Newsletter</label>
-                </settings>
-            </action>
             <action name="assign_to_group">
                 <settings>
                     <type>assign_to_group</type>

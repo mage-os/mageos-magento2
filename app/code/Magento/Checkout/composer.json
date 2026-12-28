@@ -44,7 +44,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\Checkout\\": ""
+            "Magento\\Checkout\\": "",
+            "Magento\\Customer\\": "BackwardCompatibility/Customer/"
         }
     }
 }

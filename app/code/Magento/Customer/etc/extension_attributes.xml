@@ -9,4 +9,7 @@
     <extension_attributes for="Magento\Customer\Api\Data\GroupInterface">
         <attribute code="exclude_website_ids" type="int[]" />
     </extension_attributes>
+    <extension_attributes for="Magento\Customer\Api\Data\CustomerInterface">
+        <attribute code="is_subscribed" type="boolean"/>
+    </extension_attributes>
 </config>

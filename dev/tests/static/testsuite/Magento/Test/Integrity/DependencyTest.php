@@ -504,6 +504,8 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
     {
         // Runtime dependencies that cannot be inferred from PHP class references.
         $runtimeDependencies = [
+            // Customer mutations expose is_subscribed and must be able to update subscriptions.
+            'Magento\CustomerGraphQl' => 'Magento\Newsletter',
             // The page cache plugin needs the preference for GetLoggedAsCustomerAdminIdInterface.
             'Magento\LoginAsCustomerPageCache' => 'Magento\LoginAsCustomer',
             // The PayPal CAPTCHA mixin extends the checkout payment method list.

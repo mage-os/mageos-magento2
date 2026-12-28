@@ -29,7 +29,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\Newsletter\\": ""
+            "Magento\\Newsletter\\": "",
+            "Magento\\Customer\\": "BackwardCompatibility/Customer/"
         }
     }
 }

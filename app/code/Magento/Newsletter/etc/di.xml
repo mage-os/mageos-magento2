@@ -16,11 +16,6 @@
             <argument name="storage" xsi:type="object">Magento\Newsletter\Model\Session\Storage</argument>
         </arguments>
     </type>
-    <type name="Magento\Newsletter\Helper\Data">
-        <arguments>
-            <argument name="frontendUrlBuilder" xsi:type="object">Magento\Framework\Url</argument>
-        </arguments>
-    </type>
     <type name="Magento\Customer\Api\CustomerRepositoryInterface">
         <plugin name="update_newsletter_subscription_on_customer_update"
                 type="Magento\Newsletter\Model\Plugin\CustomerPlugin"/>
@@ -38,6 +33,12 @@
             <argument name="commands" xsi:type="array">
                 <item name="newsletterCompatibilityCheck" xsi:type="object">Magento\Newsletter\Console\Command\TemplateCheckCommand</item>
             </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Newsletter\Model\Config">
+        <arguments>
+            <argument name="subscriberResource"
+                xsi:type="string">Magento\Newsletter\Model\ResourceModel\Subscriber</argument>
         </arguments>
     </type>
 </config>

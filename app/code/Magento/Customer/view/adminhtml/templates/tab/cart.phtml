@@ -20,11 +20,12 @@
 <?= $block->getGridParentHtml() ?>
 <?php if ($block->canDisplayContainer()): ?>
     <?php $listType = $block->getJsObjectName(); ?>
+    <?php $configuration = $block->getCartConfiguration(); ?>
     <?php $scriptString = <<<script
         require([
             "Magento_Ui/js/modal/alert",
             "Magento_Ui/js/modal/confirm",
-            "Magento_Catalog/catalog/product/composite/configure"
+            "{$block->escapeJs($configuration['component'])}"
         ], function(alert, confirm){
 
         {$block->escapeJs($block->getJsObjectName())}cartControl = {
@@ -74,16 +75,12 @@
 
 script;
 
-    $params = [
-        'customer_id' => $block->getCustomerId(),
-        'website_id' => $block->getWebsiteId(),
-    ];
     $scriptString .= <<<script
     productConfigure.addListType(
         '{$block->escapeJs($listType)}',
         {
-            urlFetch: '{$block->escapeJs($block->getUrl('customer/cart_product_composite_cart/configure', $params))}',
-            urlConfirm: '{$block->escapeJs($block->getUrl('customer/cart_product_composite_cart/update', $params))}'
+            urlFetch: '{$block->escapeJs($configuration['fetch'])}',
+            urlConfirm: '{$block->escapeJs($configuration['update'])}'
         }
     );
 

@@ -32,7 +32,8 @@
         "magento/module-url-rewrite": "*",
         "magento/module-widget": "*",
         "magento/module-wishlist": "*",
-        "magento/module-aws-s3": "*"
+        "magento/module-aws-s3": "*",
+        "magento/module-tax-class": "*"
     },
     "suggest": {
         "magento/module-cookie": "*",
@@ -55,7 +56,8 @@
             "Magento\\Cms\\": "BackwardCompatibility/Cms/",
             "Magento\\Widget\\": "BackwardCompatibility/Widget/",
             "Magento\\Eav\\": "BackwardCompatibility/Eav/",
-            "Magento\\CatalogUrlRewrite\\": "BackwardCompatibility/CatalogUrlRewrite/"
+            "Magento\\CatalogUrlRewrite\\": "BackwardCompatibility/CatalogUrlRewrite/",
+            "Magento\\Customer\\": "BackwardCompatibility/Customer/"
         }
     }
 }

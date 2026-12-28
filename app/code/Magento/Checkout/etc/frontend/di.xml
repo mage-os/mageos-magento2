@@ -121,4 +121,6 @@
             </argument>
         </arguments>
     </type>
+    <preference for="Magento\Customer\Block\Form\Login\RegistrationInfo"
+                type="Magento\Customer\Block\Form\Login\Info"/>
 </config>

@@ -292,4 +292,7 @@
             <argument name="imageResizeSchedulerFlag" xsi:type="boolean">true</argument>
         </arguments>
     </type>
+    <type name="Magento\Store\Model\Website">
+        <plugin name="deleteCustomerGroupExcludedWebsiteAfterWebsiteDelete" type="Magento\Customer\Model\Plugin\Website\DeleteCustomerGroupExcludedWebsite"/>
+    </type>
 </config>

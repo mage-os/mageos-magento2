@@ -565,8 +565,10 @@
         </arguments>
     </type>
     <type name="Magento\Customer\Api\GroupRepositoryInterface">
-        <plugin name="saveCustomerGroupExcludedWebsite" type="Magento\Customer\Model\Plugin\SaveCustomerGroupExcludedWebsite"/>
-        <plugin name="deleteCustomerGroupExcludedWebsite" type="Magento\Customer\Model\Plugin\DeleteCustomerGroupExcludedWebsite"/>
+        <plugin name="saveCustomerGroupExcludedWebsite"
+                type="Magento\Customer\Model\Plugin\SaveGroupWebsiteExclusions"/>
+        <plugin name="deleteCustomerGroupExcludedWebsite"
+                type="Magento\Customer\Model\Plugin\DeleteGroupWebsiteExclusions"/>
         <plugin name="getByIdCustomerGroupExcludedWebsite" type="Magento\Customer\Model\Plugin\GetByIdCustomerGroupExcludedWebsite"/>
         <plugin name="getListCustomerGroupExcludedWebsite" type="Magento\Customer\Model\Plugin\GetListCustomerGroupExcludedWebsite"/>
     </type>
@@ -636,4 +638,11 @@
     <type name="Magento\Customer\Model\Customer">
         <plugin name="revokeTokensFromInactiveCustomers" type="Magento\Integration\Plugin\Model\CustomerUser" />
     </type>
+    <type name="Magento\Newsletter\Helper\Data">
+        <arguments>
+            <argument name="frontendUrlBuilder" xsi:type="object">Magento\Framework\Url</argument>
+        </arguments>
+    </type>
+    <preference for="Magento\Newsletter\Model\SubscriptionManagerInterface"
+                type="Magento\Customer\Model\DisabledNewsletterSubscriptions"/>
 </config>

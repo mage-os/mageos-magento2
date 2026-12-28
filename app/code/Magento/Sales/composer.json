@@ -31,8 +31,8 @@
         "magento/module-theme": "*",
         "magento/module-ui": "*",
         "magento/module-widget": "*",
-        "magento/module-wishlist": "*",
-        "magento/module-encryption-key": "*"
+        "magento/module-encryption-key": "*",
+        "magento/module-checkout-api": "*"
     },
     "suggest": {
         "magento/module-sales-sample-data": "*"
@@ -48,7 +48,8 @@
         ],
         "psr-4": {
             "Magento\\Sales\\": "",
-            "Magento\\Backend\\": "BackwardCompatibility/Backend/"
+            "Magento\\Backend\\": "BackwardCompatibility/Backend/",
+            "Magento\\Customer\\": "BackwardCompatibility/Customer/"
         }
     }
 }

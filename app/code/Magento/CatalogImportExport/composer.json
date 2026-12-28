@@ -17,9 +17,9 @@
         "magento/module-media-storage": "*",
         "magento/module-store": "*",
         "magento/module-store-config": "*",
-        "magento/module-tax": "*",
         "magento/module-authorization": "*",
-        "magento/module-aws-s3": "*"
+        "magento/module-aws-s3": "*",
+        "magento/module-tax-class": "*"
     },
     "type": "magento2-module",
     "license": [

@@ -76,6 +76,14 @@ class Edit extends \Magento\Backend\Block\Widget\Form\Container
     }
 
     /**
+     * @inheritdoc
+     */
+    protected function _buildFormClassName()
+    {
+        return Edit\GroupForm::class;
+    }
+
+    /**
      * Retrieve the header text, either editing an existing group or creating a new one.
      *
      * @return \Magento\Framework\Phrase

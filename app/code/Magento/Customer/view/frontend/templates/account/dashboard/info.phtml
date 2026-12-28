@@ -4,6 +4,7 @@
  * All Rights Reserved.
  */
 
+/** @var \Magento\Framework\Escaper $escaper */
 /** @var \Magento\Customer\Block\Account\Dashboard\Info $block */
 ?>
 <div class="block block-dashboard-info">
@@ -44,8 +45,8 @@
                     </p>
                 </div>
                 <div class="box-actions">
-                    <a class="action edit" href="<?= $block->escapeUrl($block->getUrl('newsletter/manage')) ?>">
-                        <span><?= $block->escapeHtml(__('Edit')) ?></span></a>
+                    <a class="action edit" href="<?= $escaper->escapeUrl($block->getManageNewsletterUrl()) ?>">
+                        <span><?= $escaper->escapeHtml(__('Edit')) ?></span></a>
                 </div>
             </div>
         <?php endif; ?>

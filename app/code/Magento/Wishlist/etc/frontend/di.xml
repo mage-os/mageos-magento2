@@ -56,4 +56,11 @@
     <type name="Magento\Catalog\Helper\Product\View">
         <plugin name="pre_render_product_options_from_wishlist" type="Magento\Wishlist\Plugin\Helper\Product\View" />
     </type>
+    <type name="Magento\Framework\App\Route\OptionalRoutes">
+        <arguments>
+            <argument name="routes" xsi:type="array">
+                <item name="customer_wishlist" xsi:type="string">wishlist/index</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

@@ -12,6 +12,7 @@
         "magento/module-catalog": "*",
         "magento/module-catalog-inventory": "*",
         "magento/module-checkout": "*",
+        "magento/module-checkout-api": "*",
         "magento/module-customer": "*",
         "magento/module-directory": "*",
         "magento/module-eav": "*",
@@ -19,8 +20,8 @@
         "magento/module-sales": "*",
         "magento/module-sales-sequence": "*",
         "magento/module-shipping": "*",
-        "magento/module-store": "*",
         "magento/module-store-config": "*",
+        "magento/module-store": "*",
         "magento/module-tax": "*"
     },
     "suggest": {
@@ -36,7 +37,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\Quote\\": ""
+            "Magento\\Quote\\": "",
+            "Magento\\Customer\\": "BackwardCompatibility/Customer/"
         }
     }
 }

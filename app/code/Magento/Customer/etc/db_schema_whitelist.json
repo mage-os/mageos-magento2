@@ -374,5 +374,25 @@
         "constraint": {
             "OAUTH_TOKEN_CUSTOMER_ID_CUSTOMER_ENTITY_ENTITY_ID": true
         }
+    },
+    "newsletter_subscriber": {
+        "column": {
+            "subscriber_id": true,
+            "store_id": true,
+            "change_status_at": true,
+            "customer_id": true,
+            "subscriber_email": true,
+            "subscriber_status": true,
+            "subscriber_confirm_code": true
+        },
+        "index": {
+            "NEWSLETTER_SUBSCRIBER_CUSTOMER_ID": true,
+            "NEWSLETTER_SUBSCRIBER_STORE_ID": true,
+            "NEWSLETTER_SUBSCRIBER_SUBSCRIBER_EMAIL": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "NEWSLETTER_SUBSCRIBER_STORE_ID_STORE_STORE_ID": true
+        }
     }
 }

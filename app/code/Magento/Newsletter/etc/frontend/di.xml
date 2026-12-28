@@ -25,4 +25,11 @@
             </argument>
         </arguments>
     </type>
+    <type name="Magento\Framework\App\Route\OptionalRoutes">
+        <arguments>
+            <argument name="routes" xsi:type="array">
+                <item name="customer_newsletter" xsi:type="string">newsletter/manage</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

@@ -18,7 +18,6 @@
             <button name="save_and_continue" class="Magento\Customer\Block\Adminhtml\Edit\SaveAndContinueButton"/>
             <button name="save" class="Magento\Customer\Block\Adminhtml\Edit\SaveButton"/>
             <button name="reset" class="Magento\Customer\Block\Adminhtml\Edit\ResetButton"/>
-            <button name="order" class="Magento\Customer\Block\Adminhtml\Edit\OrderButton"/>
             <button name="resetPassword" class="Magento\Customer\Block\Adminhtml\Edit\ResetPasswordButton"/>
             <button name="unlock" class="Magento\Customer\Block\Adminhtml\Edit\UnlockButton"/>
             <button name="invalidateToken" class="Magento\Customer\Block\Adminhtml\Edit\InvalidateTokenButton"/>

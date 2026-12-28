@@ -9,30 +9,26 @@
         "magento/framework": "*",
         "magento/module-authorization": "*",
         "magento/module-backend": "*",
-        "magento/module-catalog": "*",
-        "magento/module-checkout": "*",
         "magento/module-checkout-api": "*",
         "magento/module-config": "*",
         "magento/module-directory": "*",
         "magento/module-eav": "*",
         "magento/module-integration": "*",
         "magento/module-media-storage": "*",
-        "magento/module-newsletter": "*",
         "magento/module-page-cache": "*",
-        "magento/module-quote": "*",
-        "magento/module-sales": "*",
         "magento/module-store-config": "*",
         "magento/module-store": "*",
-        "magento/module-tax": "*",
         "magento/module-theme": "*",
         "magento/module-ui": "*",
-        "magento/module-wishlist": "*"
+        "magento/module-tax-class": "*"
     },
     "suggest": {
         "magento/module-cookie": "*",
         "magento/module-customer-sample-data": "*",
         "magento/module-webapi": "*",
-        "magento/module-asynchronous-operations": "*"
+        "magento/module-asynchronous-operations": "*",
+        "magento/module-checkout": "*",
+        "magento/module-newsletter": "*"
     },
     "type": "magento2-module",
     "license": [
@@ -48,7 +44,8 @@
             "Magento\\Backend\\": "BackwardCompatibility/Backend/",
             "Magento\\Theme\\": "BackwardCompatibility/Theme/",
             "Magento\\Integration\\": "BackwardCompatibility/Integration/",
-            "Magento\\Store\\": "BackwardCompatibility/Store/"
+            "Magento\\Store\\": "BackwardCompatibility/Store/",
+            "Magento\\Newsletter\\": "BackwardCompatibility/Newsletter/"
         }
     }
 }
