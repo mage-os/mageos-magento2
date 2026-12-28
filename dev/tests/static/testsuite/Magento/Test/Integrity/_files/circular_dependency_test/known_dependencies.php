@@ -24,30 +24,17 @@ return [
         'magento/module-tax',
     ],
     'magento/module-captcha' => [
-        'magento/module-checkout',
         'magento/module-customer',
-        'magento/module-sales',
     ],
     'magento/module-catalog' => [
         'magento/module-catalog-inventory',
         'magento/module-catalog-rule',
-        'magento/module-catalog-url-rewrite',
         'magento/module-checkout',
         'magento/module-customer',
         'magento/module-msrp',
-        'magento/module-product-alert',
         'magento/module-quote',
         'magento/module-tax',
         'magento/module-wishlist',
-    ],
-    'magento/module-catalog-import-export' => [
-        'magento/module-catalog',
-        'magento/module-catalog-inventory',
-        'magento/module-catalog-url-rewrite',
-        'magento/module-customer',
-        'magento/module-downloadable',
-        'magento/module-import-export',
-        'magento/module-tax',
     ],
     'magento/module-catalog-inventory' => [
         'magento/module-catalog',
@@ -59,11 +46,6 @@ return [
         'magento/module-customer',
         'magento/module-quote',
         'magento/module-rule',
-    ],
-    'magento/module-catalog-url-rewrite' => [
-        'magento/module-catalog',
-        'magento/module-catalog-import-export',
-        'magento/module-import-export',
     ],
     'magento/module-checkout' => [
         'magento/module-captcha',
@@ -82,7 +64,6 @@ return [
         'magento/module-customer',
     ],
     'magento/module-customer' => [
-        'magento/module-captcha',
         'magento/module-catalog',
         'magento/module-checkout',
         'magento/module-newsletter',
@@ -108,9 +89,6 @@ return [
         'magento/module-quote',
         'magento/module-sales',
     ],
-    'magento/module-import-export' => [
-        'magento/module-catalog',
-    ],
     'magento/module-msrp' => [
         'magento/module-catalog',
         'magento/module-downloadable',
@@ -132,10 +110,6 @@ return [
         'magento/module-checkout',
         'magento/module-quote',
         'magento/module-sales',
-    ],
-    'magento/module-product-alert' => [
-        'magento/module-catalog',
-        'magento/module-customer',
     ],
     'magento/module-quote' => [
         'magento/module-catalog',
@@ -189,7 +163,6 @@ return [
         'magento/module-captcha',
         'magento/module-catalog',
         'magento/module-catalog-rule',
-        'magento/module-checkout',
         'magento/module-customer',
         'magento/module-multishipping',
         'magento/module-payment',

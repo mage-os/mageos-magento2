@@ -506,6 +506,8 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
         $runtimeDependencies = [
             // The page cache plugin needs the preference for GetLoggedAsCustomerAdminIdInterface.
             'Magento\LoginAsCustomerPageCache' => 'Magento\LoginAsCustomer',
+            // The PayPal CAPTCHA mixin extends the checkout payment method list.
+            'Magento\PaypalCaptcha' => 'Magento\Checkout',
             // Order addresses use CountryCodeEnum from the customer schema.
             'Magento\SalesGraphQl' => 'Magento\CustomerGraphQl',
             // The rules field extends the Cart type defined in QuoteGraphQl.

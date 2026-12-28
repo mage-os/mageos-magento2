@@ -8,8 +8,9 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
         "magento/module-checkout": "*",
-        "magento/module-payment": "*",
-        "magento/module-store-config": "*"
+        "magento/module-checkout-api": "*",
+        "magento/module-store-config": "*",
+        "magento/module-payment": "*"
     },
     "type": "magento2-module",
     "license": [

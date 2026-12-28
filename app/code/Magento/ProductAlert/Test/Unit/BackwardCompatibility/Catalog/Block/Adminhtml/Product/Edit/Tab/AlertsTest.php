@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Catalog\Test\Unit\Block\Adminhtml\Product\Edit\Tab;
+namespace Magento\ProductAlert\Test\Unit\BackwardCompatibility\Catalog\Block\Adminhtml\Product\Edit\Tab;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Magento\Backend\Block\Widget\Accordion;

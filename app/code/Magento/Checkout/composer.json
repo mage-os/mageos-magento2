@@ -28,7 +28,8 @@
         "magento/module-theme": "*",
         "magento/module-ui": "*",
         "magento/module-authorization": "*",
-        "magento/module-csp": "*"
+        "magento/module-csp": "*",
+        "magento/module-checkout-api": "*"
     },
     "suggest": {
         "magento/module-cookie": "*"

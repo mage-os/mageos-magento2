@@ -21,7 +21,8 @@
         "magento/module-store-config": "*",
         "magento/module-tax": "*",
         "magento/module-ui": "*",
-        "magento/module-bundle": "*"
+        "magento/module-bundle": "*",
+        "magento/module-checkout-api": "*"
     },
     "suggest": {
         "magento/module-bundle": "*",

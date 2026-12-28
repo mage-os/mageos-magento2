@@ -145,6 +145,7 @@
         "magento/module-catalog-url-rewrite": "*",
         "magento/module-catalog-widget": "*",
         "magento/module-checkout": "*",
+        "magento/module-checkout-api": "*",
         "magento/module-checkout-agreements": "*",
         "magento/module-checkout-agreements-graph-ql": "*",
         "magento/module-cms": "*",
@@ -398,9 +399,13 @@
             ],
             "Magento\\Catalog\\": [
                 "app/code/Magento/Eav/BackwardCompatibility/Catalog/",
-                "app/code/Magento/Store/BackwardCompatibility/Catalog/"
+                "app/code/Magento/Store/BackwardCompatibility/Catalog/",
+                "app/code/Magento/ProductAlert/BackwardCompatibility/Catalog/"
             ],
-            "Magento\\Customer\\": "app/code/Magento/Theme/BackwardCompatibility/Customer/",
+            "Magento\\Customer\\": [
+                "app/code/Magento/Theme/BackwardCompatibility/Customer/",
+                "app/code/Magento/Captcha/BackwardCompatibility/Customer/"
+            ],
             "Magento\\QuoteGraphQl\\": "app/code/Magento/CatalogGraphQl/BackwardCompatibility/QuoteGraphQl/",
             "Magento\\Developer\\": "app/code/Magento/Config/BackwardCompatibility/Developer/",
             "Magento\\Directory\\": [
@@ -416,6 +421,8 @@
             "Magento\\Security\\": "app/code/Magento/User/BackwardCompatibility/Security/",
             "Magento\\Email\\": "app/code/Magento/Theme/BackwardCompatibility/Email/",
             "Magento\\Deploy\\": "app/code/Magento/Config/BackwardCompatibility/Deploy/",
+            "Magento\\CatalogUrlRewrite\\": "app/code/Magento/Catalog/BackwardCompatibility/CatalogUrlRewrite/",
+            "Magento\\Checkout\\": "app/code/Magento/CheckoutApi/BackwardCompatibility/Checkout/",
             "MageOS\\Installer\\": "setup/src/MageOS/Installer/"
         },
         "psr-0": {

@@ -15,6 +15,8 @@ use Magento\UrlRewrite\Model\EntityUrlPathGeneratorInterface;
  */
 class CategoryUrlPathGenerator implements EntityUrlPathGeneratorInterface
 {
+    public const ENTITY_TYPE = 'category';
+
     /**
      * Minimal category level that can be considered for generate path
      */

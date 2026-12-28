@@ -158,7 +158,7 @@ class Url extends \Magento\Framework\DataObject
             if (empty($requestPath) && $requestPath !== false) {
                 $filterData = [
                     UrlRewrite::ENTITY_ID => $product->getId(),
-                    UrlRewrite::ENTITY_TYPE => \Magento\CatalogUrlRewrite\Model\ProductUrlRewriteGenerator::ENTITY_TYPE,
+                    UrlRewrite::ENTITY_TYPE => \Magento\CatalogUrlRewrite\Model\ProductUrlPathGenerator::ENTITY_TYPE,
                     UrlRewrite::STORE_ID => $storeId,
                     UrlRewrite::REDIRECT_TYPE => 0
                 ];

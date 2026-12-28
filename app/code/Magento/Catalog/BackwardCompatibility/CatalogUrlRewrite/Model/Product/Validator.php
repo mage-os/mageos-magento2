@@ -12,7 +12,6 @@ use Magento\CatalogUrlRewrite\Model\ProductUrlPathGenerator;
 use Magento\UrlRewrite\Model\Exception\UrlAlreadyExistsException;
 use Magento\UrlRewrite\Model\UrlFinderInterface;
 use Magento\UrlRewrite\Service\V1\Data\UrlRewrite;
-use Magento\CatalogUrlRewrite\Model\ProductUrlRewriteGenerator;
 use Magento\Store\Model\StoreManagerInterface;
 
 /**
@@ -62,7 +61,7 @@ class Validator
 
         $storeIdsToPathForSave = [];
         $searchData = [
-            UrlRewrite::ENTITY_TYPE => ProductUrlRewriteGenerator::ENTITY_TYPE,
+            UrlRewrite::ENTITY_TYPE => ProductUrlPathGenerator::ENTITY_TYPE,
             UrlRewrite::REQUEST_PATH => [],
         ];
 

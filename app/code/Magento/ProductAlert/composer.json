@@ -13,9 +13,11 @@
         "magento/module-backend": "*",
         "magento/module-catalog": "*",
         "magento/module-customer": "*",
-        "magento/module-store": "*",
+        "magento/module-directory": "*",
         "magento/module-store-config": "*",
-        "magento/module-theme": "*"
+        "magento/module-store": "*",
+        "magento/module-theme": "*",
+        "magento/module-ui": "*"
     },
     "suggest": {
         "magento/module-config": "*"
@@ -30,7 +32,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\ProductAlert\\": ""
+            "Magento\\ProductAlert\\": "",
+            "Magento\\Catalog\\": "BackwardCompatibility/Catalog/"
         }
     }
 }

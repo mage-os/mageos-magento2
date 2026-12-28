@@ -8,13 +8,16 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
         "magento/module-backend": "*",
-        "magento/module-checkout": "*",
         "magento/module-customer": "*",
-        "magento/module-sales": "*",
         "magento/module-store": "*",
         "magento/module-store-config": "*",
         "magento/module-authorization": "*",
-        "php-db/phpdb": "^0.4"
+        "php-db/phpdb": "^0.4",
+        "magento/module-checkout-api": "*"
+    },
+    "suggest": {
+        "magento/module-checkout": "*",
+        "magento/module-sales": "*"
     },
     "type": "magento2-module",
     "license": [
@@ -26,7 +29,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\Captcha\\": ""
+            "Magento\\Captcha\\": "",
+            "Magento\\Customer\\": "BackwardCompatibility/Customer/"
         }
     }
 }
