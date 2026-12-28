@@ -43,13 +43,8 @@ class ProductCollectionPrepareStrategyProvider
      */
     public function getStrategy(): ProductCollectionPrepareStrategyInterface
     {
-        if (!isset($this->strategies[$this->engineResolver->getCurrentSearchEngine()])) {
-            if ($this->strategies['default']) {
-                return $this->strategies['default'];
-            } else {
-                throw new RuntimeException(__('Default product collection strategy not found'));
-            }
-        }
-        return $this->strategies[$this->engineResolver->getCurrentSearchEngine()];
+        $engine = $this->engineResolver->getCurrentSearchEngine();
+        return $this->strategies[$engine] ?? $this->strategies['default']
+            ?? throw new RuntimeException(__('Default product collection strategy not found'));
     }
 }

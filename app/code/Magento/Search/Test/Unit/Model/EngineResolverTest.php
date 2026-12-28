@@ -101,6 +101,13 @@ class EngineResolverTest extends TestCase
     /**
      * Test getCurrentSearchEngine
      */
+    public function testNoAdapterInstalled(): void
+    {
+        $this->loggerMock->expects(self::never())->method('error');
+        $model = new EngineResolver($this->scopeConfig, [], $this->loggerMock, $this->path, $this->scopeType);
+        self::assertSame('', $model->getCurrentSearchEngine());
+    }
+
     public function testGetCurrentSearchEngineDefaultEngine()
     {
         $configEngine = 'nonexistentengine';

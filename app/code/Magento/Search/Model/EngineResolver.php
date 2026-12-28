@@ -103,6 +103,9 @@ class EngineResolver implements EngineResolverInterface
      */
     public function getCurrentSearchEngine()
     {
+        if (!$this->engines && !$this->defaultEngine) {
+            return '';
+        }
         $engine = $this->scopeConfig->getValue(
             $this->path,
             $this->scopeType,

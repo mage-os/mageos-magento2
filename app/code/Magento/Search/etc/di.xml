@@ -30,6 +30,7 @@
         <arguments>
             <argument name="path" xsi:type="string">catalog/search/engine</argument>
             <argument name="scopeType" xsi:type="string">default</argument>
+            <argument name="engines" xsi:type="array"/>
         </arguments>
     </type>
     <preference for="Magento\Search\Model\AutocompleteInterface" type="Magento\Search\Model\Autocomplete" />
@@ -63,4 +64,14 @@
     </type>
     <preference for="Magento\Search\Setup\InstallConfigInterface" type="Magento\Search\Setup\CompositeInstallConfig"/>
     <preference for="Magento\Search\Model\SearchEngine\ValidatorInterface" type="Magento\Search\Model\SearchEngine\Validator"/>
+    <type name="Magento\Search\Model\Adminhtml\System\Config\Source\Engine">
+        <arguments>
+            <argument name="engines" xsi:type="array"/>
+        </arguments>
+    </type>
+    <type name="Magento\Search\Model\AdapterFactory">
+        <arguments>
+            <argument name="adapters" xsi:type="array"/>
+        </arguments>
+    </type>
 </config>

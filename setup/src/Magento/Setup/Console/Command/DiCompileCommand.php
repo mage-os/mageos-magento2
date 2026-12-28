@@ -6,7 +6,6 @@
 
 namespace Magento\Setup\Console\Command;
 
-use Magento\Catalog\Model\Product;
 use Magento\Framework\App\DeploymentConfig;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\Interception\Cache\CompiledConfig;
@@ -188,7 +187,7 @@ class DiCompileCommand extends Command
         $this->excludedPathsList = [
             'application' => $this->getExcludedModulePaths($modulePathsEnabled),
             'framework' => $this->getExcludedLibraryPaths($libraryPaths),
-            'setup' => $this->getExcludedSetupPaths($setupPath),
+            'setup' => $this->getExcludedSetupPaths($setupPath, $modulePaths),
         ];
         $this->configureObjectManager($output);
 
@@ -309,18 +308,27 @@ class DiCompileCommand extends Command
      * Get excluded setup application paths
      *
      * @param string $setupPath
-     *
+     * @param string[] $modulePaths Registered modules indexed by name, including disabled modules
      * @return string[]
      */
-    private function getExcludedSetupPaths($setupPath)
+    private function getExcludedSetupPaths(string $setupPath, array $modulePaths): array
     {
-        $excludedSetupPaths = [
-            '#^(?:' . preg_quote($setupPath, '#') . ')(/[\\w]+)*/Test#'
+        $prefix = '#^' . preg_quote(rtrim($setupPath, '/'), '#') . '(/[\w]+)*/';
+        $excludedSetupPaths = [$prefix . 'Test#'];
+        // FixtureModel loads the entire performance fixture set, including swatches and cart rules.
+        $fixtureModules = [
+            'Magento_Catalog',
+            'Magento_Bundle',
+            'Magento_Swatches',
+            'Magento_SalesRule',
+            'Magento_ImportExport',
         ];
-        if (!class_exists(Product::class)) {
-            // Performance fixtures and search configuration need the commerce modules
-            $excludedSetupPaths[] = '#^(?:' . preg_quote($setupPath, '#') . ')(/[\\w]+)*/'
-                . '(Fixtures/|Model/(FixtureGenerator/|Customer/|Complex/|Generator\.php|SearchConfig\.php))#';
+        if (array_diff($fixtureModules, array_keys($modulePaths))) {
+            $excludedSetupPaths[] = $prefix
+                . '(Fixtures/|Model/(FixtureGenerator/|Customer/|Complex/|Generator\.php))#';
+        }
+        if (!isset($modulePaths['Magento_Search'])) {
+            $excludedSetupPaths[] = $prefix . 'Model/SearchConfig\.php#';
         }
         return $excludedSetupPaths;
     }

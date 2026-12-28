@@ -20,6 +20,8 @@ use Magento\Setup\Console\Command\DiCompileCommand;
 use Magento\Setup\Model\ObjectManagerProvider;
 use Magento\Setup\Module\Di\App\Task\Manager;
 use Magento\Setup\Module\Di\App\Task\OperationFactory;
+use Magento\Setup\Module\Di\Code\Reader\ClassesScanner;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -103,11 +105,6 @@ class DiCompileCommandTest extends TestCase
             ]
         );
         $this->componentRegistrarMock = $this->createMock(ComponentRegistrar::class);
-        $this->componentRegistrarMock->expects($this->any())->method('getPaths')->willReturnMap([
-            [ComponentRegistrar::MODULE, ['/path/to/module/one', '/path (1)/to/module/two']],
-            [ComponentRegistrar::LIBRARY, ['/path/to/library/one', '/path (1)/to/library/two']],
-        ]);
-
         $this->outputFormatter = new OutputFormatter();
         $this->outputMock = $this->createMock(OutputInterface::class);
         $this->outputMock->method('getFormatter')
@@ -151,9 +148,36 @@ class DiCompileCommandTest extends TestCase
         );
     }
 
-    public function testExecute()
+    /**
+     * @return array
+     */
+    public static function installedModules(): array
     {
-        $this->directoryListMock->expects($this->atLeastOnce())->method('getPath')->willReturn(null);
+        $fixtures = [
+            'Magento_Catalog',
+            'Magento_Bundle',
+            'Magento_Swatches',
+            'Magento_SalesRule',
+            'Magento_ImportExport'
+        ];
+        return [
+            'complete' => [array_merge($fixtures, ['Magento_Search']), false, false],
+            'no search' => [$fixtures, false, true],
+            'catalog with search only' => [['Magento_Catalog', 'Magento_Search'], true, false],
+            'no catalog' => [['Magento_Store'], true, true],
+        ];
+    }
+
+    /**
+     * @param string[] $modules
+     * @param bool $excludeFixtures
+     * @param bool $excludeSearch
+     * @return void
+     */
+    #[DataProvider('installedModules')]
+    public function testExecute(array $modules, bool $excludeFixtures, bool $excludeSearch): void
+    {
+        $this->directoryListMock->expects($this->atLeastOnce())->method('getPath');
         $this->objectManagerMock->expects($this->once())
             ->method('get')
             ->with(Cache::class)
@@ -172,11 +196,33 @@ class DiCompileCommandTest extends TestCase
                     'Module_Test' => 0
                 ]
             );
-        $this->componentRegistrarMock->expects($this->exactly(2))->method('getPaths');
+        $paths = array_fill_keys($modules, '/path/to/module/one');
+        $paths['Module_Test'] = '/path (1)/to/module/two';
+        $this->componentRegistrarMock->expects($this->exactly(2))->method('getPaths')->willReturnMap([
+            [ComponentRegistrar::MODULE, $paths],
+            [ComponentRegistrar::LIBRARY, ['/path/to/library/one', '/path (1)/to/library/two']],
+        ]);
 
         $progressBar = new ProgressBar($this->outputMock);
 
-        $this->objectManagerMock->expects($this->once())->method('configure');
+        $this->objectManagerMock->expects($this->once())->method('configure')
+            ->with($this->callback(function (array $config) use ($excludeFixtures, $excludeSearch): bool {
+                $patterns = $config[ClassesScanner::class]['arguments']['excludePatterns']['setup'];
+                $excluded = static function (string $file) use ($patterns): bool {
+                    foreach ($patterns as $pattern) {
+                        if (preg_match($pattern, '/path (1)/to/setup/src/Magento/Setup/' . $file)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+                self::assertTrue($excluded('Test/Unit/Example.php'));
+                self::assertFalse($excluded('Model/Installer.php'));
+                self::assertSame($excludeFixtures, $excluded('Fixtures/AttributeSet/SwatchesGenerator.php'));
+                self::assertSame($excludeFixtures, $excluded('Model/Generator.php'));
+                self::assertSame($excludeSearch, $excluded('Model/SearchConfig.php'));
+                return true;
+            }));
         $this->objectManagerMock
             ->expects($this->once())
             ->method('create')

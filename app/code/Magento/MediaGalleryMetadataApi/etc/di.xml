@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage-OS. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+
+    <type name="Magento\MediaGalleryMetadataApi\Model\ExtractMetadataComposite">
+        <arguments>
+            <argument name="extractors" xsi:type="array"/>
+        </arguments>
+    </type>
+    <type name="Magento\MediaGalleryMetadataApi\Model\AddMetadataComposite">
+        <arguments>
+            <argument name="writers" xsi:type="array"/>
+        </arguments>
+    </type>
+</config>

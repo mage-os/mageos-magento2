@@ -354,4 +354,9 @@
         <plugin name="widget-layout-update-plugin"
                 type="Magento\Widget\Model\ResourceModel\Layout\Plugin" sortOrder="10"/>
     </type>
+    <type name="Magento\Theme\Model\LayoutCacheTagResolverFactory">
+        <arguments>
+            <argument name="cacheTagsResolvers" xsi:type="array"/>
+        </arguments>
+    </type>
 </config>
