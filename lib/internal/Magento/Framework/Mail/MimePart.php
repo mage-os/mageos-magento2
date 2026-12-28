@@ -7,6 +7,9 @@ declare(strict_types=1);
 
 namespace Magento\Framework\Mail;
 
+use GuzzleHttp\Psr7\CachingStream;
+use GuzzleHttp\Psr7\StreamWrapper;
+use GuzzleHttp\Psr7\Utils;
 use Magento\Framework\Mail\Exception\InvalidArgumentException;
 use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\Part\TextPart;
@@ -29,12 +32,17 @@ class MimePart implements MimePartInterface
     /**
      * @var string
      */
-    private $fileName;
+    private $fileName = '';
 
     /**
      * @var bool
      */
-    private $isStream;
+    private $isStream = false;
+
+    /**
+     * @var resource|null
+     */
+    private $stream;
 
     /**
      * MimePart constructor
@@ -72,6 +80,11 @@ class MimePart implements MimePartInterface
         ?string $language = null,
         ?bool $isStream = null
     ) {
+        if (is_resource($content)) {
+            $content = $this->getRewindableStream($content);
+            $this->stream = $content;
+            $this->isStream = true;
+        }
         try {
             if ($type === MimeInterface::TYPE_HTML) {
                 $this->mimePart = new TextPart($content, $charset, 'html', $encoding);
@@ -103,7 +116,6 @@ class MimePart implements MimePartInterface
             $this->mimePart->getHeaders()->addTextHeader('Content-Language', $language);
         }
         $this->fileName = $fileName ?? '';
-        $this->isStream = is_resource($content);
     }
 
     /**
@@ -143,7 +155,9 @@ class MimePart implements MimePartInterface
      */
     public function getFileName(): string
     {
-        return $this->fileName;
+        return $this->mimePart instanceof DataPart
+            ? $this->mimePart->getFilename() ?? ''
+            : $this->fileName;
     }
 
     /**
@@ -205,7 +219,19 @@ class MimePart implements MimePartInterface
 
         // A copy, because a filter on the original stream would also change the sent email
         $stream = fopen('php://temp', 'r+');
-        fwrite($stream, $this->getContent($endOfLine));
+        // 8bit content is sent as it is
+        $convertLineEndings = $endOfLine !== "\r\n" && $this->getEncoding() !== MimeInterface::ENCODING_8BIT;
+        $carry = '';
+        foreach ($this->mimePart->bodyToIterable() as $chunk) {
+            if ($convertLineEndings) {
+                $chunk = $carry . $chunk;
+                // The line feed can be in the next chunk
+                $carry = str_ends_with($chunk, "\r") ? "\r" : '';
+                $chunk = str_replace("\r\n", $endOfLine, $carry === '' ? $chunk : substr($chunk, 0, -1));
+            }
+            fwrite($stream, $chunk);
+        }
+        fwrite($stream, $carry);
         rewind($stream);
 
         return $stream;
@@ -216,6 +242,14 @@ class MimePart implements MimePartInterface
      */
     public function getContent($endOfLine = MimeInterface::LINE_END)
     {
+        if ($this->isStream()) {
+            try {
+                return stream_get_contents($this->getEncodedStream($endOfLine));
+            } catch (\Exception $e) {
+                throw new InvalidArgumentException($e->getMessage());
+            }
+        }
+
         $content = $this->mimePart->bodyToString();
 
         // 8bit content is sent as it is
@@ -229,6 +263,17 @@ class MimePart implements MimePartInterface
      */
     public function getRawContent(): string
     {
+        if (is_resource($this->stream)) {
+            // TextPart::getBody() returns an empty string for a stream that contains "0"
+            try {
+                rewind($this->stream);
+
+                return stream_get_contents($this->stream);
+            } catch (\Exception $e) {
+                throw new InvalidArgumentException($e->getMessage());
+            }
+        }
+
         return $this->mimePart->getBody();
     }
 
@@ -259,5 +304,26 @@ class MimePart implements MimePartInterface
     public function getMimePart(): TextPart | DataPart
     {
         return $this->mimePart;
+    }
+
+    /**
+     * Get a stream that can be read more than once, so reading a getter does not empty the sent attachment
+     *
+     * @param resource $stream
+     * @return resource
+     * @throws InvalidArgumentException
+     */
+    private function getRewindableStream($stream)
+    {
+        try {
+            if (stream_get_meta_data($stream)['seekable'] && fseek($stream, 0, SEEK_CUR) === 0) {
+                return $stream;
+            }
+
+            // The source is read and cached on the first read, not here
+            return StreamWrapper::getResource(new CachingStream(Utils::streamFor($stream)));
+        } catch (\Exception $e) {
+            throw new InvalidArgumentException($e->getMessage());
+        }
     }
 }

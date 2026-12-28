@@ -12,6 +12,7 @@ use Magento\Framework\Mail\MimePart;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Mime\Part\File;
 
 /**
  * Unit tests for MimePart class
@@ -133,5 +134,180 @@ class MimePartTest extends TestCase
         $this->assertSame($content, base64_decode($part->getContent()));
         $this->assertSame($content, $part->getRawContent());
         $this->assertSame($sent, $part->getMimePart()->bodyToString());
+    }
+
+    /**
+     * Test that a stream with an empty or falsy body is returned as it is sent
+     *
+     * @param string $content
+     * @return void
+     */
+    #[DataProvider('smallStreamDataProvider')]
+    public function testSmallStream(string $content): void
+    {
+        $part = $this->createStreamPart($content, MimeInterface::ENCODING_BASE64);
+
+        $this->assertSame(base64_encode($content), stream_get_contents($part->getEncodedStream()));
+        $this->assertSame(base64_encode($content), $part->getContent());
+        $this->assertSame($content, $part->getRawContent());
+    }
+
+    /**
+     * Data provider for testSmallStream
+     *
+     * @return array
+     */
+    public static function smallStreamDataProvider(): array
+    {
+        return [
+            'empty' => [''],
+            'zero' => ['0'],
+        ];
+    }
+
+    /**
+     * Test the line endings of a stream that is encoded in more than one chunk
+     *
+     * @param string $encoding
+     * @param string $endOfLine
+     * @return void
+     */
+    #[DataProvider('streamLineEndingDataProvider')]
+    public function testStreamLineEnding(string $encoding, string $endOfLine): void
+    {
+        // Puts a line ending on every position of a chunk boundary
+        $content = str_repeat("a\r\n", 20000) . "\r";
+        $part = $this->createStreamPart($content, $encoding);
+        $expected = $part->getMimePart()->bodyToString();
+        if ($encoding !== MimeInterface::ENCODING_8BIT) {
+            $expected = str_replace("\r\n", $endOfLine, $expected);
+        }
+
+        $this->assertSame($expected, stream_get_contents($part->getEncodedStream($endOfLine)));
+        $this->assertSame($expected, $part->getContent($endOfLine));
+    }
+
+    /**
+     * Data provider for testStreamLineEnding
+     *
+     * @return array
+     */
+    public static function streamLineEndingDataProvider(): array
+    {
+        return [
+            'base64, LF' => [MimeInterface::ENCODING_BASE64, "\n"],
+            'base64, CRLF' => [MimeInterface::ENCODING_BASE64, "\r\n"],
+            'quoted-printable, LF' => [MimeInterface::ENCODING_QUOTED_PRINTABLE, "\n"],
+            '8bit, LF' => [MimeInterface::ENCODING_8BIT, "\n"],
+        ];
+    }
+
+    /**
+     * Test that reading a getter first does not empty an attachment from a stream that cannot be rewound
+     *
+     * @param string $getter
+     * @return void
+     */
+    #[DataProvider('nonSeekableStreamDataProvider')]
+    public function testNonSeekableStream(string $getter): void
+    {
+        $content = str_repeat("stream data\n", 20);
+        [$reader, $writer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        $part = new MimePart(
+            $reader,
+            'application/pdf',
+            'test.pdf',
+            MimeInterface::DISPOSITION_ATTACHMENT,
+            MimeInterface::ENCODING_BASE64
+        );
+        // Written after the part is created, because the source should only be read when it is needed
+        fwrite($writer, $content);
+        fclose($writer);
+
+        $value = $part->$getter();
+        $value = is_resource($value) ? stream_get_contents($value) : $value;
+        $this->assertSame($content, $getter === 'getRawContent' ? $value : base64_decode($value));
+
+        $sent = implode('', iterator_to_array($part->getMimePart()->bodyToIterable(), false));
+        $this->assertSame($content, base64_decode($sent));
+        $this->assertSame($content, $part->getRawContent());
+    }
+
+    /**
+     * Data provider for testNonSeekableStream
+     *
+     * @return array
+     */
+    public static function nonSeekableStreamDataProvider(): array
+    {
+        return [
+            'encoded stream' => ['getEncodedStream'],
+            'content' => ['getContent'],
+            'raw content' => ['getRawContent'],
+        ];
+    }
+
+    /**
+     * Test that the file name that Symfony takes from the path is returned
+     *
+     * @return void
+     */
+    public function testGetFileNameOfFile(): void
+    {
+        $part = new MimePart(
+            new File('/tmp/fixture.pdf'),
+            'application/pdf',
+            null,
+            MimeInterface::DISPOSITION_ATTACHMENT,
+            MimeInterface::ENCODING_BASE64
+        );
+
+        $this->assertSame('fixture.pdf', $part->getFileName());
+    }
+
+    /**
+     * Test that a part serialized before the file name and stream properties existed can still be read
+     *
+     * @return void
+     */
+    public function testUnserializeWithoutNewProperties(): void
+    {
+        $part = new MimePart('%PDF-1.4 test', 'application/pdf', 'test.pdf');
+        $property = "\0" . MimePart::class . "\0mimePart";
+        // phpcs:disable Magento2.Security.InsecureFunction
+        $old = sprintf(
+            'O:%d:"%s":1:{%s%s}',
+            strlen(MimePart::class),
+            MimePart::class,
+            serialize($property),
+            serialize($part->getMimePart())
+        );
+        $part = unserialize($old);
+        // phpcs:enable Magento2.Security.InsecureFunction
+
+        $this->assertSame('test.pdf', $part->getFileName());
+        $this->assertFalse($part->isStream());
+        $this->assertSame('%PDF-1.4 test', $part->getRawContent());
+    }
+
+    /**
+     * Create a part from a seekable stream
+     *
+     * @param string $content
+     * @param string $encoding
+     * @return MimePart
+     */
+    private function createStreamPart(string $content, string $encoding): MimePart
+    {
+        $stream = fopen('php://temp', 'r+');
+        fwrite($stream, $content);
+
+        return new MimePart(
+            $stream,
+            'application/pdf',
+            'test.pdf',
+            MimeInterface::DISPOSITION_ATTACHMENT,
+            $encoding
+        );
     }
 }
