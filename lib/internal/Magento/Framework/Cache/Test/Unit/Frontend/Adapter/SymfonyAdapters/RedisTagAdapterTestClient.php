@@ -15,14 +15,26 @@ class RedisTagAdapterTestClient extends PredisClient
     /** @var array<int, array{0:string,1:array}> */
     public array $commands = [];
 
+    /** @var string[] Names of commands sent on their own, each costing a network round trip */
+    public array $directCommands = [];
+
+    /** @var int Number of executed pipelines, each costing one round trip */
+    public int $pipelineCount = 0;
+
     /** @var array<int, array> */
     public array $rawCommands = [];
 
     /** @var array<string, array> key => members (SMEMBERS result) */
     public array $sets = [];
 
-    /** @var bool */
-    public bool $abortExec = false;
+    /** @var string[] Data keys that change between WATCH and EXEC, aborting the transaction */
+    public array $contendedKeys = [];
+
+    /** @var string[] Keys of the last WATCH */
+    public array $watchedKeys = [];
+
+    /** @var array<int, array{0:string,1:array}> Commands of successful transactions */
+    public array $committed = [];
 
     // phpcs:ignore Magento2.Functions.DiscouragedFunction
     public function __construct()
@@ -45,10 +57,10 @@ class RedisTagAdapterTestClient extends PredisClient
     {
         $method = strtolower($method);
         $this->commands[] = [$method, $arguments];
+        $this->directCommands[] = $method;
 
         return match ($method) {
             'smembers' => $this->sets[$arguments[0]] ?? [],
-            'exec' => $this->abortExec ? false : [1],
             default => true,
         };
     }

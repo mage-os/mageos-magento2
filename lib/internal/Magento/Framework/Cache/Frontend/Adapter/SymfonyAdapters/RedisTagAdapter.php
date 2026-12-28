@@ -164,10 +164,10 @@ end
 return deleted
 LUA;
 
-    /** @var int Maximum number of IDs watched in one cleanup transaction. */
-    private const CLEANUP_CHUNK_SIZE = 100;
+    /** @var int Maximum number of ids cleaned in one transaction. */
+    private const CLEANUP_CHUNK_SIZE = 500;
 
-    /** @var int Avoid an unbounded retry loop when cache entries are being re-saved. */
+    /** @var int Maximum number of attempts for a single id that keeps being saved concurrently. */
     private const CLEANUP_RETRIES = 3;
 
     /**
@@ -281,6 +281,19 @@ LUA;
     private function reverseIndexKey(string $id): string
     {
         return self::REVERSE_INDEX_PREFIX . $this->namespace . $id;
+    }
+
+    /**
+     * Get the key under which Symfony stores the data of a cache id
+     *
+     * Symfony's AbstractAdapter appends ':' to non-empty namespaces.
+     *
+     * @param string $id
+     * @return string
+     */
+    private function getDataKey(string $id): string
+    {
+        return $this->namespace === '' ? $id : $this->namespace . ':' . $id;
     }
 
     /**
@@ -468,78 +481,147 @@ LUA;
     /**
      * Remove tag bookkeeping for ids whose data keys are still absent.
      *
-     * WATCH protects the Symfony data keys while their reverse indices are read and
-     * updated. If a concurrent save changes a watched key, EXEC aborts and the chunk
-     * is retried. This also works when Redis scripting is disabled.
+     * The data keys are already deleted at this point, so a chunk that cannot be cleaned must
+     * not keep other ids in the indices. A chunk that conflicts with a concurrent save is
+     * split, which isolates the contended ids and lets the others make progress.
      *
      * @param array $ids
      * @param array $sourceTags
-     * @return bool Whether every chunk was cleaned or found to contain live data keys
+     * @return bool Whether all ids were cleaned or found to have live data keys
      */
     private function cleanupIndicesForIds(array $ids, array $sourceTags = []): bool
     {
-        foreach (array_chunk(array_values($ids), self::CLEANUP_CHUNK_SIZE) as $chunk) {
-            // Symfony's AbstractAdapter appends ':' to non-empty namespaces.
-            $dataKeys = array_map(
-                fn ($id) => $this->namespace === '' ? $id : $this->namespace . ':' . $id,
-                $chunk
-            );
-            $cleaned = false;
-
-            for ($attempt = 0; $attempt < self::CLEANUP_RETRIES; $attempt++) {
-                $this->redis->watch(...$dataKeys);
-                $inTransaction = false;
-                try {
-                    $pipeline = $this->createPipeline();
-                    foreach ($chunk as $index => $id) {
-                        $pipeline->exists($dataKeys[$index]);
-                        $pipeline->smembers($this->reverseIndexKey($id));
-                    }
-                    $states = $this->executePipeline($pipeline);
-                    if (!is_array($states) || count($states) !== 2 * count($chunk)) {
-                        return false;
-                    }
-
-                    $deleted = [];
-                    foreach ($chunk as $index => $id) {
-                        if (!$states[2 * $index]) {
-                            $deleted[$id] = is_array($states[2 * $index + 1])
-                                ? $states[2 * $index + 1] : [];
-                        }
-                    }
-                    if (!$deleted) {
-                        $cleaned = true;
-                        break;
-                    }
-
-                    $this->redis->multi();
-                    $inTransaction = true;
-                    foreach ($deleted as $id => $tags) {
-                        foreach (array_unique([...$tags, ...$sourceTags]) as $tag) {
-                            $this->redis->srem($this->getTagKey($tag), $id);
-                        }
-                        $this->redis->srem(self::ALL_IDS_SET, $id);
-                        $this->redis->del($this->reverseIndexKey($id));
-                    }
-                    $result = $this->redis->exec();
-                    $inTransaction = false;
-                    if (is_array($result) && !in_array(false, $result, true)) {
-                        $cleaned = true;
-                        break;
-                    }
-                } finally {
-                    if ($inTransaction) {
-                        $this->redis->discard();
-                    }
-                    $this->redis->unwatch();
+        $success = true;
+        $attempts = [];
+        $chunks = array_chunk(array_map('strval', $ids), self::CLEANUP_CHUNK_SIZE);
+        while ($chunks) {
+            $conflictingIds = $this->cleanupIndicesForChunk(array_pop($chunks), $sourceTags, $success);
+            if (count($conflictingIds) > 1) {
+                array_push($chunks, ...array_chunk($conflictingIds, (int)ceil(count($conflictingIds) / 2)));
+            } elseif ($conflictingIds) {
+                $id = $conflictingIds[0];
+                $attempts[$id] = ($attempts[$id] ?? 0) + 1;
+                if ($attempts[$id] < self::CLEANUP_RETRIES) {
+                    $chunks[] = $conflictingIds;
+                } else {
+                    $success = false;
                 }
-            }
-            if (!$cleaned) {
-                return false;
             }
         }
 
-        return true;
+        return $success;
+    }
+
+    /**
+     * Remove tag bookkeeping for one chunk of ids in an optimistic transaction.
+     *
+     * WATCH protects the Symfony data keys while their reverse indices are read and
+     * updated. If a concurrent save changes a watched key, EXEC aborts. Ids that are live
+     * again are left alone, because their indices belong to the new entry.
+     * This also works when Redis scripting is disabled.
+     *
+     * @param string[] $ids
+     * @param array $sourceTags
+     * @param bool $success Set to false if Redis rejected a command
+     * @return string[] Ids to retry after a conflict
+     */
+    private function cleanupIndicesForChunk(array $ids, array $sourceTags, bool &$success): array
+    {
+        $dataKeys = array_map([$this, 'getDataKey'], $ids);
+        $watching = true;
+        try {
+            $pipeline = $this->createPipeline();
+            $pipeline->watch(...$dataKeys);
+            foreach ($ids as $index => $id) {
+                $pipeline->exists($dataKeys[$index]);
+                $pipeline->smembers($this->reverseIndexKey($id));
+            }
+            $replies = $this->executePipeline($pipeline);
+
+            // Depending on its configuration, the client returns errors instead of throwing them
+            $watchReply = $replies[0] ?? false;
+            if ($watchReply !== true && (string)$watchReply !== 'OK') {
+                $success = false;
+                return [];
+            }
+
+            $deletedIds = [];
+            $idsByTag = [];
+            foreach ($ids as $index => $id) {
+                $exists = $replies[2 * $index + 1] ?? null;
+                $tags = $replies[2 * $index + 2] ?? null;
+                if (!is_int($exists) || !is_array($tags)) {
+                    // Keep the indices of this id: its state is unknown
+                    $success = false;
+                    continue;
+                }
+                if ($exists) {
+                    continue;
+                }
+                $deletedIds[] = $id;
+                foreach ($tags as $tag) {
+                    $idsByTag[$tag][] = $id;
+                }
+            }
+            if (!$deletedIds) {
+                return [];
+            }
+            // Also sweep the tags the ids were found by, in case a reverse index has expired
+            foreach ($sourceTags as $tag) {
+                $idsByTag[$tag] = $deletedIds;
+            }
+
+            $result = $this->removeFromIndices($deletedIds, $idsByTag);
+            $watching = false;
+        } finally {
+            if ($watching) {
+                $this->redis->unwatch();
+            }
+        }
+
+        // Aborted by a change to a watched key: null with Predis, an empty array with phpredis
+        if ($result === null || $result === []) {
+            return $deletedIds;
+        }
+
+        if (!is_array($result) || $result !== array_filter($result, 'is_int')) {
+            $success = false;
+        }
+
+        return [];
+    }
+
+    /**
+     * Remove ids from the tag sets and all_ids, and delete their reverse indices, atomically.
+     *
+     * The transaction is queued in a plain pipeline instead of using the clients' own
+     * transaction support. Sent one by one, the commands would cost ids x (tags + 2) round
+     * trips. The clients' pipelined transactions stop reading at the first rejected command,
+     * so the next cache reads on the connection would receive the remaining replies.
+     *
+     * @param string[] $ids
+     * @param array $idsByTag Ids to remove, keyed by tag
+     * @return mixed Reply to EXEC
+     */
+    private function removeFromIndices(array $ids, array $idsByTag)
+    {
+        $isPredis = $this->isPredisClient();
+        $reverseIndexKeys = array_map([$this, 'reverseIndexKey'], $ids);
+
+        $pipeline = $this->createPipeline();
+        $isPredis ? $pipeline->multi() : $pipeline->rawCommand('MULTI');
+        foreach ($idsByTag as $tag => $tagIds) {
+            // PHP casts numeric string keys to int
+            $pipeline->srem($this->getTagKey((string)$tag), ...$tagIds);
+        }
+        $pipeline->srem(self::ALL_IDS_SET, ...$ids);
+        $pipeline->del($reverseIndexKeys);
+        $isPredis ? $pipeline->exec() : $pipeline->rawCommand('EXEC');
+        // EXEC already ended the WATCH; this resets the state phpredis keeps about it
+        $pipeline->unwatch();
+        $replies = $this->executePipeline($pipeline);
+
+        return is_array($replies) && count($replies) > 1 ? $replies[count($replies) - 2] : false;
     }
 
     /**
