@@ -20,7 +20,7 @@ abstract class AbstractBaseAttributeData
      *
      * @var array
      */
-    protected static $defaultAttributePostData = [
+    protected const DEFAULT_ATTRIBUTE_POST_DATA = [
         'active_tab' => 'main',
         'frontend_label' => [
             Store::DEFAULT_STORE_ID => 'Test attribute name',
@@ -45,6 +45,11 @@ abstract class AbstractBaseAttributeData
         'is_visible_on_front' => '0',
         'used_in_product_listing' => '0',
     ];
+
+    /**
+     * @var array
+     */
+    protected static $defaultAttributePostData = self::DEFAULT_ATTRIBUTE_POST_DATA;
 
     /**
      * @inheritdoc
@@ -73,7 +78,10 @@ abstract class AbstractBaseAttributeData
                 array_merge(static::$defaultAttributePostData, ['is_global' => ScopedAttributeInterface::SCOPE_GLOBAL]),
             ],
             "{static::getFrontendInput()}_with_website_scope" => [
-                array_merge(static::$defaultAttributePostData, ['is_global' => ScopedAttributeInterface::SCOPE_WEBSITE]),
+                array_merge(
+                    static::$defaultAttributePostData,
+                    ['is_global' => ScopedAttributeInterface::SCOPE_WEBSITE]
+                ),
             ],
             "{static::getFrontendInput()}_with_attribute_code" => [
                 array_merge(static::$defaultAttributePostData, ['attribute_code' => 'test_custom_attribute_code']),
