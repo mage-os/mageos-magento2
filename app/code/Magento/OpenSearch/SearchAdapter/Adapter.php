@@ -105,40 +105,44 @@ class Adapter implements AdapterInterface
         $query = $this->mapper->buildQuery($request);
         $rawResponse = null;
         try {
-            $maxPageSize = $this->pageSizeProvider->getMaxPageSize();
-            if ($request->getFrom() + $request->getSize() > $maxPageSize) {
-                $pit = $client->openPointInTime(
-                    [
-                        'index' => $query['index'],
-                        'keep_alive' => '1m',
-                    ]
-                );
-                $pitId = $pit['pit_id'];
-                $query['body']['pit'] = [
-                    'id' => $pitId,
-                ];
-                unset($query['index']);
+            try {
+                $maxPageSize = $this->pageSizeProvider->getMaxPageSize();
+                if ($request->getFrom() + $request->getSize() > $maxPageSize) {
+                    $pit = $client->openPointInTime(
+                        [
+                            'index' => $query['index'],
+                            'keep_alive' => '1m',
+                        ]
+                    );
+                    $pitId = $pit['pit_id'];
+                    $query['body']['pit'] = [
+                        'id' => $pitId,
+                    ];
+                    unset($query['index']);
 
-                [$query, $rawResponse] = $this->skipToOffset($client, $query, $request->getFrom(), $maxPageSize);
-                $query['body']['size'] = $request->getSize();
+                    [$query, $rawResponse] = $this->skipToOffset($client, $query, $request->getFrom(), $maxPageSize);
+                    $query['body']['size'] = $request->getSize();
+                }
+
+                $rawResponse ??= $client->query($query);
+            } catch (Missing404Exception|BadRequest400Exception $e) {
+                $this->logger->critical($e);
+                throw new EmptyRequestDataException("Could not perform search query.");
+            } catch (\Exception $e) {
+                $this->logger->critical($e);
+                throw new ClientException("Could not perform search query.", $e->getCode(), $e);
             }
 
-            $rawResponse ??= $client->query($query);
-        } catch (Missing404Exception|BadRequest400Exception $e) {
-            $this->logger->critical($e);
-            throw new EmptyRequestDataException("Could not perform search query.");
-        } catch (\Exception $e) {
-            $this->logger->critical($e);
-            throw new ClientException("Could not perform search query.", $e->getCode(), $e);
+            $rawDocuments = $rawResponse['hits']['hits'] ?? [];
+            $this->aggregationBuilder->setQuery($this->queryContainerFactory->create(['query' => $query]));
+            $aggregations = $this->aggregationBuilder->build($request, $rawResponse);
         } finally {
+            // Dynamic aggregations send further queries with the same point in time, so close it after them
             if (isset($pitId)) {
                 $client->closePointInTime(['body' => ['pit_id' => [$pitId]]]);
             }
         }
 
-        $rawDocuments = $rawResponse['hits']['hits'] ?? [];
-        $this->aggregationBuilder->setQuery($this->queryContainerFactory->create(['query' => $query]));
-        $aggregations = $this->aggregationBuilder->build($request, $rawResponse);
         $queryResponse = $this->responseFactory->create(
             [
                 'documents' => $rawDocuments,
