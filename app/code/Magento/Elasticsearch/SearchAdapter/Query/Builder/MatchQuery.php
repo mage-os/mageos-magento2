@@ -127,6 +127,11 @@ class MatchQuery implements QueryInterface
                 $selectQuery['bool'][$queryValue['condition']][] = ['match_none' => new \stdClass()];
                 continue;
             }
+            if (is_string($transformedValue)
+                && in_array($matchCondition, ['match_phrase', 'match_phrase_prefix'], true)
+            ) {
+                $transformedValue = $this->restoreInnerWords($value, $transformedValue);
+            }
             $fields = [];
             $fields[$resolvedField] = [
                 'query' => $transformedValue,
@@ -164,6 +169,31 @@ class MatchQuery implements QueryInterface
             'condition' => $condition,
             'value' => $queryValue,
         ];
+    }
+
+    /**
+     * Restore the words that were removed between the first and the last remaining word of a phrase
+     *
+     * Phrase queries depend on word positions, and the index still contains the removed stopwords. Words removed
+     * from the start or the end don't affect the positions of the other words, so they stay removed.
+     *
+     * @param string $value
+     * @param string $transformedValue
+     * @return string
+     */
+    private function restoreInnerWords(string $value, string $transformedValue): string
+    {
+        $words = explode(' ', $value);
+        $remainingWords = explode(' ', $transformedValue);
+        if (array_diff($remainingWords, $words)) {
+            // The value was changed in another way than by removing words
+            return $transformedValue;
+        }
+
+        $first = array_search(reset($remainingWords), $words, true);
+        $last = array_key_last(array_intersect($words, [end($remainingWords)]));
+
+        return implode(' ', array_slice($words, $first, $last - $first + 1));
     }
 
     /**

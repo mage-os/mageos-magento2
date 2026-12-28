@@ -30,6 +30,7 @@ use PHPUnit\Framework\TestCase;
 #[DataFixture(ProductFixture::class, ['name' => 'Yellow Bag', 'sku' => 'stopwords-yellow-bag'], 'yellow')]
 #[DataFixture(ProductFixture::class, ['name' => 'The Red Shirt', 'sku' => 'stopwords-red-shirt'], 'red')]
 #[DataFixture(ProductFixture::class, ['name' => 'The Blue Hat', 'sku' => 'stopwords-blue-hat'], 'blue')]
+#[DataFixture(ProductFixture::class, ['name' => 'Return Of The King', 'sku' => 'stopwords-king'], 'king')]
 class QuickSearchStopwordsTest extends TestCase
 {
     private const INDEX_PREFIX = 'stopwords_search_test';
@@ -99,6 +100,43 @@ class QuickSearchStopwordsTest extends TestCase
             'uppercase "will"' => ['WILL'],
             'lowercase "the", a prefix of two product names' => ['the'],
             'uppercase "the", a prefix of two product names' => ['THE'],
+        ];
+    }
+
+    /**
+     * @param string $requestName
+     * @param array $bindings
+     * @param string $expectedFixture
+     */
+    #[Config('catalog/search/opensearch_index_prefix', self::INDEX_PREFIX, ScopeInterface::SCOPE_STORE, 'default')]
+    #[Config('catalog/search/elasticsearch8_index_prefix', self::INDEX_PREFIX, ScopeInterface::SCOPE_STORE, 'default')]
+    #[DataProvider('phraseDataProvider')]
+    public function testPhraseWithStopwordsFindsProduct(
+        string $requestName,
+        array $bindings,
+        string $expectedFixture
+    ): void {
+        $response = $this->search($requestName, $bindings);
+
+        $this->assertSame($this->getFixtureIds([$expectedFixture]), $this->getDocumentIds($response));
+    }
+
+    /**
+     * @return array
+     */
+    public static function phraseDataProvider(): array
+    {
+        $quick = 'quick_search_container';
+        $advanced = 'advanced_search_container';
+
+        return [
+            'quoted, original case' => [$quick, ['search_term' => '"Return Of The King"'], 'king'],
+            'quoted, lowercase stopwords' => [$quick, ['search_term' => '"Return of the King"'], 'king'],
+            'quoted, leading stopword' => [$quick, ['search_term' => '"The yellow"'], 'yellow'],
+            'advanced, original case' => [$advanced, ['name' => 'Return Of The King'], 'king'],
+            'advanced, lowercase stopwords' => [$advanced, ['name' => 'Return of the King'], 'king'],
+            'advanced, incomplete last word' => [$advanced, ['name' => 'Return of the Ki'], 'king'],
+            'advanced, leading stopword' => [$advanced, ['name' => 'the yellow'], 'yellow'],
         ];
     }
 
