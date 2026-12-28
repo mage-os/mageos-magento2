@@ -25,28 +25,18 @@ return [
     'magento/module-checkout' => [
         'magento/module-catalog',
         'magento/module-catalog-inventory',
-        'magento/module-payment',
         'magento/module-quote',
         'magento/module-sales',
         'magento/module-tax',
     ],
-    'magento/module-payment' => [
-        'magento/module-checkout',
-        'magento/module-quote',
-        'magento/module-sales',
-    ],
     'magento/module-quote' => [
         'magento/module-catalog',
         'magento/module-catalog-inventory',
-        'magento/module-payment',
-        'magento/module-sales',
         'magento/module-tax',
     ],
     'magento/module-sales' => [
         'magento/module-catalog',
         'magento/module-catalog-inventory',
-        'magento/module-checkout',
-        'magento/module-payment',
         'magento/module-quote',
         'magento/module-tax',
     ],

@@ -171,7 +171,7 @@ class Quote extends AbstractDb
     public function getReservedOrderId($quote)
     {
         return $this->sequenceManager->getSequence(
-            \Magento\Sales\Model\Order::ENTITY,
+            \Magento\SalesSequence\Model\EntityPool::ORDER,
             $quote->getStoreId()
         )
         ->getNextValue();

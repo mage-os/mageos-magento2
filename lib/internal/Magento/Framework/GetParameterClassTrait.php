@@ -9,6 +9,7 @@ namespace Magento\Framework;
 use ReflectionClass;
 use ReflectionParameter;
 use Magento\Framework\Interception\Code\InterfaceValidator;
+use Magento\Framework\ObjectManager\Attribute\OptionalDependency;
 
 /**
  * Returns a reflection parameter's class if possible.
@@ -38,9 +39,29 @@ trait GetParameterClassTrait
             && !$parameterType->isBuiltin()
             && !in_array($parameterPackage, InterfaceValidator::$optionalPackages)
         ) {
-            return new ReflectionClass($parameterType->getName());
+            try {
+                return new ReflectionClass($parameterType->getName());
+            } catch (\ReflectionException $exception) {
+                if ($this->canOmitDependency($reflectionParameter)) {
+                    return null;
+                }
+                throw $exception;
+            }
         } else {
             return null;
         }
+    }
+
+    /**
+     * Only explicitly optional constructor dependencies with a null default can be omitted.
+     *
+     * @param ReflectionParameter $parameter
+     * @return bool
+     */
+    private function canOmitDependency(ReflectionParameter $parameter): bool
+    {
+        return $parameter->getAttributes(OptionalDependency::class)
+            && $parameter->isDefaultValueAvailable()
+            && $parameter->getDefaultValue() === null;
     }
 }

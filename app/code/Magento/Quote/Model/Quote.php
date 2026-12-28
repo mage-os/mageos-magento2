@@ -16,9 +16,10 @@ use Magento\Framework\DataObject;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Model\AbstractExtensibleModel;
 use Magento\Quote\Api\Data\PaymentInterface;
+use Magento\Quote\Model\Cart\OrderIdCheckerInterface;
+use Magento\Quote\Model\Cart\UnavailableOrderIds;
 use Magento\Quote\Model\Quote\Address;
 use Magento\Quote\Model\Quote\Address\Total as AddressTotal;
-use Magento\Sales\Model\Status;
 use Magento\Store\Model\ScopeInterface;
 
 /**
@@ -360,7 +361,7 @@ class Quote extends AbstractExtensibleModel implements \Magento\Quote\Api\Data\C
     protected $shippingAddressesItems;
 
     /**
-     * @var \Magento\Sales\Model\OrderIncrementIdChecker
+     * @var OrderIdCheckerInterface
      */
     private $orderIncrementIdChecker;
 
@@ -385,7 +386,7 @@ class Quote extends AbstractExtensibleModel implements \Magento\Quote\Api\Data\C
      * @param \Magento\Quote\Model\ResourceModel\Quote\Item\CollectionFactory $quoteItemCollectionFactory
      * @param Quote\ItemFactory $quoteItemFactory
      * @param \Magento\Framework\Message\Factory $messageFactory
-     * @param Status\ListFactory $statusListFactory
+     * @param \Magento\Sales\Model\Status\ListFactory $statusListFactory
      * @param \Magento\Catalog\Api\ProductRepositoryInterface $productRepository
      * @param Quote\PaymentFactory $quotePaymentFactory
      * @param \Magento\Quote\Model\ResourceModel\Quote\Payment\CollectionFactory $quotePaymentCollectionFactory
@@ -455,6 +456,7 @@ class Quote extends AbstractExtensibleModel implements \Magento\Quote\Api\Data\C
         ?\Magento\Framework\Model\ResourceModel\AbstractResource $resource = null,
         ?\Magento\Framework\Data\Collection\AbstractDb $resourceCollection = null,
         array $data = [],
+        #[\Magento\Framework\ObjectManager\Attribute\OptionalDependency]
         ?\Magento\Sales\Model\OrderIncrementIdChecker $orderIncrementIdChecker = null,
         ?AllowedCountries $allowedCountriesReader = null
     ) {
@@ -491,8 +493,8 @@ class Quote extends AbstractExtensibleModel implements \Magento\Quote\Api\Data\C
         $this->totalsReader = $totalsReader;
         $this->shippingFactory = $shippingFactory;
         $this->shippingAssignmentFactory = $shippingAssignmentFactory;
-        $this->orderIncrementIdChecker = $orderIncrementIdChecker ?: ObjectManager::getInstance()
-            ->get(\Magento\Sales\Model\OrderIncrementIdChecker::class);
+        $this->orderIncrementIdChecker = $orderIncrementIdChecker
+            ?? ObjectManager::getInstance()->get(OrderIdCheckerInterface::class);
         $this->allowedCountriesReader = $allowedCountriesReader
             ?: ObjectManager::getInstance()->get(AllowedCountries::class);
         parent::__construct(
@@ -2283,6 +2285,9 @@ class Quote extends AbstractExtensibleModel implements \Magento\Quote\Api\Data\C
      */
     public function reserveOrderId()
     {
+        if ($this->orderIncrementIdChecker instanceof UnavailableOrderIds) {
+            throw new \Magento\Framework\Exception\LocalizedException(__('Order placement is unavailable.'));
+        }
         if (!$this->getReservedOrderId()) {
             $this->setReservedOrderId($this->_getResource()->getReservedOrderId($this));
         } else {

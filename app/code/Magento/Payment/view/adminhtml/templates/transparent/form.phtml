@@ -4,6 +4,7 @@
  * All Rights Reserved.
  */
 
+/** @var \Magento\Framework\Escaper $escaper */
 /** @var \Magento\Payment\Block\Transparent\Form $block */
 /** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
 
@@ -27,6 +28,7 @@ $ccExpMonth = $block->getInfoData('cc_exp_month');
 <fieldset
     id="payment_form_<?= /* @noEscape */ $code ?>"
     class="admin__fieldset"
+    data-transparent-payment-method="<?= $escaper->escapeHtmlAttr($block->getMethodCode()) ?>"
     data-mage-init='{
      "transparent":{
         "cardFieldsMap":<?= $block->escapeHtml($block->getCardFieldsMap()) ?>,
@@ -167,13 +169,3 @@ $ccExpMonth = $block->getInfoData('cc_exp_month');
     "display:none",
     'fieldset#payment_form_' . /* @noEscape */ $code
 ) ?>
-<?php $scriptString = <<<script
-    /**
-     * Disable card server validation in admin
-     */
-    require(["Magento_Sales/order/create/form"], function () {
-        order.addExcludedPaymentMethod('{$code}');
-    });
-script;
-?>
-<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>

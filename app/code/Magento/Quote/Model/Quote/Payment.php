@@ -5,6 +5,7 @@
  */
 namespace Magento\Quote\Model\Quote;
 
+use Magento\Payment\Model\QuotePaymentInfoInterface;
 use Magento\Quote\Api\Data\PaymentInterface;
 
 /**
@@ -34,7 +35,7 @@ use Magento\Quote\Api\Data\PaymentInterface;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @since 100.0.2
  */
-class Payment extends \Magento\Payment\Model\Info implements PaymentInterface
+class Payment extends \Magento\Payment\Model\Info implements PaymentInterface, QuotePaymentInfoInterface
 {
     /**
      * @var string

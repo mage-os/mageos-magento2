@@ -22,7 +22,7 @@
     <preference for="Magento\Quote\Api\PaymentMethodManagementInterface" type="Magento\Quote\Model\PaymentMethodManagement" />
     <preference for="Magento\Quote\Api\Data\PaymentInterface" type="Magento\Quote\Model\Quote\Payment" />
     <preference for="Magento\Quote\Api\CouponManagementInterface" type="Magento\Quote\Model\CouponManagement" />
-    <preference for="Magento\Quote\Api\CartManagementInterface" type="Magento\Quote\Model\QuoteManagement" />
+    <preference for="Magento\Quote\Api\CartManagementInterface" type="Magento\Quote\Model\CartManagement" />
     <preference for="Magento\Quote\Api\CartTotalRepositoryInterface" type="Magento\Quote\Model\Cart\CartTotalRepository" />
     <preference for="Magento\Quote\Api\ChangeQuoteControlInterface" type="Magento\Quote\Model\ChangeQuoteControl" />
     <preference for="Magento\Quote\Api\CartTotalManagementInterface" type="Magento\Quote\Model\Cart\CartTotalManagement" />
@@ -190,9 +190,6 @@
             </argument>
         </arguments>
     </type>
-    <type name="Magento\Quote\Api\CartRepositoryInterface">
-        <plugin name="quoteValidateOrderId" type="Magento\Quote\Plugin\ValidateQuoteOrigOrder"/>
-    </type>
     <preference for="Magento\Quote\Model\Quote\Item\CartItemValidatorInterface" type="Magento\Quote\Model\Quote\Item\CartItemValidatorChain"/>
     <preference for="Magento\Quote\Model\Quote\Item\CartItemValidatorResultInterface" type="Magento\Quote\Model\Quote\Item\CartItemValidatorResult"/>
     <virtualType name="Magento\Quote\Model\Quote\Item\CartItemValidatorChainOnSave" type="Magento\Quote\Model\Quote\Item\CartItemValidatorChain"/>
@@ -209,9 +206,6 @@
             <argument name="productRepository" xsi:type="object">Magento\Catalog\Api\ProductRepositoryInterface\Proxy</argument>
         </arguments>
     </type>
-    <type name="Magento\Quote\Model\Quote\Item\ToOrderItem">
-        <plugin name="copy_quote_files_to_order" type="Magento\Catalog\Model\Plugin\QuoteItemProductOption"/>
-    </type>
     <preference for="Magento\Catalog\Model\Product\Configuration\Item\Option\StoredOptionInterface"
                 type="Magento\Quote\Model\Quote\Item\Option"/>
     <virtualType name="Magento\Checkout\Model\Session\Storage" type="Magento\Framework\Session\Storage">
@@ -225,4 +219,35 @@
         </arguments>
     </type>
     <preference for="Magento\Checkout\Model\AddressComparatorInterface" type="Magento\Checkout\Model\AddressComparator" />
+    <type name="Magento\Payment\Model\Checks\SpecificationFactory">
+        <arguments>
+            <argument name="mapping" xsi:type="array">
+                <item name="country" xsi:type="object">Magento\Payment\Model\Checks\CanUseForCountry</item>
+                <item name="currency" xsi:type="object">Magento\Payment\Model\Checks\CanUseForCurrency</item>
+                <item name="checkout" xsi:type="object">Magento\Payment\Model\Checks\CanUseCheckout</item>
+                <item name="internal" xsi:type="object">Magento\Payment\Model\Checks\CanUseInternal</item>
+                <item name="total" xsi:type="object">Magento\Payment\Model\Checks\TotalMinMax</item>
+                <item name="zero_total" xsi:type="object">Magento\Payment\Model\Checks\ZeroTotal</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Sales\Model\Config\Data">
+        <arguments>
+            <argument name="reader" xsi:type="object">Magento\Sales\Model\Config\Reader\Proxy</argument>
+        </arguments>
+    </type>
+    <preference for="Magento\Sales\Model\ConfigInterface" type="Magento\Sales\Model\Config" />
+    <virtualType name="Magento\Backend\Model\Session\Quote\Storage" type="Magento\Framework\Session\Storage">
+        <arguments>
+            <argument name="namespace" xsi:type="string">adminhtml_quote</argument>
+        </arguments>
+    </virtualType>
+    <type name="Magento\Backend\Model\Session\Quote">
+        <arguments>
+            <argument name="storage" xsi:type="object">Magento\Backend\Model\Session\Quote\Storage</argument>
+        </arguments>
+    </type>
+    <preference for="Magento\Quote\Model\Cart\SessionOrderInterface" type="Magento\Quote\Model\Cart\MissingOrder"/>
+    <preference for="Magento\Quote\Model\Cart\OrderIdCheckerInterface"
+                type="Magento\Quote\Model\Cart\UnavailableOrderIds"/>
 </config>

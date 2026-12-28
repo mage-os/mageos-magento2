@@ -26,6 +26,7 @@ use Magento\Framework\Model\ResourceModel\AbstractResource;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\Registry;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
+use Magento\Quote\Model\Cart\SessionOrderInterface;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\Data\OrderItemInterface;
 use Magento\Sales\Api\Data\OrderStatusHistoryInterface;
@@ -79,9 +80,9 @@ use Magento\Store\Model\StoreManagerInterface;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @since 100.0.2
  */
-class Order extends AbstractModel implements EntityInterface, OrderInterface
+class Order extends AbstractModel implements EntityInterface, OrderInterface, SessionOrderInterface
 {
-    public const ENTITY = 'order';
+    public const ENTITY = \Magento\SalesSequence\Model\EntityPool::ORDER;
 
     /**
      * Order states

@@ -12,7 +12,8 @@
         "magento/module-store-config": "*",
         "magento/module-sales": "*",
         "magento/module-sales-graph-ql": "*",
-        "magento/framework": "*"
+        "magento/framework": "*",
+        "magento/module-checkout-api": "*"
     },
     "license": [
         "OSL-3.0",

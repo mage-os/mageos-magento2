@@ -7,14 +7,15 @@
     "require": {
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
-        "magento/module-checkout": "*",
         "magento/module-checkout-api": "*",
-        "magento/module-directory": "*",
-        "magento/module-quote": "*",
-        "magento/module-sales": "*",
+        "magento/module-customer": "*",
         "magento/module-store-config": "*",
+        "magento/module-directory": "*",
         "magento/module-store": "*",
         "magento/module-ui": "*"
+    },
+    "suggest": {
+        "magento/module-checkout": "*"
     },
     "type": "magento2-module",
     "license": [

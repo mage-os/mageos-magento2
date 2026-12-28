@@ -10,8 +10,9 @@
         "magento/module-backend": "*",
         "magento/module-checkout": "*",
         "magento/module-checkout-api": "*",
-        "magento/module-quote": "*",
+        "magento/module-customer": "*",
         "magento/module-store-config": "*",
+        "magento/module-quote": "*",
         "magento/module-store": "*"
     },
     "type": "magento2-module",

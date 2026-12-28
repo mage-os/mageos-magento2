@@ -42,7 +42,9 @@
         ],
         "psr-4": {
             "Magento\\Checkout\\": "",
-            "Magento\\Customer\\": "BackwardCompatibility/Customer/"
+            "Magento\\Customer\\": "BackwardCompatibility/Customer/",
+            "Magento\\Payment\\": "BackwardCompatibility/Payment/",
+            "Magento\\Sales\\": "BackwardCompatibility/Sales/"
         }
     }
 }

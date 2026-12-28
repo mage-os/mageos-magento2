@@ -9,6 +9,7 @@ namespace Magento\Sales\Model\Order;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Payment\Model\SaleOperationInterface;
+use Magento\Payment\Model\OrderPaymentInfoInterface;
 use Magento\Sales\Api\Data\OrderPaymentInterface;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\Order;
@@ -27,7 +28,7 @@ use Magento\Sales\Api\CreditmemoManagementInterface as CreditmemoManager;
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  * @since 100.0.2
  */
-class Payment extends Info implements OrderPaymentInterface
+class Payment extends Info implements OrderPaymentInterface, OrderPaymentInfoInterface
 {
     /**
      * Actions for payment when it triggered review state

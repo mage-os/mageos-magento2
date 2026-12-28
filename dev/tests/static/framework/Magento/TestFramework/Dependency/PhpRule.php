@@ -23,6 +23,11 @@ use Magento\TestFramework\Inspection\Exception;
 class PhpRule implements RuleInterface
 {
     /**
+     * Match only the opt-in attribute understood by DI and by interceptor generation.
+     */
+    private const OPTIONAL_PARAMETER = '#[\\Magento\\Framework\\ObjectManager\\Attribute\\OptionalDependency]';
+
+    /**
      * List of filepaths for DI files
      *
      * @var array
@@ -216,6 +221,8 @@ class PhpRule implements RuleInterface
             } else {
                 $currentClass = $this->getClassFromFilepath($file);
                 $dependencyType = $this->isPluginDependency($currentClass, $dependencyClass)
+                    || $this->isOptionalInjection($referenceModule, $dependencyClass, $contents)
+                    || $this->isCompatibilitySetter($file, $referenceModule, $dependencyClass, $contents)
                     ? RuleInterface::TYPE_SOFT
                     : RuleInterface::TYPE_HARD;
             }
@@ -228,6 +235,65 @@ class PhpRule implements RuleInterface
         }
 
         return $dependenciesInfo;
+    }
+
+    /**
+     * A legacy setter can keep a concrete parameter type without loading the provider.
+     *
+     * Only accept a single fully qualified reference in the signature. The caller supplies
+     * the object. Construction, method calls and all other uses still need the provider.
+     *
+     * @param string $file
+     * @param string $module
+     * @param string $class
+     * @param string $contents
+     * @return bool
+     */
+    private function isCompatibilitySetter(string $file, string $module, string $class, string $contents): bool
+    {
+        if (!str_contains(str_replace('\\', '/', $file), '/BackwardCompatibility/')
+            || substr_count($contents, $module . '\\') !== 1
+        ) {
+            return false;
+        }
+
+        $setter = '~\bpublic\s+function\s+set[A-Z]\w*\s*\(\s*' . preg_quote(self::OPTIONAL_PARAMETER, '~')
+            . '\s*' . preg_quote('\\' . $class, '~')
+            . '\s+(\$\w+)\s*\)\s*(?:;|\{\s*\$this->setData\(\s*[\'"]\w+[\'"]\s*,\s*\1\s*\);'
+            . '\s*return\s+\$this;\s*\})~';
+        return preg_match($setter, $contents) === 1;
+    }
+
+    /**
+     * A nullable constructor parameter can preserve an old type while accepting a local fallback.
+     *
+     * Require the provider's only reference to be the type, and the parameter's only use to
+     * supply a default. Resolving the same provider through ObjectManager is a hard dependency.
+     *
+     * @param string $module
+     * @param string $class
+     * @param string $contents
+     * @return bool
+     */
+    private function isOptionalInjection(string $module, string $class, string $contents): bool
+    {
+        $type = '?\\' . $class;
+        if (!str_contains($contents, $type) || substr_count($contents, $module . '\\') !== 1) {
+            return false;
+        }
+        $declaration = '~\bfunction\s+__construct\s*\([^)]*' . preg_quote(self::OPTIONAL_PARAMETER, '~')
+            . '\s*' . preg_quote($type, '~')
+            . '\s+(\$\w+)\s*=\s*null\s*[,)]~';
+        if (!preg_match($declaration, $contents, $match)) {
+            return false;
+        }
+        $contents = substr($contents, strpos($contents, $match[0]));
+        $parameter = preg_quote($match[1], '~') . '\b';
+        return preg_match_all('~' . $parameter . '~', $contents) === 2
+            && preg_match(
+                '~=\s*' . $parameter . '\s*\?\?\s*(?:new\s+|ObjectManager::getInstance\(\)->get\()~',
+                $contents
+            );
     }
 
     /**
@@ -290,8 +356,8 @@ class PhpRule implements RuleInterface
                 foreach ($typeNodes as $type) {
                     /** @var \DOMElement $plugin */
                     foreach ($type->getElementsByTagName('plugin') as $plugin) {
-                        $subject = $this->movedClasses->getOwnerName($type->getAttribute('name'));
-                        $pluginType = $plugin->getAttribute('type');
+                        $subject = $this->movedClasses->getOwnerName(ltrim($type->getAttribute('name'), '\\'));
+                        $pluginType = ltrim($plugin->getAttribute('type'), '\\');
                         $this->pluginMap[$pluginType] = $subject;
                     }
                 }
@@ -301,7 +367,7 @@ class PhpRule implements RuleInterface
     }
 
     /**
-     * Determine whether a the dependency relation is because of a plugin
+     * Determine whether the dependency relation is because of a plugin
      *
      * True IFF the dependent is a plugin for some class in the same module as the dependency.
      *
@@ -313,18 +379,12 @@ class PhpRule implements RuleInterface
     private function isPluginDependency($dependent, $dependency)
     {
         $pluginMap = $this->loadPluginMap();
-        $subject = isset($pluginMap[$dependent])
-            ? $pluginMap[$dependent]
-            : null;
-        if ($subject === $dependency) {
-            return true;
-        } elseif ($subject) {
-            $moduleNameLength = strpos($subject, '\\', strpos($subject, '\\') + 1);
-            $subjectModule = substr($subject, 0, $moduleNameLength);
-            return strpos($dependency, $subjectModule) === 0;
-        } else {
+        if (!isset($pluginMap[$dependent])) {
             return false;
         }
+        $subject = ltrim($pluginMap[$dependent], '\\');
+        $module = implode('\\', array_slice(explode('\\', $subject), 0, 2));
+        return $dependency === $module || str_starts_with($dependency, $module . '\\');
     }
 
     /**

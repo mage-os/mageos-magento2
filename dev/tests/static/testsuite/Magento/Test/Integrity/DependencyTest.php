@@ -513,6 +513,8 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
             // Both product-type adapters need the attributes installed by the MSRP setup patch.
             'Magento\MsrpConfigurableProduct' => 'Magento\Msrp',
             'Magento\MsrpGroupedProduct' => 'Magento\Msrp',
+            // The transparent payment callback reports errors through Magento_Ui/js/model/messageList.
+            'Magento\Payment' => 'Magento\Ui',
             // The PayPal CAPTCHA mixin extends the checkout payment method list.
             'Magento\PaypalCaptcha' => 'Magento\Checkout',
             // Order addresses use CountryCodeEnum from the customer schema.

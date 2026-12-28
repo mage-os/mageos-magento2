@@ -4,7 +4,8 @@ This module implements the integration with the Google AdWords service.
 
 ## Installation
 
-Before installing this module, note that this module is dependent on the Magento_Checkout module.
+This module uses `Magento_Sales` for order data. It observes the success events
+from checkout and multishipping when those features are installed.
 
 For information about a module installation, see [Enable or disable modules](https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/tutorials/manage-modules).
 

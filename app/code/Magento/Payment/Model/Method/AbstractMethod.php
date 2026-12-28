@@ -12,7 +12,7 @@ use Magento\Payment\Model\InfoInterface;
 use Magento\Payment\Model\MethodInterface;
 use Magento\Payment\Observer\AbstractDataAssignObserver;
 use Magento\Quote\Api\Data\PaymentMethodInterface;
-use Magento\Sales\Model\Order\Payment;
+use Magento\Payment\Model\OrderPaymentInfoInterface;
 use Magento\Directory\Helper\Data as DirectoryHelper;
 
 /**
@@ -540,7 +540,7 @@ abstract class AbstractMethod extends \Magento\Framework\Model\AbstractExtensibl
          * to validate payment method is allowed for billing country or not
          */
         $paymentInfo = $this->getInfoInstance();
-        if ($paymentInfo instanceof Payment) {
+        if ($paymentInfo instanceof OrderPaymentInfoInterface) {
             $billingCountry = $paymentInfo->getOrder()->getBillingAddress()->getCountryId();
         } else {
             $billingCountry = $paymentInfo->getQuote()->getBillingAddress()->getCountryId();

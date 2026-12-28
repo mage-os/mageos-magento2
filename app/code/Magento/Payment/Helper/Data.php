@@ -16,7 +16,7 @@ use Magento\Framework\Exception\LocalizedException;
 use Magento\Payment\Model\Config;
 use Magento\Payment\Model\Method\Factory;
 use Magento\Payment\Model\Method\Free;
-use Magento\Quote\Model\Quote;
+use Magento\Quote\Api\Data\CartInterface;
 use Magento\Store\Model\App\Emulation;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\Store;
@@ -140,7 +140,7 @@ class Data extends AbstractHelper
      * Get and sort available payment methods for specified or current store
      *
      * @param null|string|bool|int $store
-     * @param Quote|null $quote
+     * @param CartInterface|null $quote
      * @return AbstractMethod[]
      * @deprecated 100.1.3
      * @see \Magento\Payment\Api\PaymentMethodListInterface

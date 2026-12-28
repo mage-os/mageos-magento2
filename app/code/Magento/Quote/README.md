@@ -4,9 +4,11 @@ This module provides customer cart management functionality.
 
 ## Installation
 
-The Magento_Quote module is one of the base Magento 2 modules. You cannot disable or uninstall this module.
+Install `Magento_Quote` to persist and manage carts. `Magento_Sales` adds
+order placement and order number reservation. Both operations report that they
+are unavailable when `Magento_Sales` is absent.
 
-The Magento_Quote module creates the following table in the database:
+`Magento_Quote` creates the following tables.
 
 - `quote`
 - `quote_address`

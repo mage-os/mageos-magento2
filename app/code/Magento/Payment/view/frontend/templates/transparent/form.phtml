@@ -4,6 +4,7 @@
  * All Rights Reserved.
  */
 
+/** @var \Magento\Framework\Escaper $escaper */
 /** @var \Magento\Payment\Block\Transparent\Form $block */
 /** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
 
@@ -29,13 +30,11 @@ $content = '<img src=\"' . $block->escapeUrl($block->getViewFileUrl('Magento_Che
     "transparent":{
         "controller":"<?= $block->escapeHtml($block->getRequest()->getControllerName()) ?>",
         "gateway":"<?= /* @noEscape */ $code ?>",
-        "orderSaveUrl":"<?= $block->escapeUrl($block->getOrderUrl()) ?>",
-        "cgiUrl":"<?= $block->escapeUrl($block->getCgiUrl()) ?>",
-        "dateDelim":"<?= $block->escapeHtml($block->getDateDelim()) ?>",
-        "cardFieldsMap":<?= $block->escapeHtml($block->getCardFieldsMap()) ?>,
-        "nativeAction":"<?= $block->escapeUrl(
-            $block->getUrl('checkout/onepage/saveOrder', ['_secure' => $block->getRequest()->isSecure()])
-        ) ?>"
+        "orderSaveUrl":"<?= $escaper->escapeUrl($block->getOrderUrl()) ?>",
+        "cgiUrl":"<?= $escaper->escapeUrl($block->getCgiUrl()) ?>",
+        "dateDelim":"<?= $escaper->escapeHtml($block->getDateDelim()) ?>",
+        "cardFieldsMap":<?= $escaper->escapeHtml($block->getCardFieldsMap()) ?>,
+        "nativeAction":"<?= $escaper->escapeUrl($block->getNativeActionUrl()) ?>"
     }, "validation":[]}'>
     <fieldset class="fieldset ccard <?= /* @noEscape */ $code ?>" id="payment_form_<?= /* @noEscape */ $code ?>">
         <legend class="legend">

@@ -7,7 +7,8 @@ namespace Magento\Payment\Gateway\Data;
 
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Payment\Model\InfoInterface;
-use Magento\Sales\Model\Order\Payment;
+use Magento\Payment\Model\OrderPaymentInfoInterface;
+use Magento\Payment\Model\QuotePaymentInfoInterface;
 
 class PaymentDataObjectFactory implements PaymentDataObjectFactoryInterface
 {
@@ -53,11 +54,11 @@ class PaymentDataObjectFactory implements PaymentDataObjectFactoryInterface
      */
     public function create(InfoInterface $paymentInfo)
     {
-        if ($paymentInfo instanceof Payment) {
+        if ($paymentInfo instanceof OrderPaymentInfoInterface) {
             $data['order'] = $this->orderAdapterFactory->create(
                 ['order' => $paymentInfo->getOrder()]
             );
-        } elseif ($paymentInfo instanceof \Magento\Quote\Model\Quote\Payment) {
+        } elseif ($paymentInfo instanceof QuotePaymentInfoInterface) {
             $data['order'] = $this->quoteAdapterFactory->create(
                 ['quote' => $paymentInfo->getQuote()]
             );

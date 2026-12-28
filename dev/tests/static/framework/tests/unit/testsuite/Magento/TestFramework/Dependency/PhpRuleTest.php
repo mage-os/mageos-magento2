@@ -18,6 +18,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 class PhpRuleTest extends \PHPUnit\Framework\TestCase
 {
+    private const OPTIONAL_PARAMETER = '#[\Magento\Framework\ObjectManager\Attribute\OptionalDependency]';
+
     /**
      * @var PhpRule
      */
@@ -54,6 +56,7 @@ class PhpRuleTest extends \PHPUnit\Framework\TestCase
         $this->pluginMap = [
             'Magento\Module1\Plugin1' => 'Magento\Module1\Subject',
             'Magento\Module1\Plugin2' => 'Magento\Module2\Subject',
+            'Magento\Module1\Plugin3' => '\Magento\Provider\Subject',
         ];
         $this->whitelist = [];
 
@@ -121,6 +124,212 @@ class PhpRuleTest extends \PHPUnit\Framework\TestCase
                         'modules' => ['Magento\SomeModule'],
                         'type' => RuleInterface::TYPE_HARD,
                         'source' => 'Magento\SomeModule\Any\ClassName',
+                    ]
+                ]
+            ],
+            'Legacy setter without an explicit marker' => [
+                'Magento\Consumer\BackwardCompatibility\Old\Example',
+                'interface Example { public function setService(\Magento\Provider\Service $value); }',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_HARD,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Unmarked nullable injection still needs its class' => [
+                'Magento\Consumer\Example',
+                'function __construct(?\Magento\Provider\Service $optional = null) {'
+                . '$this->service = $optional ?? ObjectManager::getInstance()->get(LocalService::class); }',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_HARD,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Legacy interface storing an optional provider object' => [
+                'Magento\Framework\BackwardCompatibility\Old\Example',
+                'interface Example { public function setService(' . self::OPTIONAL_PARAMETER
+                . ' \Magento\Provider\Service $value); }',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_SOFT,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Legacy setter only stores the supplied value' => [
+                'Magento\Framework\BackwardCompatibility\Old\Example',
+                'public function setService(' . self::OPTIONAL_PARAMETER . ' \Magento\Provider\Service $value) {'
+                . ' $this->setData("service", $value); return $this; }',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_SOFT,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Regular service setter remains hard' => [
+                'Magento\Framework\Example',
+                'public function setService(' . self::OPTIONAL_PARAMETER . ' \Magento\Provider\Service $value);',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_HARD,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Legacy setter invokes the provider' => [
+                'Magento\Framework\BackwardCompatibility\Old\Example',
+                'public function setService(' . self::OPTIONAL_PARAMETER
+                . ' \Magento\Provider\Service $value) { $value->run(); }',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_HARD,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Legacy setter also requires a provider class' => [
+                'Magento\Framework\BackwardCompatibility\Old\Example',
+                'public function setService(' . self::OPTIONAL_PARAMETER . ' \Magento\Provider\Service $value);'
+                . ' public function get(\Magento\Provider\Other $o);',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_HARD,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Legacy constructor requires the provider' => [
+                'Magento\Framework\BackwardCompatibility\Old\Example',
+                'public function __construct(' . self::OPTIONAL_PARAMETER . ' \Magento\Provider\Service $value) {'
+                . ' $this->setData("service", $value); return $this; }',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_HARD,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Nullable injection with a local fallback' => [
+                'Magento\Framework\Example',
+                'function __construct(' . self::OPTIONAL_PARAMETER . ' ?\Magento\Provider\Service $optional = null) {'
+                . '$this->service = $optional ?? ObjectManager::getInstance()->get(LocalService::class); }',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_SOFT,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Nullable injection without a fallback' => [
+                'Magento\Framework\Example',
+                'function __construct(' . self::OPTIONAL_PARAMETER . ' ?\Magento\Provider\Service $optional = null) {'
+                . '$this->service = $optional; }',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_HARD,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Nullable injection resolving the same provider' => [
+                'Magento\Framework\Example',
+                'function __construct(' . self::OPTIONAL_PARAMETER . ' ?\Magento\Provider\Service $optional = null) {'
+                . '$this->service = $optional ?? '
+                . 'ObjectManager::getInstance()->get(\Magento\Provider\Service::class); }',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_HARD,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Another required class in the same provider' => [
+                'Magento\Framework\Example',
+                'function __construct(' . self::OPTIONAL_PARAMETER . ' ?\Magento\Provider\Service $optional = null) {'
+                . '$this->service = $optional ?? new LocalService(); new \Magento\Provider\RequiredService(); }',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_HARD,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Nullable injection unconditionally invoked elsewhere' => [
+                'Magento\Framework\Example',
+                'function __construct(' . self::OPTIONAL_PARAMETER . ' ?\Magento\Provider\Service $optional = null) {'
+                . '$optional->process(); $this->service = $optional ?? new LocalService(); }',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_HARD,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Property and optional constructor parameter with the same name' => [
+                'Magento\Framework\Example',
+                'private $service; function __construct(' . self::OPTIONAL_PARAMETER
+                . ' ?\Magento\Provider\Service $service = null) { '
+                . '$this->service = $service ?? new Fallback(); }',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_SOFT,
+                        'source' => 'Magento\Provider\Service',
+                    ]
+                ]
+            ],
+            'Plugin configured with a fully qualified subject' => [
+                'Magento\Module1\Plugin3',
+                'use Magento\Provider\Subject;',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\Provider'],
+                        'type' => RuleInterface::TYPE_SOFT,
+                        'source' => 'Magento\Provider\Subject',
+                    ]
+                ]
+            ],
+            'Different module with shared prefix' => [
+                'Magento\Module1\Plugin3',
+                'use Magento\ProviderTools\Subject;',
+                1,
+                [
+                    [
+                        'modules' => ['Magento\ProviderTools'],
+                        'type' => RuleInterface::TYPE_HARD,
+                        'source' => 'Magento\ProviderTools\Subject',
                     ]
                 ]
             ],

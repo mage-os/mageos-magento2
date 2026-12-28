@@ -7,6 +7,7 @@ namespace Magento\Framework\Code\Generator;
 
 use Laminas\Code\Generator\ValueGenerator;
 use Magento\Framework\GetParameterClassTrait;
+use Magento\Framework\ObjectManager\Attribute\OptionalDependency;
 
 /**
  * Abstract entity
@@ -323,10 +324,12 @@ abstract class EntityAbstract
      *
      * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      * @param \ReflectionParameter $parameter
+     * @param bool $optionalDependency
      * @return null|string
      */
     private function extractParameterType(
-        \ReflectionParameter $parameter
+        \ReflectionParameter $parameter,
+        bool $optionalDependency
     ): ?string {
         if (!$parameter->hasType()) {
             return null;
@@ -348,6 +351,10 @@ abstract class EntityAbstract
 
         if ($parameterType === 'array') {
             $typeName = 'array';
+        } elseif ($optionalDependency && $parameter->getType() instanceof \ReflectionNamedType
+            && !$parameter->getType()->isBuiltin()
+        ) {
+            $typeName = $this->_getFullyQualifiedClassName($parameterType);
         } elseif ($parameterClass = $this->getParameterClass($parameter)) {
             $typeName = $this->_getFullyQualifiedClassName($parameterClass->getName());
         } elseif ($parameterType === 'callable') {
@@ -404,11 +411,15 @@ abstract class EntityAbstract
         if ($parameter->getAttributes(\SensitiveParameter::class)) {
             $parameterInfo['sensitiveParameter'] = true;
         }
+        $optionalDependency = (bool)$parameter->getAttributes(OptionalDependency::class);
+        if ($optionalDependency) {
+            $parameterInfo['optionalDependency'] = true;
+        }
         if ($parameter->isVariadic()) {
             $parameterInfo['variadic'] = $parameter->isVariadic();
         }
 
-        if ($type = $this->extractParameterType($parameter)) {
+        if ($type = $this->extractParameterType($parameter, $optionalDependency)) {
             $parameterInfo['type'] = $type;
         }
         if ($default = $this->extractParameterDefaultValue($parameter)) {

@@ -109,6 +109,15 @@ class ArgumentsReaderTest extends TestCase
         $this->assertEquals($expectedResult, $actualResult);
     }
 
+    public function testMissingOptionalProviderIsNotResolvedFromPhpDoc(): void
+    {
+        $type = \Magento\Framework\Code\Test\Unit\Generator\_files\OptionalDependencySample::class;
+        $arguments = $this->_model->getConstructorArguments(new \ReflectionClass($type));
+        self::assertNull($arguments['service']['type']);
+        self::assertTrue($arguments['service']['isOptional']);
+        self::assertNull($arguments['service']['default']);
+    }
+
     public function testGetConstructorArgumentsClassWithoutOwnConstructorInheritedFalse()
     {
         $class = new \ReflectionClass('classWithoutOwnConstruct');

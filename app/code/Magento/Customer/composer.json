@@ -9,18 +9,17 @@
         "magento/framework": "*",
         "magento/module-authorization": "*",
         "magento/module-backend": "*",
-        "magento/module-checkout-api": "*",
         "magento/module-config": "*",
         "magento/module-directory": "*",
         "magento/module-eav": "*",
         "magento/module-integration": "*",
         "magento/module-media-storage": "*",
         "magento/module-page-cache": "*",
-        "magento/module-store-config": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
+        "magento/module-tax-class": "*",
         "magento/module-theme": "*",
-        "magento/module-ui": "*",
-        "magento/module-tax-class": "*"
+        "magento/module-ui": "*"
     },
     "suggest": {
         "magento/module-cookie": "*",
@@ -45,7 +44,8 @@
             "Magento\\Theme\\": "BackwardCompatibility/Theme/",
             "Magento\\Integration\\": "BackwardCompatibility/Integration/",
             "Magento\\Store\\": "BackwardCompatibility/Store/",
-            "Magento\\Newsletter\\": "BackwardCompatibility/Newsletter/"
+            "Magento\\Newsletter\\": "BackwardCompatibility/Newsletter/",
+            "Magento\\Quote\\": "BackwardCompatibility/Quote/"
         }
     }
 }
