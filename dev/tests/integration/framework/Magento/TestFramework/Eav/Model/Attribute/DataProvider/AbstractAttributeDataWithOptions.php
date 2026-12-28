@@ -15,6 +15,13 @@ use Magento\Store\Model\Store;
 abstract class AbstractAttributeDataWithOptions extends AbstractBaseAttributeData
 {
     /**
+     * Keep serialized options out of unrelated attribute providers during test discovery.
+     *
+     * @var array
+     */
+    protected static $defaultAttributePostData = self::DEFAULT_ATTRIBUTE_POST_DATA;
+
+    /**
      * @inheritdoc
      */
     public function __construct()
