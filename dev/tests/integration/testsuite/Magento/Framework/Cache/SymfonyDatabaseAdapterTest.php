@@ -14,6 +14,7 @@ use Magento\Framework\Cache\Frontend\Decorator\TagScope;
 use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\Helper\Bootstrap;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\TagAwareAdapter;
 
 /**
  * Verify the database frontend against its storage, since a filesystem fallback also passes a round trip.
@@ -275,6 +276,22 @@ class SymfonyDatabaseAdapterTest extends TestCase
             ->from($resource->getTableName('cache_tag'), 'cache_id')
             ->where('cache_id LIKE ?', 'dbprune%');
         self::assertEqualsCanonicalizing($expected, $connection->fetchCol($select));
+    }
+
+    /**
+     * Symfony's tag wrapper stores the version of each tag with an expiry of 0, which means that it never expires.
+     */
+    #[DbIsolation(true)]
+    public function testPoolStoresTagVersions(): void
+    {
+        $pool = Bootstrap::getObjectManager()->get(SymfonyAdapterProvider::class)
+            ->createAdapter('database', [], 'dbversion_', 600);
+        $writer = new TagAwareAdapter($pool);
+        self::assertTrue($writer->save($writer->getItem('page')->set('value')->tag('CONTENT')));
+
+        self::assertSame('value', (new TagAwareAdapter($pool))->getItem('page')->get());
+        self::assertTrue((new TagAwareAdapter($pool))->invalidateTags(['CONTENT']));
+        self::assertFalse((new TagAwareAdapter($pool))->getItem('page')->isHit());
     }
 
     /**

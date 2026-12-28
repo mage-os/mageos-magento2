@@ -215,7 +215,8 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
         $prefixedKey = $this->getPrefixedKey($key);
         $now = time();
         $expiration = $this->getCacheItemExpiration($item);
-        if ($expiration !== null && $expiration <= $now) {
+        // Symfony stores the versions of tags with an expiry of 0, which means that they never expire.
+        if ($expiration && $expiration <= $now) {
             // Passing zero to the database backend would make an expired entry permanent.
             return $this->deleteItem($key);
         }
@@ -227,7 +228,7 @@ class MagentoDatabaseAdapter implements TagAwareAdapterInterface, TagAdapterInte
         $tagVersions = $this->extractTagVersions($item);
 
         // Create data structure with value, tags, and expiry
-        $lifetime = $expiration !== null ? $expiration - $now : $this->defaultLifetime;
+        $lifetime = $expiration ? $expiration - $now : ($expiration ?? $this->defaultLifetime);
         $expiryTime = $lifetime ? $now + $lifetime : 0;
 
         $dataStructure = [
