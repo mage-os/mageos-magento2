@@ -39,7 +39,7 @@ use Magento\Framework\Stdlib\DateTime;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
@@ -49,17 +49,17 @@ use Psr\Log\LoggerInterface;
 class IndexBuilderTest extends TestCase
 {
     /**
-     * @var CollectionFactory|MockObject
+     * @var CollectionFactory|Stub
      */
     private $collectionFactory;
 
     /**
-     * @var ResourceConnection|MockObject
+     * @var ResourceConnection|Stub
      */
     private $resource;
 
     /**
-     * @var IndexerRegistry|MockObject
+     * @var IndexerRegistry|Stub
      */
     private $indexerRegistry;
 
@@ -74,88 +74,95 @@ class IndexBuilderTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->resource = $this->createMock(ResourceConnection::class);
+        $this->resource = $this->createStub(ResourceConnection::class);
         $connection = $this->createMock(AdapterInterface::class);
         $this->resource->method('getConnection')->willReturn($connection);
-        $this->indexerRegistry = $this->createMock(IndexerRegistry::class);
-        $this->collectionFactory = $this->createMock(CollectionFactory::class);
+        $this->indexerRegistry = $this->createStub(IndexerRegistry::class);
+        $this->collectionFactory = $this->createStub(CollectionFactory::class);
         $this->builder = new IndexBuilder(
             $this->collectionFactory,
-            $this->createMock(PriceCurrencyInterface::class),
+            $this->createStub(PriceCurrencyInterface::class),
             $this->resource,
-            $this->createMock(StoreManagerInterface::class),
-            $this->createMock(LoggerInterface::class),
-            $this->createMock(Config::class),
-            $this->createMock(DateTime::class),
-            $this->createMock(DateTime\DateTime::class),
-            $this->createMock(ProductFactory::class),
+            $this->createStub(StoreManagerInterface::class),
+            $this->createStub(LoggerInterface::class),
+            $this->createStub(Config::class),
+            $this->createStub(DateTime::class),
+            $this->createStub(DateTime\DateTime::class),
+            $this->createStub(ProductFactory::class),
             2000,
-            $this->createMock(ProductPriceCalculator::class),
-            $this->createMock(ReindexRuleProduct::class),
-            $this->createMock(ReindexRuleGroupWebsite::class),
-            $this->createMock(RuleProductsSelectBuilder::class),
-            $this->createMock(ReindexRuleProductPrice::class),
-            $this->createMock(RuleProductPricesPersistor::class),
-            $this->createMock(ActiveTableSwitcher::class),
-            $this->createMock(ProductLoader::class),
-            $this->createMock(IndexerTableSwapperInterface::class),
-            $this->createMock(TimezoneInterface::class),
-            $this->createMock(ProductCollectionFactory::class),
+            $this->createStub(ProductPriceCalculator::class),
+            $this->createStub(ReindexRuleProduct::class),
+            $this->createStub(ReindexRuleGroupWebsite::class),
+            $this->createStub(RuleProductsSelectBuilder::class),
+            $this->createStub(ReindexRuleProductPrice::class),
+            $this->createStub(RuleProductPricesPersistor::class),
+            $this->createStub(ActiveTableSwitcher::class),
+            $this->createStub(ProductLoader::class),
+            $this->createStub(IndexerTableSwapperInterface::class),
+            $this->createStub(TimezoneInterface::class),
+            $this->createStub(ProductCollectionFactory::class),
             $this->indexerRegistry,
-            $this->createMock(ReindexRuleProductsPrice::class),
+            $this->createStub(ReindexRuleProductsPrice::class),
             2000,
-            $this->createMock(DynamicBatchSizeCalculator::class),
-            $this->createMock(CatalogRuleInsertBatchSizeCalculator::class),
-            $this->createMock(RuleIdProvider::class),
-            $this->createMock(RuleFactory::class),
-            $this->createMock(GroupExcludedWebsiteRepositoryInterface::class),
+            $this->createStub(DynamicBatchSizeCalculator::class),
+            $this->createStub(CatalogRuleInsertBatchSizeCalculator::class),
+            $this->createStub(RuleIdProvider::class),
+            $this->createStub(RuleFactory::class),
+            $this->createStub(GroupExcludedWebsiteRepositoryInterface::class),
         );
     }
 
     /**
-     * Verifies that rows are counted only up to the limit that decides between the two cleanup strategies.
+     * Verifies which cleanup strategy is used and that the table is read only up to the row that decides it.
      *
      * @param int $rowsToDelete
-     * @param int|null $expectedLimit
      * @param int $rowsCount
+     * @param array $expectedLimits
      * @param bool $isTableSwapped
      */
     #[DataProvider('cleanupStrategyDataProvider')]
     public function testCleanupStrategy(
         int $rowsToDelete,
-        ?int $expectedLimit,
         int $rowsCount,
+        array $expectedLimits,
         bool $isTableSwapped
     ): void {
-        $ruleCollection = $this->createMock(Collection::class);
+        $ruleCollection = $this->createStub(Collection::class);
         $ruleCollection->method('addFieldToFilter')->willReturnSelf();
         $ruleCollection->method('getItems')->willReturn([]);
         $this->collectionFactory->method('create')->willReturn($ruleCollection);
         $this->resource->method('getTableName')->willReturnArgument(0);
 
         $limits = [];
-        $select = $this->createMock(Select::class);
+        $select = $this->createStub(Select::class);
         $select->method('from')->willReturnSelf();
         $select->method('where')->willReturnSelf();
         $select->method('limit')->willReturnCallback(
-            function (int $limit) use (&$limits, $select): Select {
-                $limits[] = $limit;
+            function (int $count, ?int $offset = null) use (&$limits, $select): Select {
+                $limits[] = [$count, (int)$offset];
                 return $select;
             }
         );
         $connection = $this->resource->getConnection();
         $connection->method('select')->willReturn($select);
-        $connection->method('fetchOne')->willReturnOnConsecutiveCalls($rowsToDelete, $rowsCount);
-        $connection->method('createTableByDdl')->willReturn($this->createMock(Table::class));
+        $connection->method('fetchOne')->willReturnCallback(
+            function () use (&$limits, $rowsToDelete, $rowsCount): string|false {
+                if (!$limits) {
+                    return (string)$rowsToDelete;
+                }
+                return end($limits)[1] < $rowsCount ? '1' : false;
+            }
+        );
+        $connection->method('createTableByDdl')->willReturn($this->createStub(Table::class));
         $connection->expects($isTableSwapped ? $this->once() : $this->never())->method('renameTablesBatch');
 
-        $indexer = $this->createMock(IndexerInterface::class);
+        $indexer = $this->createStub(IndexerInterface::class);
         $indexer->method('isScheduled')->willReturn(true);
         $this->indexerRegistry->method('get')->willReturn($indexer);
 
         $this->builder->reindexByIds([11, 22]);
 
-        $this->assertSame($expectedLimit === null ? [] : [$expectedLimit], $limits);
+        $this->assertSame($expectedLimits, $limits);
     }
 
     /**
@@ -164,10 +171,12 @@ class IndexBuilderTest extends TestCase
     public static function cleanupStrategyDataProvider(): array
     {
         return [
-            'nothing to delete' => [0, null, 0, false],
-            'exactly a quarter' => [10, 40, 40, false],
-            'more than a quarter' => [10, 40, 39, true],
-            'table emptied in the meantime' => [10, 40, 0, false],
+            'nothing to delete' => [0, 40, [], false],
+            'exactly 25%' => [10, 40, [[1, 39]], false],
+            'more than 25%' => [10, 39, [[1, 39], [1, 0]], true],
+            'more than 25%, but 25.00% after rounding' => [2501, 10003, [[1, 10001]], false],
+            '25.01% after rounding' => [5001, 20000, [[1, 20000], [1, 0]], true],
+            'table emptied in the meantime' => [10, 0, [[1, 39], [1, 0]], false],
         ];
     }
 }
