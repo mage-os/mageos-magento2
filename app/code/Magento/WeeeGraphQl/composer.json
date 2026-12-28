@@ -7,6 +7,7 @@
         "magento/framework": "*",
         "magento/module-catalog": "*",
         "magento/module-store-config": "*",
+        "magento/module-graph-ql": "*",
         "magento/module-sales": "*",
         "magento/module-weee": "*",
         "magento/module-tax-class": "*"

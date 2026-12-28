@@ -43,6 +43,25 @@ interface WishlistItemInterface @typeResolver(class: "Magento\\WishlistGraphQl\\
     customizable_options: [SelectedCustomizableOption]! @resolver(class: "Magento\\WishlistGraphQl\\Model\\Resolver\\CustomizableOptions") @doc(description: "Custom options selected for the wish list item.")
 }
 
+# Product modules contribute their option fields. Only this module supplies the wish list interface.
+type SimpleWishlistItem implements WishlistItemInterface @doc(description: "Contains a simple product wish list item.") {
+}
+
+type VirtualWishlistItem implements WishlistItemInterface @doc(description: "Contains a virtual product wish list item.") {
+}
+
+type GroupedProductWishlistItem implements WishlistItemInterface @doc(description: "A grouped product wish list item.") {
+}
+
+type BundleWishlistItem implements WishlistItemInterface @doc(description: "Defines bundle product options for `WishlistItemInterface`.") {
+}
+
+type ConfigurableWishlistItem implements WishlistItemInterface @doc(description: "A configurable product wish list item.") {
+}
+
+type DownloadableWishlistItem implements WishlistItemInterface @doc(description: "A downloadable product wish list item.") {
+}
+
 type WishlistItems @doc(description: "Contains an array of items in a wish list.") {
     items: [WishlistItemInterface]! @doc(description: "A list of items in the wish list.")
     page_info: SearchResultPageInfo @doc(description: "Contains pagination metadata.")

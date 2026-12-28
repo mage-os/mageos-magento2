@@ -7,11 +7,11 @@
         "magento/module-store-config": "*",
         "magento/module-catalog": "*",
         "magento/module-catalog-graph-ql": "*",
+        "magento/module-catalog-url-rewrite": "*",
         "magento/module-url-rewrite-graph-ql": "*",
         "magento/framework": "*"
     },
     "suggest": {
-        "magento/module-catalog-url-rewrite": "*",
         "magento/module-catalog-graph-ql": "*",
         "magento/module-url-rewrite-graph-ql": "*"
     },

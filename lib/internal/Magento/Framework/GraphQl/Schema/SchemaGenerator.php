@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Magento\Framework\GraphQl\Schema;
 
+use Magento\Framework\GraphQl\Config;
 use Magento\Framework\GraphQl\ConfigInterface;
 use Magento\Framework\GraphQl\Exception\GraphQlInputException;
 use Magento\Framework\GraphQl\Schema;
@@ -53,21 +54,28 @@ class SchemaGenerator implements SchemaGeneratorInterface
      */
     public function generate() : Schema
     {
+        // A read-only installation has no mutation root. Keep the existing contract for custom configuration.
+        $hasMutations = !$this->config instanceof Config || $this->config->hasMutations();
         $schema = $this->schemaFactory->create(
             [
                 'query' => $this->typeRegistry->get('Query'),
-                'mutation' => $this->typeRegistry->get('Mutation'),
-                'typeLoader' => function ($name) {
+                'mutation' => $hasMutations ? $this->typeRegistry->get('Mutation') : null,
+                'typeLoader' => function ($name) use ($hasMutations) {
+                    if ($name === 'Mutation' && !$hasMutations) {
+                        return null;
+                    }
                     try {
                         return $this->typeRegistry->get($name);
                     } catch (GraphQlInputException) {
                         return null;
                     }
                 },
-                'types' => function () {
+                'types' => function () use ($hasMutations) {
                     $typesImplementors = [];
                     foreach ($this->config->getDeclaredTypes() as $type) {
-                        $typesImplementors [] = $this->typeRegistry->get($type['name']);
+                        if ($type['name'] !== 'Mutation' || $hasMutations) {
+                            $typesImplementors[] = $this->typeRegistry->get($type['name']);
+                        }
                     }
                     return $typesImplementors;
                 }

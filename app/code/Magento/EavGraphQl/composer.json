@@ -5,9 +5,7 @@
     "require": {
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
-        "magento/module-eav": "*"
-    },
-    "suggest": {
+        "magento/module-eav": "*",
         "magento/module-graph-ql": "*"
     },
     "license": [

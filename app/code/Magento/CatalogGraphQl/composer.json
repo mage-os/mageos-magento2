@@ -16,11 +16,12 @@
         "magento/module-graph-ql": "*",
         "magento/module-graph-ql-resolver-cache": "*",
         "magento/module-config": "*",
-        "magento/module-advanced-search": "*"
+        "magento/module-advanced-search": "*",
+        "magento/module-store-graph-ql": "*",
+        "magento/module-url-rewrite-graph-ql": "*"
     },
     "suggest": {
-        "magento/module-graph-ql-cache": "*",
-        "magento/module-store-graph-ql": "*"
+        "magento/module-graph-ql-cache": "*"
     },
     "license": [
         "OSL-3.0",

@@ -12,4 +12,12 @@
             <argument name="urlResolverIdentities" xsi:type="array"/>
         </arguments>
     </type>
+    <type name="Magento\GraphQl\Model\Config\SchemaReader">
+        <arguments>
+            <argument name="fallbacks" xsi:type="array">
+                <item name="UrlRewriteEntityTypeEnum"
+                    xsi:type="string">No URL rewrite entity types are available.</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

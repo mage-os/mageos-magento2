@@ -5,10 +5,8 @@
     "require": {
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
+        "magento/module-graph-ql": "*",
         "magento/module-url-rewrite": "*"
-    },
-    "suggest": {
-        "magento/module-graph-ql": "*"
     },
     "license": [
         "OSL-3.0",

@@ -8,7 +8,8 @@
         "magento/module-login-as-customer-assistance": "*",
         "magento/module-integration": "*",
         "magento/module-store-config": "*",
-        "magento/module-customer": "*"
+        "magento/module-customer": "*",
+        "magento/module-graph-ql": "*"
     },
     "suggest": {
         "magento/module-login-as-customer": "*"

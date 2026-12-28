@@ -18,7 +18,8 @@
         "magento/module-graph-ql-cache": "*",
         "magento/module-graph-ql-resolver-cache": "*",
         "magento/module-sales": "*",
-        "magento/module-catalog-customer-graph-ql": "*"
+        "magento/module-catalog-customer-graph-ql": "*",
+        "magento/module-newsletter-graph-ql": "*"
     },
     "license": [
         "OSL-3.0",

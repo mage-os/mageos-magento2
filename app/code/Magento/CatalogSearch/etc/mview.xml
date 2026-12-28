@@ -15,11 +15,14 @@
             <table name="catalog_product_entity_varchar" entity_column="entity_id" />
             <table name="catalog_product_entity_datetime" entity_column="entity_id" />
             <table name="catalog_product_website" entity_column="product_id" />
-            <table name="catalog_product_bundle_selection" entity_column="parent_product_id" />
-            <table name="catalog_product_super_link" entity_column="product_id" />
+            <table name="catalog_product_bundle_selection" entity_column="parent_product_id"
+                   if_module_enabled="Magento_Bundle"/>
+            <table name="catalog_product_super_link" entity_column="product_id"
+                   if_module_enabled="Magento_ConfigurableProduct"/>
             <table name="catalog_product_link" entity_column="product_id" />
             <table name="catalog_category_product" entity_column="product_id" />
-            <table name="catalogrule_product_price" entity_column="product_id" />
+            <table name="catalogrule_product_price" entity_column="product_id"
+                   if_module_enabled="Magento_CatalogRule"/>
         </subscriptions>
     </view>
 </config>

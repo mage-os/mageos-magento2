@@ -8,153 +8,161 @@ declare(strict_types=1);
 
 namespace Magento\Test\Integrity\Dependency;
 
-use Magento\Framework\GraphQlSchemaStitching\GraphQlReader;
-use Magento\Framework\GraphQlSchemaStitching\GraphQlReader\TypeReaderComposite;
-use Magento\Framework\App\ObjectManager;
-use Magento\Framework\Exception\LocalizedException;
-use Magento\TestFramework\Inspection\Exception as InspectionException;
+use GraphQL\Language\AST\DirectiveNode;
+use GraphQL\Language\AST\NamedTypeNode;
+use GraphQL\Language\AST\NodeKind;
+use GraphQL\Language\Parser;
+use GraphQL\Language\Visitor;
+use Magento\TestFramework\Dependency\MovedClasses;
 
 /**
- * Provide information on the dependency between the modules according to the GraphQL schema.
- *
- * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
+ * Read each module separately. The merged schema has already lost the origin of individual contributions.
  */
 class GraphQlSchemaDependencyProvider
 {
-    /**
-     * @var array
-     */
-    private $parsedSchema = [];
+    /** @var array<string, string[]>|null */
+    private ?array $dependencies = null;
 
     /**
-     * @var DependencyProvider
+     * @var CoreModuleGraph
      */
-    private $dependencyProvider;
+    private CoreModuleGraph $graph;
 
     /**
      * @param DependencyProvider $dependencyProvider
      */
-    public function __construct(DependencyProvider $dependencyProvider)
+    public function __construct(private DependencyProvider $dependencyProvider)
     {
-        $this->dependencyProvider = $dependencyProvider;
+        $this->graph = new CoreModuleGraph();
     }
 
     /**
-     * Provide declared dependencies between modules based on the declarative schema configuration.
-     *
      * @param string $moduleName
-     * @return array
-     * @throws LocalizedException
-     * @throws InspectionException
+     * @return string[]
      */
     public function getDeclaredExistingModuleDependencies(string $moduleName): array
     {
-        $dependencies = $this->getDependenciesFromSchema($moduleName);
         $declared = $this->dependencyProvider->getDeclaredDependencies(
             $moduleName,
             DependencyProvider::TYPE_HARD,
             DependencyProvider::MAP_TYPE_DECLARED
         );
-        return array_unique(array_values(array_intersect($declared, $dependencies)));
+        return array_values(array_intersect($declared, $this->getDependencies($moduleName)));
     }
 
     /**
-     * Provide undeclared dependencies between modules based on the declarative schema configuration.
-     *
-     * [
-     *     $dependencyId => [$module1, $module2, $module3 ...],
-     *     ...
-     * ]
+     * Every referenced provider must be installed, even if another provider is already declared.
      *
      * @param string $moduleName
-     * @return array
-     * @throws InspectionException
-     * @throws LocalizedException
+     * @return array<string, string[]>
      */
     public function getUndeclaredModuleDependencies(string $moduleName): array
     {
-        $dependencies = $this->getDependenciesFromSchema($moduleName);
-        return $this->collectDependencies($moduleName, $dependencies);
+        $missing = array_diff($this->getDependencies($moduleName), $this->graph->getInstalledWith($moduleName));
+        return $missing ? [$moduleName => array_values($missing)] : [];
     }
 
     /**
-     * Get parsed GraphQl schema
-     *
-     * @return array
+     * @param string $module
+     * @return string[]
      */
-    private function getGraphQlSchemaDeclaration(): array
+    private function getDependencies(string $module): array
     {
-        if (!$this->parsedSchema) {
-            $objectManager = ObjectManager::getInstance();
-            $typeReader = $objectManager->create(TypeReaderComposite::class);
-            $reader = $objectManager->create(GraphQlReader::class, ['typeReader' => $typeReader]);
-            $this->parsedSchema = $reader->read();
-        }
-
-        return $this->parsedSchema;
-    }
-
-    /**
-     * Get dependencies from GraphQl schema
-     *
-     * @param string $moduleName
-     * @return array
-     */
-    private function getDependenciesFromSchema(string $moduleName): array
-    {
-        $schema = $this->getGraphQlSchemaDeclaration();
-
-        $dependencies = [];
-
-        foreach ($schema as $type) {
-            if (isset($type['module']) && $type['module'] === $moduleName && isset($type['implements'])) {
-                $interfaces = array_keys($type['implements']);
-                foreach ($interfaces as $interface) {
-                    $dependOnModule = $schema[$interface]['module'];
-                    if ($dependOnModule !== $moduleName) {
-                        $dependencies[] = $dependOnModule;
-                    }
+        if ($this->dependencies === null) {
+            $schemas = [];
+            foreach ($this->graph->getDirectories() as $name => $directory) {
+                $file = $directory . '/etc/schema.graphqls';
+                if (is_file($file)) {
+                    $schemas[$name] = file_get_contents($file);
                 }
+            }
+            $this->dependencies = $this->getSchemaDependencies($schemas);
+        }
+        return $this->dependencies[$module] ?? [];
+    }
 
+    /**
+     * Track output and input types, implemented interfaces, and the PHP providers named by directives.
+     * Multiple modules may extend one type. For interfaces the type resolver identifies the defining module.
+     *
+     * @param array<string, string> $schemas
+     * @return array<string, string[]>
+     */
+    public function getSchemaDependencies(array $schemas): array
+    {
+        $owners = $references = $resolvers = $dependencies = [];
+        $moved = new MovedClasses();
+        foreach ($schemas as $module => $source) {
+            $dependencies[$module] = [];
+            if (str_ends_with($module, 'GraphQl') && $module !== 'Magento\GraphQl') {
+                $dependencies[$module]['Magento\GraphQl'] = true;
+            }
+            foreach (Parser::parse($this->normalize($source), ['noLocation' => true])->definitions as $definition) {
+                $name = $definition->name->value;
+                if ($definition->kind !== NodeKind::DIRECTIVE_DEFINITION) {
+                    $owners[$name][$module] = true;
+                }
+                if ($definition->kind === NodeKind::INTERFACE_TYPE_DEFINITION) {
+                    $references[$module][$name] = true;
+                }
+                Visitor::visit($definition, [
+                    NodeKind::NAMED_TYPE => static function (NamedTypeNode $node) use (&$references, $module): void {
+                        $references[$module][$node->name->value] = true;
+                    },
+                    NodeKind::DIRECTIVE => static function (DirectiveNode $node) use (
+                        &$resolvers,
+                        &$dependencies,
+                        $module,
+                        $name,
+                        $moved
+                    ): void {
+                        if ($node->name->value === 'typeResolver') {
+                            $resolvers[$name] = $module;
+                        }
+                        foreach ($node->arguments as $argument) {
+                            if (!in_array($argument->name->value, ['class', 'cacheIdentity'], true)) {
+                                continue;
+                            }
+                            $class = $moved->getOwnerName(ltrim($argument->value->value, '\\'));
+                            $parts = explode('\\', $class);
+                            if (count($parts) > 2 && $parts[0] === 'Magento' && $parts[1] !== 'Framework') {
+                                $dependencies[$module][$parts[0] . '\\' . $parts[1]] = true;
+                            }
+                        }
+                    },
+                ]);
             }
         }
-        return array_unique($dependencies);
+        foreach ($references as $module => $types) {
+            foreach (array_keys($types) as $type) {
+                $providers = $owners[$type] ?? [];
+                $owner = $resolvers[$type] ?? (count($providers) === 1 ? array_key_first($providers) : null);
+                if ($owner !== null) {
+                    $dependencies[$module][$owner] = true;
+                } elseif (!$providers && !in_array($type, ['Int', 'Float', 'String', 'Boolean', 'ID'], true)) {
+                    $dependencies[$module]["Unknown GraphQL type $type"] = true;
+                }
+            }
+        }
+        foreach ($dependencies as $module => $required) {
+            unset($required[$module]);
+            $dependencies[$module] = array_keys($required);
+        }
+        return $dependencies;
     }
 
     /**
-     * Collect module dependencies.
+     * Magento permits empty type bodies and comma-separated lists of implemented interfaces.
      *
-     * @param string $currentModuleName
-     * @param array $dependencies
-     * @return array
-     * @throws InspectionException
-     * @throws LocalizedException
+     * @param string $source
+     * @return string
      */
-    private function collectDependencies(string $currentModuleName, array $dependencies = []): array
+    private function normalize(string $source): string
     {
-        if (empty($dependencies)) {
-            return [];
-        }
-        $declared = $this->dependencyProvider->getDeclaredDependencies(
-            $currentModuleName,
-            DependencyProvider::TYPE_HARD,
-            DependencyProvider::MAP_TYPE_DECLARED
-        );
-        $checkResult = array_intersect($declared, $dependencies);
-
-        if (empty($checkResult)) {
-            $this->dependencyProvider->addDependencies(
-                $currentModuleName,
-                DependencyProvider::TYPE_HARD,
-                DependencyProvider::MAP_TYPE_FOUND,
-                [$currentModuleName => $dependencies]
-            );
-        }
-
-        return $this->dependencyProvider->getDeclaredDependencies(
-            $currentModuleName,
-            DependencyProvider::TYPE_HARD,
-            DependencyProvider::MAP_TYPE_FOUND
+        return preg_replace_callback(
+            '/\bimplements\s+\w+(?:\s*,\s*\w+)+/',
+            static fn (array $match): string => str_replace(',', ' & ', $match[0]),
+            preg_replace('/\{\s*\}/', '', $source)
         );
     }
 }

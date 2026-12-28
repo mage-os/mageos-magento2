@@ -5,7 +5,7 @@
  */
 declare(strict_types=1);
 
-namespace Magento\Search\Test\Unit\Controller\Adminhtml\Term;
+namespace Magento\Reports\Test\Unit\BackwardCompatibility\Search\Controller\Adminhtml\Term;
 
 use Magento\Backend\App\Action\Context;
 use Magento\Backend\Model\View\Result\Page;

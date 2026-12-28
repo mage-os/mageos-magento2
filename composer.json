@@ -479,6 +479,7 @@
                 "app/code/Magento/Sales/BackwardCompatibility/Payment/"
             ],
             "Magento\\CatalogInventory\\": "app/code/Magento/Catalog/BackwardCompatibility/CatalogInventory/",
+            "Magento\\Search\\": "app/code/Magento/Reports/BackwardCompatibility/Search/",
             "MageOS\\Installer\\": "setup/src/MageOS/Installer/"
         },
         "psr-0": {

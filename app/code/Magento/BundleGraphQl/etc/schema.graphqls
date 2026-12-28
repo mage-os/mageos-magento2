@@ -134,6 +134,6 @@ type ItemSelectedBundleOptionValue @doc(description: "A list of values for the s
     price: Money! @doc(description: "The price of the child bundle product.")
 }
 
-type BundleWishlistItem implements WishlistItemInterface @doc(description: "Defines bundle product options for `WishlistItemInterface`.") {
+type BundleWishlistItem {
     bundle_options: [SelectedBundleOption!] @doc(description: "An array containing information about the selected bundle items.") @resolver(class: "\\Magento\\BundleGraphQl\\Model\\Wishlist\\BundleOptions")
 }

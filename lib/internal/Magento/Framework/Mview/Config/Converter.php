@@ -5,6 +5,8 @@
  */
 namespace Magento\Framework\Mview\Config;
 
+use Magento\Framework\App\ObjectManager;
+use Magento\Framework\Module\ModuleListInterface;
 use Magento\Framework\Mview\View\AdditionalColumnsProcessor\DefaultProcessor;
 use Magento\Framework\Mview\View\ChangelogBatchWalker;
 use Magento\Framework\Mview\View\SubscriptionInterface;
@@ -22,15 +24,23 @@ class Converter implements \Magento\Framework\Config\ConverterInterface
     private $defaultIterator;
 
     /**
+     * @var ModuleListInterface|null
+     */
+    private ?ModuleListInterface $moduleList;
+
+    /**
      * @param string $defaultProcessor
      * @param string $defaultIterator
+     * @param ModuleListInterface|null $moduleList
      */
     public function __construct(
         string $defaultProcessor = DefaultProcessor::class,
-        string $defaultIterator = ChangelogBatchWalker::class
+        string $defaultIterator = ChangelogBatchWalker::class,
+        ?ModuleListInterface $moduleList = null
     ) {
         $this->defaultProcessor = $defaultProcessor;
         $this->defaultIterator = $defaultIterator;
+        $this->moduleList = $moduleList;
     }
 
     /**
@@ -69,6 +79,16 @@ class Converter implements \Magento\Framework\Config\ConverterInterface
     }
 
     /**
+     * Standalone tools can convert unconditional subscriptions without bootstrapping the application.
+     *
+     * @return ModuleListInterface
+     */
+    private function getModuleList(): ModuleListInterface
+    {
+        return $this->moduleList ??= ObjectManager::getInstance()->get(ModuleListInterface::class);
+    }
+
+    /**
      * Get attribute value
      *
      * @param \DOMNode $input
@@ -96,6 +116,10 @@ class Converter implements \Magento\Framework\Config\ConverterInterface
                 /** @var $subscription \DOMNode */
                 foreach ($childNode->childNodes as $subscription) {
                     if ($subscription->nodeType != XML_ELEMENT_NODE || $subscription->nodeName != 'table') {
+                        continue;
+                    }
+                    $module = $this->getAttributeValue($subscription, 'if_module_enabled');
+                    if ($module && !$this->getModuleList()->has($module)) {
                         continue;
                     }
                     $name = $this->getAttributeValue($subscription, 'name');

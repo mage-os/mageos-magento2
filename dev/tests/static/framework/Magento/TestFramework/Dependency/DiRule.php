@@ -167,6 +167,13 @@ class DiRule implements RuleInterface
         foreach ($textNodes as $node) {
             $result[] = $node->nodeValue;
         }
+        // Class constants are resolved while reading configuration, before the service is requested.
+        foreach ($xpath->query('//*[@xsi:type="const" or @xsi:type="init_parameter"]') as $node) {
+            $class = strstr(trim($node->nodeValue), '::', true);
+            if ($class !== false) {
+                $result[] = ltrim($class, '\\');
+            }
+        }
 
         return $result;
     }
