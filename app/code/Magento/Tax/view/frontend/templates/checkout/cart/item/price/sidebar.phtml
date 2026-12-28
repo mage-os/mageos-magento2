@@ -16,7 +16,7 @@
             <?= /* @noEscape */ $block->getCheckoutHelper()->formatPrice($_incl) ?>
         </span>
     <?php endif; ?>
-    <?php if ($block->displayPriceExclTax() || $block->displayBothPrices()) : ?>
+    <?php if ($block->displayPriceExclTax() || $block->displayBothPrices()): ?>
         <span class="price-wrapper price-excluding-tax" data-label="<?= $escaper->escapeHtmlAttr(__('Excl. Tax')) ?>">
             <?= /* @noEscape */ $block->getCheckoutHelper()->formatPrice($_item->getCalculationPrice()) ?>
         </span>
