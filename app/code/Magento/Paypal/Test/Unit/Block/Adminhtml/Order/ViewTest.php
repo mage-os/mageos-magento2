@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Magento\Paypal\Test\Unit\Block\Adminhtml\Order;
 
+use Magento\Framework\App\Route\OptionalRoutes;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\Framework\View\Helper\SecureHtmlRenderer;
@@ -52,6 +53,10 @@ class ViewTest extends TestCase
             [
                 SecureHtmlRenderer::class,
                 $secureRendererMock
+            ],
+            [
+                OptionalRoutes::class,
+                new OptionalRoutes()
             ]
         ];
         $objectManager->prepareObjectManager($objects);
@@ -75,6 +80,14 @@ class ViewTest extends TestCase
                 'data' => [],
             ]
         );
+    }
+
+    /**
+     * The inherited shipment action is unavailable without its route provider.
+     */
+    public function testShipUrlIsEmptyWithoutShipping(): void
+    {
+        self::assertSame('', $this->view->getShipUrl());
     }
 
     /**
