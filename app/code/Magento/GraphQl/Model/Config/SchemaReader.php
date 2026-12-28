@@ -5,31 +5,31 @@
  */
 declare(strict_types=1);
 
-namespace Magento\GraphQl\Plugin;
+namespace Magento\GraphQl\Model\Config;
 
-use Magento\Framework\GraphQlSchemaStitching\GraphQlReader;
+use Magento\Framework\Config\ReaderInterface;
 
 /**
- * An enum must have at least one value, even if all modules contributing values are absent.
+ * Apply enum fallbacks to the store schema after all configured readers have contributed.
  */
-class OptionalEnumValues
+class SchemaReader implements ReaderInterface
 {
     /**
+     * @param ReaderInterface $reader
      * @param string[] $fallbacks Descriptions keyed by enum name
      */
-    public function __construct(private readonly array $fallbacks = [])
-    {
+    public function __construct(
+        private readonly ReaderInterface $reader,
+        private readonly array $fallbacks = []
+    ) {
     }
 
     /**
-     * Only opt-in enums receive an unmapped value. Never change a contributed or filtered-out enum.
-     *
-     * @param GraphQlReader $subject
-     * @param array $schema
-     * @return array
+     * @inheritdoc
      */
-    public function afterRead(GraphQlReader $subject, array $schema): array
+    public function read($scope = null): array
     {
+        $schema = $this->reader->read($scope);
         foreach ($this->fallbacks as $type => $description) {
             if (($schema[$type]['items'] ?? null) === []) {
                 $schema[$type]['items']['UNAVAILABLE'] = [
