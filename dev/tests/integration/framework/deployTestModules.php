@@ -65,7 +65,8 @@ if ((int)$settings->get('TESTS_PARALLEL_RUN') !== 1) {
     register_shutdown_function(
         'executeRegisteringOfDeleteTestModulesOnShutdown',
         $pathToCommittedTestModules,
-        $pathToInstalledMagentoInstanceModules
+        $pathToInstalledMagentoInstanceModules,
+        getmypid()
     );
 }
 
@@ -75,13 +76,21 @@ if ((int)$settings->get('TESTS_PARALLEL_RUN') !== 1) {
  * It prevents issues with SessionManager `register_shutdown_function([$this, 'writeClose']);` -
  * which used to be called AFTER modules removing - and Fatal Error was thrown.
  *
+ * A process forked by a test, for example by the static content deployment, inherits this function. It must not delete
+ * the modules, because the tests of the main process still use them.
+ *
  * @param string $pathToCommittedTestModules
  * @param string $pathToInstalledMagentoInstanceModules
+ * @param int $mainProcessId
  */
 function executeRegisteringOfDeleteTestModulesOnShutdown(
     $pathToCommittedTestModules,
-    $pathToInstalledMagentoInstanceModules
+    $pathToInstalledMagentoInstanceModules,
+    $mainProcessId
 ) {
+    if (getmypid() !== $mainProcessId) {
+        return;
+    }
     register_shutdown_function(
         'deleteTestModules',
         $pathToCommittedTestModules,
