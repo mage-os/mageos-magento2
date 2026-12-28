@@ -5,7 +5,7 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "magento/framework": "*",
         "magento/module-login-as-customer": "*",
-        "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-login-as-customer-api": "*"
     },
     "suggest": {

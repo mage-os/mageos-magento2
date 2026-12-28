@@ -106,7 +106,7 @@ class NotProtectedExtension extends AbstractValidator
     {
         return $this->_scopeConfig->getValue(
             self::XML_PATH_PROTECTED_FILE_EXTENSIONS,
-            \Magento\Store\Model\ScopeInterface::SCOPE_STORE,
+            \Magento\Framework\App\Config::SCOPE_STORE,
             $store
         );
     }

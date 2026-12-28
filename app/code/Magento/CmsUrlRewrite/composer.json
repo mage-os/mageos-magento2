@@ -10,6 +10,7 @@
         "magento/module-backend": "*",
         "magento/module-cms": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-url-rewrite": "*"
     },
     "type": "magento2-module",

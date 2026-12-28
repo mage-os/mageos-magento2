@@ -1,0 +1,75 @@
+<?php
+/**
+ * Copyright 2016 Adobe
+ * All Rights Reserved.
+ */
+namespace Magento\Config\Model\Config\Processor;
+
+use Magento\Config\Model\Placeholder\PlaceholderFactory;
+use Magento\Config\Model\Placeholder\PlaceholderInterface;
+use Magento\Framework\App\Config\Spi\PreProcessorInterface;
+use Magento\Framework\Stdlib\ArrayManager;
+
+/**
+ * Allows to extract configurations from environment variables.
+ * @api
+ * @since 100.1.2
+ */
+class EnvironmentPlaceholder implements PreProcessorInterface
+{
+    /**
+     * @var PlaceholderFactory
+     */
+    private $placeholderFactory;
+
+    /**
+     * @var ArrayManager
+     */
+    private $arrayManager;
+
+    /**
+     * @var PlaceholderInterface
+     */
+    private $placeholder;
+
+    /**
+     * @param PlaceholderFactory $placeholderFactory
+     * @param ArrayManager $arrayManager
+     */
+    public function __construct(
+        PlaceholderFactory $placeholderFactory,
+        ArrayManager $arrayManager
+    ) {
+        $this->placeholderFactory = $placeholderFactory;
+        $this->arrayManager = $arrayManager;
+        $this->placeholder = $placeholderFactory->create(PlaceholderFactory::TYPE_ENVIRONMENT);
+    }
+
+    /**
+     * Apply configuration overrides from matching environment variables.
+     *
+     * @param array $config
+     * @return array
+     * @since 100.1.2
+     */
+    public function process(array $config)
+    {
+        // Read the PHP environment, including values supplied during bootstrap.
+        // phpcs:ignore Magento2.Security.Superglobal.SuperglobalUsageError
+        $environmentVariables = $_ENV;
+
+        foreach ($environmentVariables as $template => $value) {
+            if (!$this->placeholder->isApplicable($template)) {
+                continue;
+            }
+
+            $config = $this->arrayManager->set(
+                $this->placeholder->restore($template),
+                $config,
+                $value
+            );
+        }
+
+        return $config;
+    }
+}

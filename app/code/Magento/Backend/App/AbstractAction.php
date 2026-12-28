@@ -6,6 +6,7 @@
 
 namespace Magento\Backend\App;
 
+use Magento\Authorization\Model\Acl\Admin;
 use Magento\Backend\App\Action\Context;
 use Magento\Backend\Helper\Data as BackendHelper;
 use Magento\Backend\Model\Auth;
@@ -44,7 +45,7 @@ abstract class AbstractAction extends \Magento\Framework\App\Action\Action
     /**
      * Authorization level of a basic admin session
      */
-    public const ADMIN_RESOURCE = 'Magento_Backend::admin';
+    public const ADMIN_RESOURCE = Admin::RESOURCE;
 
     /**
      * Array of actions which can be processed without secret key validation

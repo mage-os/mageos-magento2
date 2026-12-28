@@ -8,9 +8,11 @@
         "php": "~8.3.0||~8.4.0||~8.5.0",
         "lib-libxml": "*",
         "magento/framework": "*",
+        "magento/module-store-config": "*"
+    },
+    "suggest": {
         "magento/module-backend": "*",
-        "magento/module-config": "*",
-        "magento/module-store": "*"
+        "magento/module-config": "*"
     },
     "type": "magento2-module",
     "license": [

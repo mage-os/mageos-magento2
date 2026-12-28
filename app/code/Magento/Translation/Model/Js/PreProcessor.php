@@ -7,14 +7,14 @@ declare(strict_types=1);
 
 namespace Magento\Translation\Model\Js;
 
-use Magento\Deploy\Console\DeployStaticOptions;
+use Magento\Framework\App\Area;
 use Magento\Framework\App\AreaList;
+use Magento\Framework\App\View\Deployment\Strategy;
 use Magento\Framework\TranslateInterface;
 use Magento\Framework\View\Asset\File\FallbackContext;
 use Magento\Framework\View\Asset\PreProcessor\Chain;
 use Magento\Framework\View\Asset\PreProcessorInterface;
 use Symfony\Component\Console\Input\ArgvInput;
-use Magento\Deploy\Strategy\DeployStrategyFactory;
 
 /**
  * PreProcessor responsible for replacing translation calls in js files to translated strings
@@ -77,7 +77,7 @@ class PreProcessor implements PreProcessorInterface
         if ($this->config->isEmbeddedStrategy()) {
             $context = $chain->getAsset()->getContext();
 
-            $areaCode = \Magento\Backend\App\Area\FrontNameResolver::AREA_CODE;
+            $areaCode = Area::AREA_ADMINHTML;
 
             if ($context instanceof FallbackContext) {
                 $areaCode = $context->getAreaCode();
@@ -86,7 +86,7 @@ class PreProcessor implements PreProcessorInterface
             }
 
             $area = $this->areaList->getArea($areaCode);
-            $area->load(\Magento\Framework\App\Area::PART_TRANSLATE);
+            $area->load(Area::PART_TRANSLATE);
 
             if (!$this->isCheckStrategyCompact()) {
                 $chain->setContent($this->translate($chain->getContent()));
@@ -147,12 +147,12 @@ class PreProcessor implements PreProcessorInterface
     public function isCheckStrategyCompact(): bool
     {
         $isCompact = false;
-        $isStrategy = $this->input->hasParameterOption('--' . DeployStaticOptions::STRATEGY) ||
+        $isStrategy = $this->input->hasParameterOption('--' . Strategy::OPTION) ||
             $this->input->hasParameterOption('-s');
         if ($isStrategy) {
-            $strategyValue = $this->input->getParameterOption('--' . DeployStaticOptions::STRATEGY) ?:
+            $strategyValue = $this->input->getParameterOption('--' . Strategy::OPTION) ?:
                 $this->input->getParameterOption('-s');
-            if ($strategyValue === DeployStrategyFactory::DEPLOY_STRATEGY_COMPACT) {
+            if ($strategyValue === Strategy::COMPACT) {
                 $isCompact = true;
             }
         }

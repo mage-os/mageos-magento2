@@ -10,7 +10,8 @@
         "magento/module-backend": "*",
         "magento/module-config": "*",
         "magento/module-media-storage": "*",
-        "magento/module-store": "*"
+        "magento/module-store": "*",
+        "magento/module-store-config": "*"
     },
     "suggest": {
         "magento/module-catalog": "*"

@@ -10,7 +10,6 @@ This module does not contain anything specific to other modules. Among many thin
 Before disabling or uninstalling this module, note that the following modules depend on this module:
 
 - Magento_Analytics
-- Magento_Authorization
 - Magento_NewRelicReporting
 - Magento_ProductVideo
 - Magento_ReleaseNotification

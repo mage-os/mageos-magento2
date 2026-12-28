@@ -13,6 +13,7 @@
         "magento/module-eav": "*",
         "magento/module-rule": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-widget": "*",
         "magento/module-wishlist": "*",
         "magento/module-theme": "*"

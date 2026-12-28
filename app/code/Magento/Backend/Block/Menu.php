@@ -6,6 +6,8 @@
 
 namespace Magento\Backend\Block;
 
+use Magento\Authorization\Model\Acl\Admin;
+
 /**
  * Backend menu block
  *
@@ -18,7 +20,7 @@ namespace Magento\Backend\Block;
  */
 class Menu extends \Magento\Backend\Block\Template
 {
-    public const CACHE_TAGS = 'BACKEND_MAINMENU';
+    public const CACHE_TAGS = Admin::MENU_CACHE_TAG;
 
     /**
      * @var string

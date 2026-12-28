@@ -7,8 +7,8 @@
 namespace Magento\Backend\Controller\Adminhtml\System;
 
 use Magento\Backend\App\Action;
-use Magento\Framework\App\Filesystem\DirectoryList;
-use Magento\Framework\Filesystem;
+use Magento\Backend\Model\Store\BackupInterface;
+use Magento\Framework\App\ObjectManager;
 
 /**
  * Store controller
@@ -45,19 +45,27 @@ abstract class Store extends Action
     protected $resultPageFactory;
 
     /**
+     * @var BackupInterface|null
+     */
+    private ?BackupInterface $storeBackup;
+
+    /**
      * @param \Magento\Backend\App\Action\Context $context
      * @param \Magento\Framework\Registry $coreRegistry
      * @param \Magento\Framework\Filter\FilterManager $filterManager
      * @param \Magento\Backend\Model\View\Result\ForwardFactory $resultForwardFactory
      * @param \Magento\Framework\View\Result\PageFactory $resultPageFactory
+     * @param BackupInterface|null $storeBackup
      */
     public function __construct(
         \Magento\Backend\App\Action\Context $context,
         \Magento\Framework\Registry $coreRegistry,
         \Magento\Framework\Filter\FilterManager $filterManager,
         \Magento\Backend\Model\View\Result\ForwardFactory $resultForwardFactory,
-        \Magento\Framework\View\Result\PageFactory $resultPageFactory
+        \Magento\Framework\View\Result\PageFactory $resultPageFactory,
+        ?BackupInterface $storeBackup = null
     ) {
+        $this->storeBackup = $storeBackup;
         $this->_coreRegistry = $coreRegistry;
         $this->filterManager = $filterManager;
         parent::__construct($context);
@@ -94,16 +102,8 @@ abstract class Store extends Action
             return true;
         }
         try {
-            /** @var \Magento\Backup\Model\Db $backupDb */
-            $backupDb = $this->_objectManager->create(\Magento\Backup\Model\Db::class);
-            /** @var \Magento\Backup\Model\Backup $backup */
-            $backup = $this->_objectManager->create(\Magento\Backup\Model\Backup::class);
-            /** @var Filesystem $filesystem */
-            $filesystem = $this->_objectManager->get(\Magento\Framework\Filesystem::class);
-            $backup->setTime(time())
-                ->setType('db')
-                ->setPath($filesystem->getDirectoryRead(DirectoryList::VAR_DIR)->getAbsolutePath('backups'));
-            $backupDb->createBackup($backup);
+            $backup = $this->storeBackup ?? ObjectManager::getInstance()->get(BackupInterface::class);
+            $backup->execute();
             $this->messageManager->addSuccessMessage(__('The database was backed up.'));
         } catch (\Magento\Framework\Exception\LocalizedException $e) {
             $this->messageManager->addErrorMessage($e->getMessage());

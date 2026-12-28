@@ -10,7 +10,7 @@
         "magento/module-catalog": "*",
         "magento/module-downloadable": "*",
         "magento/module-eav": "*",
-        "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-tax": "*"
     },
     "suggest": {

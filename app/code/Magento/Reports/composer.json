@@ -21,6 +21,7 @@
         "magento/module-sales": "*",
         "magento/module-sales-rule": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-tax": "*",
         "magento/module-widget": "*",
         "magento/module-theme": "*",

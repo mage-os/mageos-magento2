@@ -4,11 +4,8 @@ This module implements functionality related with uploading media files and sync
 
 ## Installation
 
-Before installing this module, note that the Magento_MediaStorage module is dependent on the following modules:
-
-- `Magento_Backend`
-- `Magento_Config`
-- `Magento_Store`
+The storage services require `magento/framework`. `Magento_Config` provides
+the Admin actions for managing storage.
 
 For information about a module installation, see [Enable or disable modules](https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/tutorials/manage-modules).
 

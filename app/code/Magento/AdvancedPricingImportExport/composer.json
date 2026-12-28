@@ -15,6 +15,7 @@
         "magento/module-eav": "*",
         "magento/module-import-export": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-directory": "*"
     },
     "type": "magento2-module",

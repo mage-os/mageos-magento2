@@ -9,7 +9,7 @@
         "magento/framework": "*",
         "magento/module-catalog": "*",
         "magento/module-customer": "*",
-        "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-captcha": "*",
         "magento/module-authorization": "*",
         "magento/module-theme": "*"

@@ -8,8 +8,8 @@ declare(strict_types=1);
 namespace Magento\Developer\Model\Logger\Handler;
 
 use Exception;
-use Magento\Config\Setup\ConfigOptionsList;
 use Magento\Framework\App\DeploymentConfig;
+use Magento\Framework\Config\ConfigOptionsListConstants;
 use Magento\Framework\App\State;
 use Magento\Framework\Exception\FileSystemException;
 use Magento\Framework\Exception\RuntimeException;
@@ -73,7 +73,7 @@ class Debug extends DebugHandler
     private function isLoggingEnabled(): bool
     {
         $configValue = $this->deploymentConfig->get(
-            ConfigOptionsList::CONFIG_PATH_DEBUG_LOGGING
+            ConfigOptionsListConstants::CONFIG_PATH_DEBUG_LOGGING
         );
 
         if ($configValue === null) {

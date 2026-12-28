@@ -10,6 +10,7 @@
         "magento/module-backend": "*",
         "magento/module-email": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-theme": "*",
         "magento/module-variable": "*",
         "magento/module-ui": "*"

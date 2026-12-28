@@ -20,6 +20,11 @@ class Config implements ScopeConfigInterface
      */
     public const CACHE_TAG = 'CONFIG';
 
+    public const SCOPE_STORE = 'store';
+    public const SCOPE_STORES = 'stores';
+    public const SCOPE_WEBSITE = 'website';
+    public const SCOPE_WEBSITES = 'websites';
+
     /**
      * @var ScopeCodeResolver
      */
@@ -52,10 +57,10 @@ class Config implements ScopeConfigInterface
         $scope = ScopeConfigInterface::SCOPE_TYPE_DEFAULT,
         $scopeCode = null
     ) {
-        if ($scope === 'store') {
-            $scope = 'stores';
-        } elseif ($scope === 'website') {
-            $scope = 'websites';
+        if ($scope === self::SCOPE_STORE) {
+            $scope = self::SCOPE_STORES;
+        } elseif ($scope === self::SCOPE_WEBSITE) {
+            $scope = self::SCOPE_WEBSITES;
         }
         $configPath = $scope;
         if ($scope !== 'default') {

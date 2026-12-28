@@ -298,6 +298,7 @@
         "magento/module-sitemap": "*",
         "magento/module-stomp": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-store-graph-ql": "*",
         "magento/module-swagger": "*",
         "magento/module-swagger-webapi": "*",
@@ -355,10 +356,22 @@
                 "app/code/Magento/Catalog/BackwardCompatibility/Cms/",
                 "app/code/Magento/Widget/BackwardCompatibility/Cms/"
             ],
-            "Magento\\MediaStorage\\": "app/code/Magento/Catalog/BackwardCompatibility/MediaStorage/",
-            "Magento\\Store\\": "app/code/Magento/Customer/BackwardCompatibility/Store/",
+            "Magento\\MediaStorage\\": [
+                "app/code/Magento/Catalog/BackwardCompatibility/MediaStorage/",
+                "app/code/Magento/Config/BackwardCompatibility/MediaStorage/"
+            ],
+            "Magento\\Store\\": [
+                "app/code/Magento/Customer/BackwardCompatibility/Store/",
+                "app/code/Magento/Backend/BackwardCompatibility/Store/",
+                "app/code/Magento/Ui/BackwardCompatibility/Store/",
+                "app/code/Magento/StoreConfig/BackwardCompatibility/Store/"
+            ],
             "Magento\\Integration\\": "app/code/Magento/Customer/BackwardCompatibility/Integration/",
-            "Magento\\Config\\": "app/code/Magento/EncryptionKey/BackwardCompatibility/Config/",
+            "Magento\\Config\\": [
+                "app/code/Magento/EncryptionKey/BackwardCompatibility/Config/",
+                "app/code/Magento/Store/BackwardCompatibility/Config/",
+                "app/code/Magento/StoreConfig/BackwardCompatibility/Config/"
+            ],
             "Magento\\Theme\\": "app/code/Magento/Customer/BackwardCompatibility/Theme/",
             "Magento\\Widget\\": [
                 "app/code/Magento/Catalog/BackwardCompatibility/Widget/",
@@ -372,7 +385,8 @@
                 "app/code/Magento/Catalog/BackwardCompatibility/Backend/",
                 "app/code/Magento/Customer/BackwardCompatibility/Backend/",
                 "app/code/Magento/Reports/BackwardCompatibility/Backend/",
-                "app/code/Magento/Sales/BackwardCompatibility/Backend/"
+                "app/code/Magento/Sales/BackwardCompatibility/Backend/",
+                "app/code/Magento/Backup/BackwardCompatibility/Backend/"
             ],
             "Magento\\Catalog\\": [
                 "app/code/Magento/Eav/BackwardCompatibility/Catalog/",
@@ -380,6 +394,12 @@
             ],
             "Magento\\Customer\\": "app/code/Magento/Theme/BackwardCompatibility/Customer/",
             "Magento\\QuoteGraphQl\\": "app/code/Magento/CatalogGraphQl/BackwardCompatibility/QuoteGraphQl/",
+            "Magento\\Developer\\": "app/code/Magento/Config/BackwardCompatibility/Developer/",
+            "Magento\\Directory\\": [
+                "app/code/Magento/Config/BackwardCompatibility/Directory/",
+                "app/code/Magento/Backend/BackwardCompatibility/Directory/",
+                "app/code/Magento/Store/BackwardCompatibility/Directory/"
+            ],
             "MageOS\\Installer\\": "setup/src/MageOS/Installer/"
         },
         "psr-0": {

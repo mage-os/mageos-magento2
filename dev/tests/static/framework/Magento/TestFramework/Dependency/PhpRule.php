@@ -206,7 +206,12 @@ class PhpRule implements RuleInterface
             }
 
             $dependencyClass = trim($matches['class'][$i]);
-            if (empty($matches['class_inside_module'][$i]) && !empty($matches['module_scoped_key'][$i])) {
+            if (empty($matches['class_inside_module'][$i])
+                && (
+                    !empty($matches['module_scoped_key'][$i])
+                    || $this->isAvailabilityCheck($dependencyClass, $contents)
+                )
+            ) {
                 $dependencyType = RuleInterface::TYPE_SOFT;
             } else {
                 $currentClass = $this->getClassFromFilepath($file);
@@ -223,6 +228,23 @@ class PhpRule implements RuleInterface
         }
 
         return $dependenciesInfo;
+    }
+
+    /**
+     * Only the module manager's availability checks can use a missing module identifier.
+     *
+     * @param string $identifier
+     * @param string $contents
+     * @return bool
+     */
+    private function isAvailabilityCheck(string $identifier, string $contents): bool
+    {
+        if (!str_contains($identifier, '_') || !str_contains($contents, 'moduleManager')) {
+            return false;
+        }
+        $guard = '~\b_?moduleManager->(?:isEnabled|isOutputEnabled)\s*\(\s*([\'"])'
+            . preg_quote($identifier, '~') . '\1\s*\)~';
+        return !str_contains(preg_replace($guard, '', $contents), $identifier);
     }
 
     /**

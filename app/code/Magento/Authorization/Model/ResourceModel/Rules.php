@@ -6,7 +6,7 @@
 
 namespace Magento\Authorization\Model\ResourceModel;
 
-use Magento\Backend\App\AbstractAction;
+use Magento\Authorization\Model\Acl\Admin;
 use Magento\Framework\Acl\Builder;
 use Magento\Framework\Acl\Data\CacheInterface;
 use Magento\Framework\Acl\RootResource;
@@ -112,7 +112,7 @@ class Rules extends AbstractDb
                     $connection->insert($this->getMainTable(), $insertData);
                 } else {
                     /** Give basic admin permissions to any admin */
-                    $postedResources[] = AbstractAction::ADMIN_RESOURCE;
+                    $postedResources[] = Admin::RESOURCE;
                     $acl = $this->_aclBuilder->getAcl();
                     /** @var $resource \Magento\Framework\Acl\AclResource */
                     foreach ($acl->getResources() as $resourceId) {

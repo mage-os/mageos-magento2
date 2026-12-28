@@ -5,6 +5,7 @@
  */
 namespace Magento\Deploy\Strategy;
 
+use Magento\Framework\App\View\Deployment\Strategy;
 use Magento\Framework\Exception\InputException;
 use Magento\Framework\ObjectManagerInterface;
 
@@ -16,17 +17,17 @@ class DeployStrategyFactory
     /**
      * Standard deploy strategy
      */
-    const DEPLOY_STRATEGY_STANDARD = 'standard';
+    public const DEPLOY_STRATEGY_STANDARD = Strategy::STANDARD;
 
     /**
      * Quick deploy strategy
      */
-    const DEPLOY_STRATEGY_QUICK = 'quick';
+    public const DEPLOY_STRATEGY_QUICK = Strategy::QUICK;
 
     /**
      * Standard deploy strategy
      */
-    const DEPLOY_STRATEGY_COMPACT = 'compact';
+    public const DEPLOY_STRATEGY_COMPACT = Strategy::COMPACT;
 
     /**
      * @var ObjectManagerInterface

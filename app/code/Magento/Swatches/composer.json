@@ -16,6 +16,7 @@
         "magento/module-page-cache": "*",
         "magento/module-media-storage": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-theme": "*"
     },
     "suggest": {

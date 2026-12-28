@@ -16,7 +16,8 @@
         "magento/module-eav": "*",
         "magento/module-media-storage": "*",
         "magento/module-robots": "*",
-        "magento/module-store": "*"
+        "magento/module-store": "*",
+        "magento/module-store-config": "*"
     },
     "suggest": {
         "magento/module-config": "*"

@@ -13,7 +13,8 @@
         "magento/module-directory": "*",
         "magento/module-email": "*",
         "magento/module-media-storage": "*",
-        "magento/module-store": "*"
+        "magento/module-store": "*",
+        "magento/module-store-config": "*"
     },
     "type": "magento2-module",
     "license": [
@@ -25,7 +26,10 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\Config\\": ""
+            "Magento\\Config\\": "",
+            "Magento\\Developer\\": "BackwardCompatibility/Developer/",
+            "Magento\\MediaStorage\\": "BackwardCompatibility/MediaStorage/",
+            "Magento\\Directory\\": "BackwardCompatibility/Directory/"
         }
     }
 }

@@ -20,6 +20,7 @@
         "magento/module-sales": "*",
         "magento/module-shipping": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-ui": "*"
     },
     "suggest": {

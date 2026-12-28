@@ -13,6 +13,7 @@
         "magento/module-eav": "*",
         "magento/module-quote": "*",
         "magento/module-store": "*",
+        "magento/module-store-config": "*",
         "magento/module-ui": "*"
     },
     "type": "magento2-module",
