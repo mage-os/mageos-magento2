@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Magento\Search\Test\Unit\Block;
 
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\Framework\Url;
 use Magento\Framework\UrlFactory;
@@ -15,6 +16,7 @@ use Magento\Search\Block\Term;
 use Magento\Search\Model\Query;
 use Magento\Search\Model\ResourceModel\Query\Collection;
 use Magento\Search\Model\ResourceModel\Query\CollectionFactory;
+use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManager;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -26,6 +28,11 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 class TermsTest extends TestCase
 {
+    /**
+     * @var ScopeConfigInterface&MockObject
+     */
+    private ScopeConfigInterface $scopeConfig;
+
     /**
      * @var Context|MockObject
      */
@@ -59,6 +66,8 @@ class TermsTest extends TestCase
         $objectManager = new ObjectManager($this);
 
         $this->contextMock = $this->createMock(Context::class);
+        $this->scopeConfig = $this->createMock(ScopeConfigInterface::class);
+        $this->contextMock->method('getScopeConfig')->willReturn($this->scopeConfig);
         $this->collectionFactoryMock = $this->createMock(CollectionFactory::class);
         $this->urlFactoryMock = $this->createMock(UrlFactory::class);
         $this->storeManagerMock = $this->createMock(StoreManager::class);
@@ -126,6 +135,10 @@ class TermsTest extends TestCase
      */
     public function testGetSearchResult(): void
     {
+        $this->scopeConfig->expects($this->once())
+            ->method('getValue')
+            ->with(Query::XML_PATH_RESULT_ROUTE, ScopeInterface::SCOPE_STORE)
+            ->willReturn('custom/results');
         $urlMock = $this->getMockBuilder(Url::class)
             ->disableOriginalConstructor()
             ->onlyMethods(['setQueryParam', 'getUrl'])
@@ -141,10 +154,17 @@ class TermsTest extends TestCase
         $urlMock->expects($this->once())->method('setQueryParam');
         $urlMock->expects($this->once())
             ->method('getUrl')
-            ->with('catalogsearch/result')
+            ->with('custom/results')
             ->willReturn('url');
 
         $this->assertEquals('url', $this->termsModel->getSearchUrl($dataObjectMock));
+    }
+
+    public function testNoLinkWithoutResultRoute(): void
+    {
+        $this->scopeConfig->method('getValue')->willReturn(null);
+        $this->urlFactoryMock->expects($this->never())->method('create');
+        $this->assertSame('', $this->termsModel->getSearchUrl($this->createStub(Query::class)));
     }
 
     /**

@@ -15,7 +15,9 @@ use Magento\Framework\UrlFactory;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\Template\Context;
+use Magento\Search\Model\Query;
 use Magento\Search\Model\ResourceModel\Query\CollectionFactory;
+use Magento\Store\Model\ScopeInterface;
 
 /**
  * Terms and conditions block
@@ -130,6 +132,11 @@ class Term extends Template
      */
     public function getSearchUrl($obj)
     {
+        $route = $this->_scopeConfig->getValue(Query::XML_PATH_RESULT_ROUTE, ScopeInterface::SCOPE_STORE);
+        if (!$route) {
+            return '';
+        }
+
         /** @var $url UrlInterface */
         $url = $this->_urlFactory->create();
         /*
@@ -137,7 +144,7 @@ class Term extends Template
          * so no need to explicitly called urlencode for the text
          */
         $url->setQueryParam('q', $obj->getQueryText());
-        return $url->getUrl('catalogsearch/result');
+        return $url->getUrl($route);
     }
 
     /**

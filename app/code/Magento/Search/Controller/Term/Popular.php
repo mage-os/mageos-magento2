@@ -13,6 +13,7 @@ use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Controller\Result\ForwardFactory as ResultForwardFactory;
 use Magento\Framework\View\Result\PageFactory as ResultPageFactory;
+use Magento\Search\Model\Query;
 use Magento\Store\Model\ScopeInterface;
 
 /**
@@ -80,6 +81,6 @@ class Popular extends Action implements HttpGetActionInterface
         return $this->scopeConfig->isSetFlag(
             self::XML_PATH_SEO_SEARCH_TERMS,
             ScopeInterface::SCOPE_STORE
-        );
+        ) && $this->scopeConfig->getValue(Query::XML_PATH_RESULT_ROUTE, ScopeInterface::SCOPE_STORE);
     }
 }
