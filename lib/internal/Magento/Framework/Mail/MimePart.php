@@ -62,10 +62,11 @@ class MimePart implements MimePartInterface
         ?string $language = null,
         ?bool $isStream = null
     ) {
+        $isAttachment = $fileName || $disposition === MimeInterface::DISPOSITION_ATTACHMENT;
         try {
-            if ($type === MimeInterface::TYPE_HTML) {
+            if ($type === MimeInterface::TYPE_HTML && !$isAttachment) {
                 $this->mimePart = new TextPart($content, $charset, 'html', $encoding);
-            } elseif ($type === MimeInterface::TYPE_TEXT) {
+            } elseif ($type === MimeInterface::TYPE_TEXT && !$isAttachment) {
                 $this->mimePart = new TextPart($content, $charset, 'plain', $encoding);
             } else {
                 $this->mimePart = new DataPart($content, $fileName, $type, $encoding);
@@ -78,6 +79,11 @@ class MimePart implements MimePartInterface
             if ($contentTypeHeader) {
                 $contentTypeHeader->setParameter('boundary', $boundary);
             }
+        }
+
+        if ($isAttachment && $charset && in_array($type, [MimeInterface::TYPE_HTML, MimeInterface::TYPE_TEXT], true)) {
+            // Unlike TextPart, DataPart has no charset
+            $this->mimePart->getHeaders()->addParameterizedHeader('Content-Type', $type, ['charset' => $charset]);
         }
 
         if ($disposition) {
@@ -139,8 +145,7 @@ class MimePart implements MimePartInterface
      */
     public function getCharset(): string
     {
-        $contentTypeHeader = $this->mimePart->getHeaders()->get('Content-Type');
-        return $contentTypeHeader ? $contentTypeHeader->getCharset() : '';
+        return $this->mimePart->getHeaders()->getHeaderParameter('Content-Type', 'charset') ?? '';
     }
 
     /**

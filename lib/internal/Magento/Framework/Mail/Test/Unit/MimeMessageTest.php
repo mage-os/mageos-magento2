@@ -10,6 +10,7 @@ namespace Magento\Framework\Mail\Test\Unit;
 use Magento\Framework\Mail\MimeInterface;
 use Magento\Framework\Mail\MimeMessage;
 use Magento\Framework\Mail\MimePart;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Mime\Address as SymfonyAddress;
 
@@ -226,5 +227,124 @@ class MimeMessageTest extends TestCase
         $mimeMessage = new MimeMessage([$this->createAttachmentPart()]);
 
         $this->assertStringContainsString(self::ATTACHMENT_FILE_NAME, $this->getRawMessage($mimeMessage));
+    }
+
+    /**
+     * Test that a text file is attached with its name and charset instead of being dropped
+     *
+     * @param string $type
+     * @param string $fileName
+     * @return void
+     */
+    #[DataProvider('textAttachmentDataProvider')]
+    public function testTextAttachmentIsPreserved(string $type, string $fileName): void
+    {
+        $attachment = new MimePart(
+            self::ATTACHMENT_CONTENT,
+            $type,
+            $fileName,
+            MimeInterface::DISPOSITION_ATTACHMENT,
+            MimeInterface::ENCODING_BASE64
+        );
+        $mimeMessage = new MimeMessage([$attachment, $this->createBodyPart()]);
+
+        $this->assertStringContainsString(MimeInterface::MULTIPART_MIXED, $this->getRawMessage($mimeMessage));
+        $this->assertCount(2, $mimeMessage->getParts());
+        $this->assertStringContainsString(self::BODY_CONTENT, $mimeMessage->getPartContent(0));
+        $this->assertSame(self::ATTACHMENT_CONTENT, base64_decode($mimeMessage->getPartContent(1), true));
+
+        $headers = $mimeMessage->getPartHeadersAsArray(1);
+        $this->assertStringStartsWith($type . '; charset=utf-8', $headers['Content-Type']);
+        $this->assertStringStartsWith(MimeInterface::DISPOSITION_ATTACHMENT, $headers['Content-Disposition']);
+        $this->assertStringContainsString('filename=' . $fileName, $headers['Content-Disposition']);
+    }
+
+    /**
+     * Data provider for testTextAttachmentIsPreserved
+     *
+     * @return array
+     */
+    public static function textAttachmentDataProvider(): array
+    {
+        return [
+            'plain text' => [MimeInterface::TYPE_TEXT, 'import.log'],
+            'HTML' => [MimeInterface::TYPE_HTML, 'terms.html'],
+        ];
+    }
+
+    /**
+     * Test that the plain text and HTML versions of the body are alternatives, with the preferred HTML version last
+     *
+     * @param bool $isHtmlFirst
+     * @return void
+     */
+    #[DataProvider('bodyVersionOrderDataProvider')]
+    public function testPlainTextAndHtmlBodiesAreAlternatives(bool $isHtmlFirst): void
+    {
+        $parts = [new MimePart('Email Sent.', MimeInterface::TYPE_TEXT), $this->createBodyPart()];
+        $mimeMessage = new MimeMessage($isHtmlFirst ? array_reverse($parts) : $parts);
+
+        $this->assertTrue($mimeMessage->isMultiPart());
+        $this->assertCount(2, $mimeMessage->getParts());
+        $this->assertSame('Email Sent.', $mimeMessage->getPartContent(0));
+        $this->assertStringContainsString(self::BODY_CONTENT, $mimeMessage->getPartContent(1));
+
+        $raw = $this->getRawMessage($mimeMessage);
+        $this->assertStringContainsString(MimeInterface::MULTIPART_ALTERNATIVE, $raw);
+        $this->assertStringNotContainsString(MimeInterface::MULTIPART_MIXED, $raw);
+    }
+
+    /**
+     * Data provider for testPlainTextAndHtmlBodiesAreAlternatives
+     *
+     * @return array
+     */
+    public static function bodyVersionOrderDataProvider(): array
+    {
+        return [
+            'plain text first' => [false],
+            'HTML first' => [true],
+        ];
+    }
+
+    /**
+     * Test that both body versions and the attachments are preserved together
+     *
+     * @return void
+     */
+    public function testAlternativeBodiesWithAttachmentsArePreserved(): void
+    {
+        $mimeMessage = new MimeMessage(
+            [
+                new MimePart('Email Sent.', MimeInterface::TYPE_TEXT),
+                $this->createBodyPart(),
+                new MimePart('line 1', MimeInterface::TYPE_TEXT, 'import.log', MimeInterface::DISPOSITION_ATTACHMENT),
+                $this->createAttachmentPart(),
+            ]
+        );
+
+        $this->assertCount(4, $mimeMessage->getParts());
+        $this->assertCount(3, $mimeMessage->getMimeMessage()->getBody()->getParts());
+
+        $raw = $this->getRawMessage($mimeMessage);
+        $this->assertStringContainsString(MimeInterface::MULTIPART_MIXED, $raw);
+        $this->assertStringContainsString(MimeInterface::MULTIPART_ALTERNATIVE, $raw);
+    }
+
+    /**
+     * Test that several inline parts of the same type are all preserved in their order
+     *
+     * @return void
+     */
+    public function testFurtherInlinePartsArePreserved(): void
+    {
+        $mimeMessage = new MimeMessage(
+            [$this->createBodyPart(), new MimePart('<p>Footer</p>', MimeInterface::TYPE_HTML)]
+        );
+
+        $this->assertStringContainsString(MimeInterface::MULTIPART_MIXED, $this->getRawMessage($mimeMessage));
+        $this->assertCount(2, $mimeMessage->getParts());
+        $this->assertStringContainsString(self::BODY_CONTENT, $mimeMessage->getPartContent(0));
+        $this->assertStringContainsString('<p>Footer</p>', $mimeMessage->getPartContent(1));
     }
 }
