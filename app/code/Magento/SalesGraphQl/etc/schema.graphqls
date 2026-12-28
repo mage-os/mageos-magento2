@@ -7,19 +7,19 @@ type Query {
     guestOrderByToken(input: OrderTokenInput!): CustomerOrder! @doc(description:"Retrieve guest order details based on token.") @resolver(class: "Magento\\SalesGraphQl\\Model\\Resolver\\GuestOrder") @cache(cacheable: false)
 }
 
-type Mutation {
-    reorderItems(orderNumber: String!): ReorderItemsOutput @doc(description:"Add all products from a customer's previous order to the cart.") @resolver(class: "Magento\\SalesGraphQl\\Model\\Resolver\\Reorder")
+type AppliedCoupon @doc(description: "Contains the applied coupon code.") {
+    code: String! @doc(description: "The coupon code the shopper applied to the card.")
 }
 
-type ReorderItemsOutput @doc(description:"Contains the cart and any errors after adding products.") {
-    cart: Cart! @doc(description:"Detailed information about the customer's cart.")
-    userInputErrors:[CheckoutUserInputError]! @doc(description:"An array of reordering errors.")
+type Discount @doc(description:"Defines an individual discount. A discount can be applied to the cart as a whole or to an item, shipping.") {
+    amount: Money! @doc(description:"The amount of the discount.")
+    applied_to: CartDiscountType! @doc(description:"The type of the entity the discount is applied to.")
+    label: String! @doc(description:"A description of the discount.")
 }
 
-type CheckoutUserInputError @doc(description:"An error encountered while adding an item to the cart."){
-    message: String! @doc(description: "A localized error message.")
-    path: [String]! @doc(description: "The path to the input field that caused an error. See the GraphQL specification about path errors for details: http://spec.graphql.org/draft/#sec-Errors")
-    code: CheckoutUserInputErrorCodes! @doc(description: "An error code that is specific to Checkout.")
+enum CartDiscountType {
+    ITEM
+    SHIPPING
 }
 
 type Customer {

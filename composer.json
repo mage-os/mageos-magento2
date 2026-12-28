@@ -376,6 +376,7 @@
                 "app/code/Magento/Store/BackwardCompatibility/Catalog/"
             ],
             "Magento\\Customer\\": "app/code/Magento/Theme/BackwardCompatibility/Customer/",
+            "Magento\\QuoteGraphQl\\": "app/code/Magento/CatalogGraphQl/BackwardCompatibility/QuoteGraphQl/",
             "MageOS\\Installer\\": "setup/src/MageOS/Installer/"
         },
         "psr-0": {
