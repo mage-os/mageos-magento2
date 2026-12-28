@@ -213,6 +213,22 @@ class ListProductTest extends TestCase
         $this->assertTrue($this->block->isWishlistEnabled());
     }
 
+    public function testListingPostDataUsesUnescapedCartUrl(): void
+    {
+        $url = 'https://example.test/checkout/cart/add/?a=1&b=2';
+        $this->productMock->method('getEntityId')->willReturn('12');
+        $this->productMock->method('getTypeInstance')->willReturn($this->typeInstanceMock);
+        $this->typeInstanceMock->method('isPossibleBuyFromList')->willReturn(true);
+        $this->cartHelperMock->expects(self::once())->method('getAddUrl')
+            ->with($this->productMock, ['_escape' => false])
+            ->willReturn($url);
+        $this->postDataHelperMock->expects(self::once())->method('getPostData')
+            ->with($url, ['product' => 12])
+            ->willReturn('{"data":{"product":12}}');
+
+        self::assertSame('{"data":{"product":12}}', $this->block->getAddToCartPostData($this->productMock));
+    }
+
     public function testGetIdentities()
     {
         $productTag = 'cat_p_1';
