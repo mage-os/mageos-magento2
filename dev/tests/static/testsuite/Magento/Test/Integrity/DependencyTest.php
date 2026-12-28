@@ -489,6 +489,21 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
      */
     public function testUndeclared()
     {
+        // Runtime dependencies that cannot be inferred from PHP class references.
+        $runtimeDependencies = [
+            // The page cache plugin needs the preference for GetLoggedAsCustomerAdminIdInterface.
+            'Magento\LoginAsCustomerPageCache' => 'Magento\LoginAsCustomer',
+            // The coupon field uses the AppliedCoupon type defined in QuoteGraphQl.
+            'Magento\SalesRuleGraphQl' => 'Magento\QuoteGraphQl',
+        ];
+        foreach ($runtimeDependencies as $module => $dependency) {
+            if (isset(self::$mapDependencies[$module])) {
+                $declared = $this->_getDependencies($module, self::TYPE_HARD, self::MAP_TYPE_DECLARED);
+                self::assertContains($dependency, $declared, "$module must require $dependency");
+                self::addDependency($module, self::TYPE_HARD, self::MAP_TYPE_FOUND, $dependency);
+            }
+        }
+
         $invoker = new \Magento\Framework\App\Utility\AggregateInvoker($this);
         $blackList = $this->getUndeclaredDependencyBlacklist();
         $invoker(

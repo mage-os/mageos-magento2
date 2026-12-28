@@ -220,4 +220,23 @@ class IndexerSetDimensionsModeCommandTest extends AbstractIndexerCommandCommonSe
             $actualValue
         );
     }
+
+    /**
+     * Indexers with dimensions come from other modules, which may not be installed
+     *
+     * @return void
+     */
+    public function testExecuteWithoutIndexers(): void
+    {
+        $this->configureAdminArea();
+        $commandTester = new CommandTester(
+            new IndexerSetDimensionsModeCommand($this->objectManagerFactory, $this->configReaderMock)
+        );
+
+        $this->assertSame(0, $commandTester->execute([]));
+        $this->assertSame(
+            sprintf('%-50s', 'Indexer') . 'Available modes' . PHP_EOL,
+            $commandTester->getDisplay()
+        );
+    }
 }

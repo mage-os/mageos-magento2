@@ -17,6 +17,7 @@ use Magento\Framework\Exception\RuntimeException;
 use Magento\Framework\Setup\ConsoleLogger;
 use Magento\Framework\Setup\Declaration\Schema\DryRunLogger;
 use Magento\Framework\Setup\Declaration\Schema\OperationsExecutor;
+use Magento\Search\Model\SearchEngine\Validator;
 use Magento\Setup\Model\DbInitStatementsCleanup;
 use Magento\Setup\Model\InstallerFactory;
 use Magento\Setup\Model\SearchConfigFactory;
@@ -159,9 +160,10 @@ class UpgradeCommand extends AbstractSetupCommand
 
             $installer = $this->installerFactory->create(new ConsoleLogger($output));
             $installer->updateModulesSequence($keepGenerated);
-            $searchConfig = $this->searchConfigFactory->create();
+            // The code base may not contain Magento_Search
+            $searchConfig = class_exists(Validator::class) ? $this->searchConfigFactory->create() : null;
             $this->cache->clean();
-            $searchConfig->validateSearchEngine();
+            $searchConfig?->validateSearchEngine();
             $installer->installSchema($request);
             $installer->removeUnusedTriggers();
             $installer->installDataFixtures($request, true);
