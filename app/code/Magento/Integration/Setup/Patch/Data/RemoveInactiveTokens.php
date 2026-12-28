@@ -115,6 +115,9 @@ class RemoveInactiveTokens implements DataPatchInterface, PatchVersionInterface
     {
         $oauthTokenTable = $this->moduleDataSetup->getTable('oauth_token');
         $adminUserTable = $this->moduleDataSetup->getTable('customer_entity');
+        if (!$this->moduleDataSetup->getConnection()->isTableExists($adminUserTable)) {
+            return;
+        }
 
         $select = $this->moduleDataSetup->getConnection()->select()->from(
             $adminUserTable,

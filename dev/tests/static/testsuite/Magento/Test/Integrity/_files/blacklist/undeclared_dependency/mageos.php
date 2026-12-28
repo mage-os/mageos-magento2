@@ -30,6 +30,8 @@ return [
     'app/code/Magento/Eav/Model/Entity/Attribute.php' => ['Magento\Catalog'],
     // Creates the block for {{block id="..."}} in email templates, which needs a CMS block in Magento_Cms anyway
     'app/code/Magento/Email/Model/Template/Filter.php' => ['Magento\Cms'],
+    // Skips the customers if their table doesn't exist
+    'app/code/Magento/Integration/Setup/Patch/Data/RemoveInactiveTokens.php' => ['Magento\Customer'],
     // The Admin only offers categories, products and CMS pages if the module for their URL rewrites is enabled
     'app/code/Magento/UrlRewrite/Block/Selector.php' => ['Magento\CatalogUrlRewrite', 'Magento\CmsUrlRewrite'],
     'app/code/Magento/UrlRewrite/Controller/Adminhtml/Url/Rewrite.php' => [
