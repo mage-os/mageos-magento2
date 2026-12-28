@@ -754,6 +754,49 @@ class CartFixedTest extends TestCase
         $this->assertEquals(-167, $totals->getDiscountAmount());
     }
 
+    #[
+        DbIsolation(true),
+        DataFixture(ProductFixture::class, ['price' => 30], 'p1'),
+        DataFixture(ProductFixture::class, ['price' => 50], 'p2'),
+        DataFixture(
+            RuleFixture::class,
+            [
+                'simple_action' => Rule::BY_PERCENT_ACTION,
+                'discount_amount' => 10,
+                'stop_rules_processing' => 0,
+                'sort_order' => 1
+            ]
+        ),
+        DataFixture(
+            RuleFixture::class,
+            [
+                'simple_action' => Rule::CART_FIXED_ACTION,
+                'discount_amount' => 20,
+                'stop_rules_processing' => 0,
+                'sort_order' => 2
+            ]
+        ),
+        DataFixture(GuestCartFixture::class, as: 'cart'),
+        DataFixture(AddProductToCartFixture::class, ['cart_id' => '$cart.id$', 'product_id' => '$p1.id$', 'qty' => 1]),
+        DataFixture(AddProductToCartFixture::class, ['cart_id' => '$cart.id$', 'product_id' => '$p2.id$', 'qty' => 1])
+    ]
+    public function testFixedAmountToWholeCartAfterPercentWhenQuantityChangesInTheSameRequest(): void
+    {
+        $cartId = (int) DataFixtureStorageManager::getStorage()->get('cart')->getId();
+        /** @var Quote $quote */
+        $quote = $this->objectManager->create(CartRepositoryInterface::class)->get($cartId);
+        $quote->setTotalsCollectedFlag(false)->collectTotals();
+        // 10% of 80 and 20
+        $this->assertEquals(28, $quote->getSubtotal() - $quote->getSubtotalWithDiscount());
+
+        foreach ($quote->getAllVisibleItems() as $item) {
+            $item->setQty(10);
+        }
+        $quote->setTotalsCollectedFlag(false)->collectTotals();
+        // 10% of 800 and 20
+        $this->assertEquals(100, $quote->getSubtotal() - $quote->getSubtotalWithDiscount());
+    }
+
     /**
      * Get list of orders by quote id.
      *
