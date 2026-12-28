@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace Magento\Csp\Model\Collector;
 
 use Magento\Csp\Api\PolicyCollectorInterface;
+use Magento\Csp\Model\CachedPage;
 use Magento\Csp\Model\Collector\Config\PolicyReaderPool;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Config\ScopeConfigInterface;
@@ -48,18 +49,25 @@ class ConfigCollector implements PolicyCollectorInterface
     private Http $request;
 
     /**
+     * @var CachedPage
+     */
+    private CachedPage $cachedPage;
+
+    /**
      * @param ScopeConfigInterface $config
      * @param PolicyReaderPool $readersPool
      * @param State $state
      * @param StoreManagerInterface $storeManager
      * @param Http|null $request
+     * @param CachedPage|null $cachedPage
      */
     public function __construct(
         ScopeConfigInterface $config,
         PolicyReaderPool $readersPool,
         State $state,
         StoreManagerInterface $storeManager,
-        ?Http $request = null
+        ?Http $request = null,
+        ?CachedPage $cachedPage = null
     ) {
         $this->config = $config;
         $this->readersPool = $readersPool;
@@ -68,6 +76,8 @@ class ConfigCollector implements PolicyCollectorInterface
 
         $this->request = $request
             ?? ObjectManager::getInstance()->get(Http::class);
+        $this->cachedPage = $cachedPage
+            ?? ObjectManager::getInstance()->get(CachedPage::class);
     }
 
     /**
@@ -96,7 +106,7 @@ class ConfigCollector implements PolicyCollectorInterface
                 sprintf(
                     'csp/policies/%s_%s',
                     $configArea,
-                    $this->request->getFullActionName()
+                    $this->cachedPage->getFullActionName() ?? $this->request->getFullActionName()
                 ),
                 ScopeInterface::SCOPE_STORE,
                 $this->storeManager->getStore()

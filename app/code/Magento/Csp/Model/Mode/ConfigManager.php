@@ -11,6 +11,7 @@ use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\ObjectManager;
 use Magento\Csp\Api\Data\ModeConfiguredInterface;
 use Magento\Csp\Api\ModeConfigManagerInterface;
+use Magento\Csp\Model\CachedPage;
 use Magento\Csp\Model\Mode\Data\ModeConfiguredFactory;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Config\ScopeConfigInterface;
@@ -49,18 +50,25 @@ class ConfigManager implements ModeConfigManagerInterface
     private $modeConfiguredFactory;
 
     /**
+     * @var CachedPage
+     */
+    private CachedPage $cachedPage;
+
+    /**
      * @param ScopeConfigInterface $config
      * @param Store $store
      * @param State $state
      * @param Http|null $request
      * @param ModeConfiguredFactory|null $modeConfiguredFactory
+     * @param CachedPage|null $cachedPage
      */
     public function __construct(
         ScopeConfigInterface $config,
         Store $store,
         State $state,
         ?Http $request = null,
-        ?ModeConfiguredFactory $modeConfiguredFactory = null
+        ?ModeConfiguredFactory $modeConfiguredFactory = null,
+        ?CachedPage $cachedPage = null
     ) {
         $this->config = $config;
         $this->storeModel = $store;
@@ -70,6 +78,8 @@ class ConfigManager implements ModeConfigManagerInterface
             ?? ObjectManager::getInstance()->get(Http::class);
         $this->modeConfiguredFactory = $modeConfiguredFactory
             ?? ObjectManager::getInstance()->get(ModeConfiguredFactory::class);
+        $this->cachedPage = $cachedPage
+            ?? ObjectManager::getInstance()->get(CachedPage::class);
     }
 
     /**
@@ -93,7 +103,7 @@ class ConfigManager implements ModeConfigManagerInterface
             sprintf(
                 'csp/mode/%s_%s/report_only',
                 $configArea,
-                $this->request->getFullActionName()
+                $this->getFullActionName()
             ),
             ScopeInterface::SCOPE_STORE,
             $this->storeModel->getStore()
@@ -112,7 +122,7 @@ class ConfigManager implements ModeConfigManagerInterface
             sprintf(
                 'csp/mode/%s_%s/report_uri',
                 $configArea,
-                $this->request->getFullActionName()
+                $this->getFullActionName()
             ),
             ScopeInterface::SCOPE_STORE,
             $this->storeModel->getStore()
@@ -131,5 +141,15 @@ class ConfigManager implements ModeConfigManagerInterface
             'reportOnly' => (bool) $reportOnly,
             'reportUri' => !empty($reportUri) ? (string)$reportUri : null
         ]);
+    }
+
+    /**
+     * Get the full action name of the current page, also if it is served from the full page cache.
+     *
+     * @return string
+     */
+    private function getFullActionName(): string
+    {
+        return $this->cachedPage->getFullActionName() ?? (string) $this->request->getFullActionName();
     }
 }
