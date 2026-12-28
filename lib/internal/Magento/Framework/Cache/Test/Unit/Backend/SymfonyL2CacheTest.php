@@ -442,11 +442,9 @@ class SymfonyL2CacheTest extends TestCase
                 return false; // invalid marker check
             });
 
-        // Remote is unavailable (returns false)
-        $this->remoteCacheMock->expects($this->once())
-            ->method('load')
-            ->with($cacheId . ':hash')
-            ->willReturn(false);
+        // Remote is unavailable (returns false), so nobody gets the lock for rebuilding the entry
+        $this->remoteCacheMock->method('load')->willReturn(false);
+        $this->remoteCacheMock->method('save')->willReturn(false);
 
         $result = $this->cache->load($cacheId);
 
@@ -538,5 +536,88 @@ class SymfonyL2CacheTest extends TestCase
 
         $this->assertSame($this->remoteCacheMock, $this->cache->getRemote());
         $this->assertSame($this->localCacheMock, $this->cache->getLocal());
+    }
+
+    /**
+     * After a purge one request rebuilds the entry while the others get the stale copy
+     *
+     * @return void
+     */
+    public function testOneRequestRebuildsPurgedEntry(): void
+    {
+        $remote = $this->createMemoryCache();
+        $first = new SymfonyL2Cache($remote, $this->createMemoryCache(), ['use_stale_cache' => true]);
+        $second = new SymfonyL2Cache($remote, $this->createMemoryCache(), ['use_stale_cache' => true]);
+        $first->save('old', 'page');
+        $this->assertSame('old', $second->load('page'));
+        $remote->remove('page');
+        $remote->remove('page:hash');
+
+        $this->assertFalse($second->load('page'), 'The first request after the purge has to rebuild the entry.');
+        $this->assertFalse($second->load('page'), 'It must not get the stale copy later on.');
+        $this->assertSame('old', $first->load('page'), 'Others get the stale copy in the meantime.');
+
+        $second->save('new', 'page');
+        $this->assertSame('new', $first->load('page'));
+        $this->assertSame('new', $second->load('page'));
+
+        $remote->remove('page');
+        $remote->remove('page:hash');
+        $this->assertFalse($first->load('page'), 'The lock of the previous purge is released.');
+    }
+
+    /**
+     * The remote cache can evict the data and keep the hash
+     *
+     * @return void
+     */
+    public function testEntryWithoutRemoteDataIsRebuilt(): void
+    {
+        $remote = $this->createMemoryCache();
+        $local = $this->createMemoryCache();
+        $cache = new SymfonyL2Cache($remote, $local, ['use_stale_cache' => true]);
+        $cache->save('new', 'page');
+        $local->save('old', 'page');
+        $remote->remove('page');
+
+        $this->assertFalse($cache->load('page'));
+    }
+
+    /**
+     * An error while locking must not break the page
+     *
+     * @return void
+     */
+    public function testStaleCopyIsUsedWhenLockingFails(): void
+    {
+        $this->localCacheMock->method('load')->willReturnMap([['page', 'old'], ['__invalid::page', false]]);
+        $this->remoteCacheMock->method('load')->willReturn(false);
+        $this->remoteCacheMock->method('save')->willThrowException(new \RuntimeException('Connection refused'));
+        $cache = new SymfonyL2Cache($this->remoteCacheMock, $this->localCacheMock, ['use_stale_cache' => true]);
+
+        $this->assertSame('old', $cache->load('page'));
+    }
+
+    /**
+     * Cache frontend that keeps its entries in memory
+     *
+     * @return FrontendInterface
+     */
+    private function createMemoryCache(): FrontendInterface
+    {
+        $entries = [];
+        $cache = $this->createStub(FrontendInterface::class);
+        $cache->method('load')->willReturnCallback(static function ($id) use (&$entries) {
+            return $entries[$id] ?? false;
+        });
+        $cache->method('save')->willReturnCallback(static function ($data, $id) use (&$entries): bool {
+            $entries[$id] = $data;
+            return true;
+        });
+        $cache->method('remove')->willReturnCallback(static function ($id) use (&$entries): bool {
+            unset($entries[$id]);
+            return true;
+        });
+        return $cache;
     }
 }
