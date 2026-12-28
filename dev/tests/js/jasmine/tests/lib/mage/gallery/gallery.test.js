@@ -177,6 +177,23 @@ define([
             expect(element.children('[data-gallery-role="magnifier"]').length).toBe(1);
         });
 
+        it('Takes an image that stands in a picture element', function () {
+            var frame;
+
+            element = $('<div data-gallery-role="gallery-placeholder">' +
+                '<div data-gallery-start="gallery"><div data-gallery-start="wrap"><div data-gallery-start="stage">' +
+                '<div data-gallery-start="shaft"><div data-gallery-start="frame">' +
+                '<picture><source media="(max-width: 600px)" srcset="">' +
+                '<img class="gallery-placeholder__image" src=""></picture>' +
+                '</div></div></div></div></div>' +
+                '</div>');
+            frame = Gallery.prototype._useStartFrame(element, galleryTpl);
+
+            expect(frame).toBe(element.find('[data-gallery-start="frame"]')[0]);
+            expect(element.find('img')[0].parentNode.nodeName).toBe('PICTURE');
+            expect($(frame).parent().is('.fotorama__stage__shaft')).toBe(true);
+        });
+
         it('Leaves a page without a place for the first frame as it is', function () {
             expect(Gallery.prototype._useStartFrame(element, galleryTpl)).toBe(null);
             expect(element.children().length).toBe(1);
