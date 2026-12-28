@@ -412,7 +412,7 @@ abstract class AbstractTemplate extends AbstractModel implements TemplateTypesIn
             $store
         );
         if ($fileName) {
-            $uploadDir = \Magento\Email\Model\Design\Backend\Logo::UPLOAD_DIR;
+            $uploadDir = \Magento\Config\Model\Config\Backend\Email\LogoConfig::UPLOAD_DIR;
             $mediaDirectory = $this->filesystem->getDirectoryRead(DirectoryList::MEDIA);
             if ($this->fileStorageDatabase->checkDbUsage() &&
                 !$mediaDirectory->isFile($uploadDir . '/' . $fileName)

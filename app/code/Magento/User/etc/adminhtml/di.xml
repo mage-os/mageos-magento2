@@ -12,4 +12,23 @@
             <argument name="authorization" xsi:type="object">Magento\Framework\Authorization</argument>
         </arguments>
     </type>
+    <type name="Magento\Authorization\Model\CompositeUserContext">
+        <arguments>
+            <argument name="userContexts" xsi:type="array">
+                <item name="adminSessionUserContext" xsi:type="array">
+                    <item name="type" xsi:type="object">Magento\User\Model\Authorization\AdminSessionUserContext</item>
+                    <item name="sortOrder" xsi:type="string">30</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Backend\Model\Auth\Session">
+        <plugin name="security_admin_sessions_prolong" type="Magento\Security\Model\Plugin\AuthSession" />
+    </type>
+    <type name="Magento\User\Model\UserValidationRules">
+        <plugin name="user_expiration_validator" type="Magento\Security\Model\Plugin\UserValidationRules" />
+    </type>
+    <type name="Magento\User\Block\User\Edit\Tab\Main">
+        <plugin name="user_expiration_user_form_field" type="Magento\Security\Model\Plugin\AdminUserForm"/>
+    </type>
 </config>

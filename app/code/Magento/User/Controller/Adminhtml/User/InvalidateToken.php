@@ -63,9 +63,15 @@ class InvalidateToken extends User implements HttpGetActionInterface, HttpPostAc
     {
         if ($userId = $this->getRequest()->getParam('user_id')) {
             try {
-                $this->tokenService->revokeAdminAccessToken($userId);
+                $revoked = $this->tokenService->revokeAdminAccessToken($userId);
                 $this->forceSignIn->updateAdminSessionStatus($userId);
-                $this->messageManager->addSuccess(__('You have revoked the user\'s tokens.'));
+                if ($revoked) {
+                    $this->messageManager->addSuccess(__('You have revoked the user\'s tokens.'));
+                } else {
+                    $this->messageManager->addWarningMessage(
+                        __('The user was signed out of the Admin. Access tokens could not be revoked.')
+                    );
+                }
                 $this->_redirect('adminhtml/*/edit', ['user_id' => $userId]);
                 return;
             } catch (\Exception $e) {

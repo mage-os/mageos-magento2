@@ -19,7 +19,7 @@ class Logo extends \Magento\Config\Model\Config\Backend\Image
     /**
      * The tail part of directory path for uploading
      */
-    const UPLOAD_DIR = 'email/logo';
+    public const UPLOAD_DIR = LogoConfig::UPLOAD_DIR;
 
     /**
      * Upload max file size in kilobytes

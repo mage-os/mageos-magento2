@@ -383,6 +383,18 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * Extending a table with a foreign key must not reassign the owner of the table.
+     */
+    public function testTableOwnersWithForeignKeysDeclaredByAnotherModule(): void
+    {
+        $owners = self::getTableToPrimaryModuleMap();
+
+        self::assertSame('Magento\Ui', $owners['ui_bookmark']);
+        self::assertSame('Magento\Security', $owners['admin_user_session']);
+        self::assertSame('Magento\Security', $owners['admin_user_expiration']);
+    }
+
+    /**
      * Get a map of tables to primary modules.
      *
      * Primary module is the one which initially defines the table (versus the module extending its declaration).
@@ -405,7 +417,8 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
                 continue;
             }
             foreach ($dbSchemaWhitelist as $tableName => $tableMetadata) {
-                if (isset($tableMetadata->constraint)) {
+                // A module adding a foreign key to an existing table does not own that table.
+                if (isset($tableMetadata->constraint->PRIMARY)) {
                     $tableToPrimaryModuleMap[$tableName] = $moduleName;
                 }
             }

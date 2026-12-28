@@ -9,8 +9,7 @@
         "magento/framework": "*",
         "magento/module-config": "*",
         "magento/module-backend": "*",
-        "magento/module-store-config": "*",
-        "magento/module-user": "*"
+        "magento/module-store-config": "*"
     },
     "suggest": {
         "magento/module-customer": "*"

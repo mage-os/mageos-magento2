@@ -95,6 +95,7 @@
                     <label>Error Email Template</label>
                     <comment>Email template chosen based on theme fallback when "Default" option is selected.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Email\Template</source_model>
+                    <if_module_enabled>Magento_Email</if_module_enabled>
                     <depends>
                         <field id="enabled">1</field>
                     </depends>

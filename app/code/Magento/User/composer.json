@@ -10,7 +10,6 @@
         "magento/module-authorization": "*",
         "magento/module-backend": "*",
         "magento/module-email": "*",
-        "magento/module-integration": "*",
         "magento/module-security": "*",
         "magento/module-store": "*",
         "magento/module-store-config": "*",
@@ -26,7 +25,10 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\User\\": ""
+            "Magento\\User\\": "",
+            "Magento\\Security\\": "BackwardCompatibility/Security/",
+            "Magento\\Integration\\": "BackwardCompatibility/Integration/",
+            "Magento\\Backend\\": "BackwardCompatibility/Backend/"
         }
     }
 }

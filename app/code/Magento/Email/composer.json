@@ -11,7 +11,6 @@
         "magento/module-config": "*",
         "magento/module-store": "*",
         "magento/module-store-config": "*",
-        "magento/module-theme": "*",
         "magento/module-require-js": "*",
         "magento/module-media-storage": "*",
         "magento/module-variable": "*",
@@ -31,7 +30,8 @@
             "registration.php"
         ],
         "psr-4": {
-            "Magento\\Email\\": ""
+            "Magento\\Email\\": "",
+            "Magento\\Config\\": "BackwardCompatibility/Config/"
         }
     }
 }

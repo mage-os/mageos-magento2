@@ -18,4 +18,7 @@
         </arguments>
     </type>
     <preference for="Magento\User\Model\Spi\NotificatorInterface" type="Magento\User\Model\Notificator" />
+    <preference for="Magento\Integration\Api\AdminTokenServiceInterface"
+                type="Magento\User\Model\UnavailableAdminTokenService"/>
+    <preference for="Magento\Backend\Model\Auth\Credential\StorageInterface" type="Magento\User\Model\User" />
 </config>

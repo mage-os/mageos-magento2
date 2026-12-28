@@ -422,6 +422,7 @@
                     <label>Forgot Password Email Template</label>
                     <comment>Email template chosen based on theme fallback when "Default" option is selected.</comment>
                     <source_model>Magento\Config\Model\Config\Source\Email\Template</source_model>
+                    <if_module_enabled>Magento_Email</if_module_enabled>
                 </field>
                 <field id="forgot_email_identity" translate="label" type="select" sortOrder="20" showInDefault="1" canRestore="1">
                     <label>Forgot and Reset Email Sender</label>
@@ -472,12 +473,6 @@
                     <comment>Please enter a number 1 or greater in this field.</comment>
                     <validate>required-entry integer validate-greater-than-zero</validate>
                     <backend_model>Magento\Config\Model\Config\Backend\Admin\Password\Link\Expirationperiod</backend_model>
-                </field>
-                <field id="minimum_password_length" translate="label comment" type="text" sortOrder="8" showInDefault="1" canRestore="1">
-                    <label>Minimum Admin Password Length</label>
-                    <comment>Minimum number of characters required for admin user passwords. Values below 7 are not allowed.</comment>
-                    <validate>required-entry validate-digits validate-digits-range digits-range-7-65535</validate>
-                    <backend_model>Magento\Backend\Model\Config\Password\MinimumLength</backend_model>
                 </field>
                 <field id="use_form_key" translate="label" type="select" sortOrder="10" showInDefault="1" canRestore="1">
                     <label>Add Secret Key to URLs</label>

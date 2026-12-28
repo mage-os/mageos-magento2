@@ -55,7 +55,8 @@
             "Magento\\Backend\\": "BackwardCompatibility/Backend/",
             "Magento\\MediaStorage\\": "BackwardCompatibility/MediaStorage/",
             "Magento\\Cms\\": "BackwardCompatibility/Cms/",
-            "Magento\\Widget\\": "BackwardCompatibility/Widget/"
+            "Magento\\Widget\\": "BackwardCompatibility/Widget/",
+            "Magento\\Eav\\": "BackwardCompatibility/Eav/"
         }
     }
 }

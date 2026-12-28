@@ -15,8 +15,7 @@
             "UI_BOOKMARK_USER_ID_NAMESPACE_IDENTIFIER": true
         },
         "constraint": {
-            "PRIMARY": true,
-            "UI_BOOKMARK_USER_ID_ADMIN_USER_USER_ID": true
+            "PRIMARY": true
         }
     }
 }
