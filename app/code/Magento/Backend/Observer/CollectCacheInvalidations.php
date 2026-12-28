@@ -35,7 +35,8 @@ class CollectCacheInvalidations implements ObserverInterface
     {
         $request = $observer->getData('request');
         if ($request instanceof HttpRequestInterface && $request->isPost()
-            && $this->deployment->get('cache/automatic_invalidation/mode') === 'dry-run'
+            && ($this->deployment->get('cache/automatic_invalidation/mode') === 'dry-run'
+                || $this->deployment->get('cache/soft_refresh') === true)
         ) {
             $this->collector->start();
         }

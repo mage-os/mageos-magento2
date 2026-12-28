@@ -72,6 +72,15 @@ class Kernel
     // phpcs:disable Magento2.Commenting.ClassPropertyPHPDocFormatting
     private readonly CookieDisablerInterface $cookieDisabler;
 
+    /** @var PageGenerations */
+    private readonly PageGenerations $generations;
+
+    /** @var string Generation that was current before the page was rendered */
+    private string $generation = '';
+
+    /** @var string|null Identifier of the outdated page returned by load() */
+    private ?string $outdatedIdentifier = null;
+
     /**
      * @param Cache $cache
      * @param \Magento\Framework\App\PageCache\IdentifierInterface $identifier
@@ -84,6 +93,7 @@ class Kernel
      * @param \Magento\PageCache\Model\Cache\Type|null $fullPageCache
      * @param  \Magento\Framework\App\PageCache\IdentifierInterface|null $identifierForSave
      * @param CookieDisablerInterface|null $cookieDisabler
+     * @param PageGenerations|null $generations
      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
      */
     public function __construct(
@@ -98,6 +108,7 @@ class Kernel
         ?\Magento\PageCache\Model\Cache\Type $fullPageCache = null,
         ?\Magento\Framework\App\PageCache\IdentifierInterface $identifierForSave = null,
         ?CookieDisablerInterface $cookieDisabler = null,
+        ?PageGenerations $generations = null,
     ) {
         $this->cache = $cache;
         $this->identifier = $identifier;
@@ -120,6 +131,7 @@ class Kernel
             \Magento\Framework\App\PageCache\IdentifierInterface::class
         );
         $this->cookieDisabler = $cookieDisabler ?? ObjectManager::getInstance()->get(CookieDisablerInterface::class);
+        $this->generations = $generations ?? ObjectManager::getInstance()->get(PageGenerations::class);
     }
 
     /**
@@ -129,8 +141,11 @@ class Kernel
      */
     public function load()
     {
+        $this->outdatedIdentifier = null;
         if ($this->request->isGet() || $this->request->isHead()) {
-            $responseData = $this->fullPageCache->load($this->identifier->getValue());
+            $this->generation = $this->generations->getCurrent();
+            $identifier = $this->identifier->getValue();
+            $responseData = $this->fullPageCache->load($identifier);
             if (!$responseData) {
                 return false;
             }
@@ -138,10 +153,45 @@ class Kernel
             if (!$responseData) {
                 return false;
             }
+            $status = $this->generations->getStatus($responseData['generation'] ?? '');
+            if ($status === PageGenerations::EXPIRED) {
+                return false;
+            }
+            if ($status === PageGenerations::OUTDATED) {
+                $this->outdatedIdentifier = $identifier;
+            }
 
             return $this->buildResponse($responseData);
         }
         return false;
+    }
+
+    /**
+     * Get the identifier of the page returned by load() if a soft refresh made it outdated.
+     *
+     * @return string|null
+     */
+    public function getOutdatedIdentifier(): ?string
+    {
+        return $this->outdatedIdentifier;
+    }
+
+    /**
+     * Delete the page returned by load() if it was not replaced since then.
+     *
+     * @return void
+     */
+    public function removeOutdated(): void
+    {
+        if ($this->outdatedIdentifier === null) {
+            return;
+        }
+        $data = $this->fullPageCache->load($this->outdatedIdentifier);
+        $data = $data ? $this->serializer->unserialize($data) : null;
+        if ($data && $this->generations->getStatus($data['generation'] ?? '') !== PageGenerations::FRESH) {
+            $this->fullPageCache->remove($this->outdatedIdentifier);
+        }
+        $this->outdatedIdentifier = null;
     }
 
     /**
@@ -190,12 +240,16 @@ class Kernel
      */
     private function getPreparedData(\Magento\Framework\App\Response\Http $response)
     {
-        return [
+        $data = [
             'content' => $response->getContent(),
             'status_code' => $response->getStatusCode(),
             'headers' => $response->getHeaders()->toArray(),
             'context' => $this->context->toArray()
         ];
+        if ($this->generation !== '') {
+            $data['generation'] = $this->generation;
+        }
+        return $data;
     }
 
     /**

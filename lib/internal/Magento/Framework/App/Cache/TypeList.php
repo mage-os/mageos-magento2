@@ -201,9 +201,20 @@ class TypeList implements TypeListInterface
     public function cleanType($typeCode)
     {
         $this->_getTypeInstance($typeCode)->clean();
+        $this->removeInvalidated((string)$typeCode);
+        $this->invalidationCollector->cleaned((string)$typeCode);
+    }
+
+    /**
+     * Withdraw the request to refresh a cache type whose content is updated without cleaning it
+     *
+     * @param string $typeCode
+     * @return void
+     */
+    public function removeInvalidated(string $typeCode): void
+    {
         $types = $this->_getInvalidatedTypes();
         unset($types[$typeCode]);
         $this->_saveInvalidatedTypes($types);
-        $this->invalidationCollector->cleaned((string)$typeCode);
     }
 }

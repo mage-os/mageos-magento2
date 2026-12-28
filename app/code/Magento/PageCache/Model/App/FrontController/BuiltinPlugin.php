@@ -5,8 +5,10 @@
  */
 namespace Magento\PageCache\Model\App\FrontController;
 
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\PageCache\NotCacheableInterface;
 use Magento\Framework\App\Response\Http as ResponseHttp;
+use Magento\PageCache\Model\App\BackgroundRefresh;
 
 /**
  * Plugin for processing builtin cache
@@ -35,23 +37,36 @@ class BuiltinPlugin
     protected $state;
 
     /**
+     * @var BackgroundRefresh
+     */
+    private BackgroundRefresh $backgroundRefresh;
+
+    /**
+     * @var bool
+     */
+    private bool $isRefreshing = false;
+
+    /**
      * Constructor
      *
      * @param \Magento\PageCache\Model\Config $config
      * @param \Magento\Framework\App\PageCache\Version $version
      * @param \Magento\Framework\App\PageCache\Kernel $kernel
      * @param \Magento\Framework\App\State $state
+     * @param BackgroundRefresh|null $backgroundRefresh
      */
     public function __construct(
         \Magento\PageCache\Model\Config $config,
         \Magento\Framework\App\PageCache\Version $version,
         \Magento\Framework\App\PageCache\Kernel $kernel,
-        \Magento\Framework\App\State $state
+        \Magento\Framework\App\State $state,
+        ?BackgroundRefresh $backgroundRefresh = null
     ) {
         $this->config = $config;
         $this->version = $version;
         $this->kernel = $kernel;
         $this->state = $state;
+        $this->backgroundRefresh = $backgroundRefresh ?? ObjectManager::getInstance()->get(BackgroundRefresh::class);
     }
 
     /**
@@ -72,7 +87,7 @@ class BuiltinPlugin
         if (!$this->config->isEnabled() || $this->config->getType() !== \Magento\PageCache\Model\Config::BUILT_IN) {
             return $proceed($request);
         }
-        $result = $this->kernel->load();
+        $result = $this->isRefreshing ? false : $this->kernel->load();
         if ($result === false) {
             $result = $proceed($request);
             if ($result instanceof ResponseHttp && !$result instanceof NotCacheableInterface) {
@@ -80,7 +95,19 @@ class BuiltinPlugin
                 $this->kernel->process($result);
             }
         } else {
-            $this->addDebugHeader($result, 'X-Magento-Cache-Debug', 'HIT', true);
+            $outdated = $this->kernel->getOutdatedIdentifier() !== null;
+            $this->addDebugHeader($result, 'X-Magento-Cache-Debug', $outdated ? 'STALE' : 'HIT', true);
+            if ($outdated) {
+                $this->backgroundRefresh->schedule(function () use ($subject, $request) {
+                    // The plugin chain of this request has ended by then, so the page needs its own.
+                    $this->isRefreshing = true;
+                    try {
+                        return $subject->dispatch($request);
+                    } finally {
+                        $this->isRefreshing = false;
+                    }
+                });
+            }
         }
         return $result;
     }

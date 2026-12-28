@@ -13,4 +13,29 @@
             </argument>
         </arguments>
     </type>
+    <type name="Magento\PageCache\Observer\SoftRefreshAfterAdminSave">
+        <arguments>
+            <argument name="actions" xsi:type="array">
+                <item name="Magento\Theme\Controller\Adminhtml\Design\Config\Save" xsi:type="boolean">true</item>
+                <item name="Magento\Widget\Controller\Adminhtml\Widget\Instance\Delete" xsi:type="boolean">true</item>
+                <item name="Magento\Widget\Controller\Adminhtml\Widget\Instance\MassDelete" xsi:type="boolean">true</item>
+                <item name="Magento\Widget\Controller\Adminhtml\Widget\Instance\Save" xsi:type="boolean">true</item>
+            </argument>
+            <argument name="configPaths" xsi:type="array">
+                <item name="catalog/frontend/grid_per_page" xsi:type="boolean">true</item>
+                <item name="catalog/frontend/grid_per_page_values" xsi:type="boolean">true</item>
+                <item name="catalog/frontend/list_mode" xsi:type="boolean">true</item>
+                <item name="catalog/frontend/list_per_page" xsi:type="boolean">true</item>
+                <item name="catalog/frontend/list_per_page_values" xsi:type="boolean">true</item>
+                <item name="catalog/layered_navigation/display_product_count" xsi:type="boolean">true</item>
+                <item name="catalog/navigation/max_depth" xsi:type="boolean">true</item>
+                <item name="catalog/recently_products/compared_count" xsi:type="boolean">true</item>
+                <item name="catalog/recently_products/viewed_count" xsi:type="boolean">true</item>
+                <item name="catalog/seo/title_separator" xsi:type="boolean">true</item>
+                <item name="general/store_information/hours" xsi:type="boolean">true</item>
+                <item name="general/store_information/name" xsi:type="boolean">true</item>
+                <item name="general/store_information/phone" xsi:type="boolean">true</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

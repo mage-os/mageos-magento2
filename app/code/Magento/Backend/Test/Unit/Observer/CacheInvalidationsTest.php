@@ -15,6 +15,7 @@ use Magento\Config\Controller\Adminhtml\System\Config\Save;
 use Magento\Framework\App\Cache\InvalidationCollector;
 use Magento\Framework\App\DeploymentConfig;
 use Magento\Framework\App\HttpRequestInterface;
+use Magento\Framework\Event\ManagerInterface;
 use Magento\Framework\Event\Observer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -33,7 +34,13 @@ class CacheInvalidationsTest extends TestCase
         $logger->expects(self::never())->method('info');
         $factory = $this->createMock(InvalidationPlanFactory::class);
         $factory->expects(self::never())->method('create');
-        (new ReportCacheInvalidations($collector, $factory, $logger))->execute(new Observer());
+        (new ReportCacheInvalidations(
+            $collector,
+            $factory,
+            $logger,
+            $this->getDeployment($mode),
+            $this->createStub(ManagerInterface::class)
+        ))->execute(new Observer());
     }
 
     public static function inactiveRequests(): array
@@ -66,7 +73,13 @@ class CacheInvalidationsTest extends TestCase
             'changed_path_count' => $paths === null ? null : count($paths),
             'plan' => ['result'],
         ]);
-        $observer = new ReportCacheInvalidations($collector, $factory, $logger);
+        $observer = new ReportCacheInvalidations(
+            $collector,
+            $factory,
+            $logger,
+            $this->getDeployment('dry-run'),
+            $this->createStub(ManagerInterface::class)
+        );
         $event = new Observer(['controller_action' => $action]);
         $observer->execute($event);
         $observer->execute($event);
@@ -87,14 +100,51 @@ class CacheInvalidationsTest extends TestCase
         $factory = $this->createStub(InvalidationPlanFactory::class);
         $factory->method('create')->willThrowException(new \RuntimeException('Unavailable'));
         $logger = $this->createStub(LoggerInterface::class);
-        (new ReportCacheInvalidations($collector, $factory, $logger))->execute(new Observer());
+        (new ReportCacheInvalidations(
+            $collector,
+            $factory,
+            $logger,
+            $this->getDeployment('dry-run'),
+            $this->createStub(ManagerInterface::class)
+        ))->execute(new Observer());
         self::assertSame([], $collector->finish());
     }
 
-    private function start(bool $post, ?string $mode): InvalidationCollector
+    public function testSoftRefreshReceivesTheBatchWithoutAReport(): void
+    {
+        $collector = $this->start(true, null, true);
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::never())->method('info');
+        $action = new \stdClass();
+        $eventManager = $this->createMock(ManagerInterface::class);
+        $eventManager->expects(self::once())->method('dispatch')->with('backend_cache_invalidations_collected', [
+            'entries' => ['full_page' => ['requests' => 2, 'pending' => false, 'cleaned' => false]],
+            'controller_action' => $action,
+        ]);
+        $observer = new ReportCacheInvalidations(
+            $collector,
+            $this->createStub(InvalidationPlanFactory::class),
+            $logger,
+            $this->getDeployment(null, true),
+            $eventManager
+        );
+        $observer->execute(new Observer(['controller_action' => $action]));
+        $observer->execute(new Observer(['controller_action' => $action]));
+    }
+
+    private function getDeployment(?string $mode, ?bool $softRefresh = null): DeploymentConfig
     {
         $deployment = $this->createStub(DeploymentConfig::class);
-        $deployment->method('get')->willReturn($mode);
+        $deployment->method('get')->willReturnMap([
+            ['cache/automatic_invalidation/mode', null, $mode],
+            ['cache/soft_refresh', null, $softRefresh],
+        ]);
+        return $deployment;
+    }
+
+    private function start(bool $post, ?string $mode, ?bool $softRefresh = null): InvalidationCollector
+    {
+        $deployment = $this->getDeployment($mode, $softRefresh);
         $request = $this->createStub(HttpRequestInterface::class);
         $request->method('isPost')->willReturn($post);
         $collector = new InvalidationCollector();

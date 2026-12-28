@@ -17,6 +17,7 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\App\Response\Http;
 use Magento\Framework\App\State;
 use Magento\Framework\Controller\ResultInterface;
+use Magento\PageCache\Model\App\BackgroundRefresh;
 use Magento\PageCache\Model\App\FrontController\BuiltinPlugin;
 use Magento\PageCache\Model\Config;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -71,6 +72,11 @@ class BuiltinPluginTest extends TestCase
     protected $requestMock;
 
     /**
+     * @var BackgroundRefresh|MockObject
+     */
+    private $backgroundRefreshMock;
+
+    /**
      * @inheritdoc
      */
     protected function setUp(): void
@@ -86,12 +92,51 @@ class BuiltinPluginTest extends TestCase
         $this->closure = function () use ($response) {
             return $response;
         };
+        $this->backgroundRefreshMock = $this->createMock(BackgroundRefresh::class);
         $this->plugin = new BuiltinPlugin(
             $this->configMock,
             $this->versionMock,
             $this->kernelMock,
-            $this->stateMock
+            $this->stateMock,
+            $this->backgroundRefreshMock
         );
+    }
+
+    /**
+     * An outdated page is delivered first and rendered by a second dispatch that ignores the cached page
+     *
+     * @return void
+     */
+    public function testOutdatedPageIsDeliveredAndRebuiltLater(): void
+    {
+        $this->configMock->method('getType')->willReturn(Config::BUILT_IN);
+        $this->configMock->method('isEnabled')->willReturn(true);
+        $this->stateMock->method('getMode')->willReturn(State::MODE_DEVELOPER);
+        $outdated = $this->createMock(Http::class);
+        $outdated->expects($this->once())->method('setHeader')->with('X-Magento-Cache-Debug', 'STALE', true);
+        $this->kernelMock->expects($this->once())->method('load')->willReturn($outdated);
+        $this->kernelMock->method('getOutdatedIdentifier')->willReturn('page');
+        $this->kernelMock->expects($this->once())->method('process')->with($this->responseMock);
+        $render = null;
+        $this->backgroundRefreshMock->expects($this->once())->method('schedule')->willReturnCallback(
+            function (\Closure $closure) use (&$render): void {
+                $render = $closure;
+            }
+        );
+        $this->frontControllerMock->expects($this->once())->method('dispatch')->with($this->requestMock)
+            ->willReturnCallback(
+                fn () => $this->plugin->aroundDispatch($this->frontControllerMock, $this->closure, $this->requestMock)
+            );
+
+        $this->assertSame(
+            $outdated,
+            $this->plugin->aroundDispatch(
+                $this->frontControllerMock,
+                fn () => $this->fail('The visitor must not wait.'),
+                $this->requestMock
+            )
+        );
+        $this->assertSame($this->responseMock, $render());
     }
 
     /**
@@ -205,6 +250,7 @@ class BuiltinPluginTest extends TestCase
             ->expects($this->once())
             ->method('load')
             ->willReturn($this->responseMock);
+        $this->backgroundRefreshMock->expects($this->never())->method('schedule');
 
         $this->stateMock->expects($this->any())
             ->method('getMode')

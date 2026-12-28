@@ -26,6 +26,19 @@
     <type name="Magento\Framework\App\Response\Http">
         <plugin name="response-http-page-cache" type="Magento\PageCache\Model\App\Response\HttpPlugin"/>
     </type>
+    <type name="Magento\Framework\Stdlib\CookieManagerInterface">
+        <plugin name="page_cache_skip_cookies_after_response" type="Magento\PageCache\Plugin\SkipCookiesAfterResponse"/>
+    </type>
+    <type name="Magento\PageCache\Model\App\FrontController\BuiltinPlugin">
+        <arguments>
+            <argument name="backgroundRefresh" xsi:type="object">Magento\PageCache\Model\App\BackgroundRefresh\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Magento\PageCache\Model\App\BackgroundRefresh">
+        <arguments>
+            <argument name="session" xsi:type="object">Magento\Framework\Session\Generic\Proxy</argument>
+        </arguments>
+    </type>
     <type name="Magento\Framework\App\PageCache\Kernel">
         <arguments>
             <argument name="identifierForSave" xsi:type="object">Magento\PageCache\Model\App\Request\Http\IdentifierForSave</argument>
