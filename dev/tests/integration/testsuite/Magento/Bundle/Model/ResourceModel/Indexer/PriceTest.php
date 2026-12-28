@@ -78,6 +78,10 @@ class PriceTest extends TestCase
         DataFixture(BundleOptionFixture::class, ['product_links' => ['$product1$']], 'opt2_1'),
         DataFixture(BundleOptionFixture::class, ['product_links' => ['$product3$','$product4$']], 'opt2_2'),
         DataFixture(BundleProductFixture::class, ['_options' => ['$opt2_1$', '$opt2_2$']], 'bundle2'),
+        DataFixture(ProductFixture::class, ['price' => 0], 'free'),
+        DataFixture(BundleOptionFixture::class, ['product_links' => ['$free$']], 'opt3_1'),
+        DataFixture(BundleOptionFixture::class, ['required' => false, 'product_links' => ['$product3$']], 'opt3_2'),
+        DataFixture(BundleProductFixture::class, ['_options' => ['$opt3_1$', '$opt3_2$']], 'bundle3'),
     ]
     public function testBundleDynamicPriceWhenShowOutOfStockIsDisabled(): void
     {
@@ -92,7 +96,12 @@ class PriceTest extends TestCase
             // bundle2: required option1 (product1) + required option2 (product3, product4)
             // bundle2 is out of stock: both product3 and product4 are out of stock
             // expected: no price data
-            'bundle2' => null
+            'bundle2' => null,
+            // A free required selection counts even when the optional selection is sold out.
+            'bundle3' => [
+                'min_price' => 0,
+                'max_price' => 0
+            ]
         ]);
     }
 
@@ -145,7 +154,6 @@ class PriceTest extends TestCase
     private function assertPriceData(array $expectedPriceData): void
     {
         $fixtures = DataFixtureStorageManager::getStorage();
-        $actualPriceData = [];
         foreach ($expectedPriceData as $sku => $expectedPrice) {
             $product = $fixtures->get($sku);
             $data = $this->getPriceIndexDataByProductId->execute(
@@ -153,9 +161,12 @@ class PriceTest extends TestCase
                 Group::NOT_LOGGED_IN_ID,
                 (int) $this->websiteRepository->get('base')->getId()
             );
-            $priceData = reset($data);
-            $actualPriceData[$sku] = $priceData ? array_intersect_key($priceData, $expectedPrice) : null;
+            if ($expectedPrice === null) {
+                $this->assertSame([], $data, $sku);
+                continue;
+            }
+            $this->assertCount(1, $data, $sku);
+            $this->assertEquals($expectedPrice, array_intersect_key(reset($data), $expectedPrice), $sku);
         }
-        $this->assertEquals($expectedPriceData, $actualPriceData);
     }
 }

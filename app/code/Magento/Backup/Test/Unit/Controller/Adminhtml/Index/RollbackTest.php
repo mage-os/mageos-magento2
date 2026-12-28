@@ -111,11 +111,11 @@ class RollbackTest extends TestCase
             RequestInterface::class,
             ['getModuleName', 'setModuleName', 'getActionName', 'setActionName',
              'getParam', 'setParams', 'getParams', 'getCookie', 'isSecure',
-             'initForward', 'setDispatched', 'isAjax']
+             'initForward', 'isDispatched', 'setDispatched', 'isAjax']
         );
         $this->responseMock = $this->createPartialMockWithReflection(
             ResponseInterface::class,
-            ['sendResponse', 'setRedirect', 'representJson']
+            ['sendResponse', 'setRedirect', 'setStatusHeader', 'representJson']
         );
         $this->backupModelFactoryMock = $this->getMockBuilder(BackupFactory::class)
             ->disableOriginalConstructor()
@@ -130,7 +130,7 @@ class RollbackTest extends TestCase
             ->getMock();
         $this->dataHelperMock = $this->getMockBuilder(Data::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(['isRollbackAllowed', 'getBackupsDir', 'invalidateCache'])
+            ->onlyMethods(['isEnabled', 'getBackupsDir', 'invalidateCache'])
             ->getMock();
         $this->fileFactoryMock = $this->getMockBuilder(FileFactory::class)
             ->disableOriginalConstructor()
@@ -159,7 +159,8 @@ class RollbackTest extends TestCase
                 'context' => $this->context,
                 'backupFactory' => $this->backupFactoryMock,
                 'backupModelFactory' => $this->backupModelFactoryMock,
-                'fileFactory' => $this->fileFactoryMock
+                'fileFactory' => $this->fileFactoryMock,
+                'helper' => $this->dataHelperMock
             ]
         );
     }
@@ -167,19 +168,20 @@ class RollbackTest extends TestCase
     /**
      * @return void
      */
-    public function testExecuteRollbackDisabled(): void
+    public function testDispatchDeniesRollbackWithoutPermission(): void
     {
-        $rollbackAllowed = false;
+        $this->dataHelperMock->method('isEnabled')->willReturn(true);
+        $this->requestMock->method('isDispatched')->willReturn(true);
+        $this->requestMock->method('getActionName')->willReturn('rollback');
+        $this->context->getAuth()->method('isLoggedIn')->willReturn(true);
+        $this->context->getAuthorization()->expects($this->once())
+            ->method('isAllowed')
+            ->with('Magento_Backup::rollback')
+            ->willReturn(false);
+        $this->responseMock->expects($this->once())->method('setStatusHeader')->with(403, '1.1', 'Forbidden');
+        $this->backupModelFactoryMock->expects($this->never())->method('create');
 
-        $this->dataHelperMock->expects($this->once())
-            ->method('isRollbackAllowed')
-            ->willReturn($rollbackAllowed);
-        $this->objectManagerMock->expects($this->once())
-            ->method('get')
-            ->with(Data::class)
-            ->willReturn($this->dataHelperMock);
-
-        $this->assertSame($this->responseMock, $this->rollbackController->execute());
+        $this->assertSame($this->responseMock, $this->rollbackController->dispatch($this->requestMock));
     }
 
     /**
@@ -187,15 +189,11 @@ class RollbackTest extends TestCase
      */
     public function testExecuteBackupNotFound(): void
     {
-        $rollbackAllowed = true;
         $isAjax = true;
         $time = 0;
         $type = 'db';
         $exists = false;
 
-        $this->dataHelperMock->expects($this->once())
-            ->method('isRollbackAllowed')
-            ->willReturn($rollbackAllowed);
         $this->objectManagerMock->expects($this->atLeastOnce())
             ->method('get')
             ->with(Data::class)
@@ -230,16 +228,12 @@ class RollbackTest extends TestCase
      */
     public function testExecute(): void
     {
-        $rollbackAllowed = true;
         $isAjax = true;
         $time = 1;
         $type = 'db';
         $exists = true;
         $passwordValid = true;
 
-        $this->dataHelperMock->expects($this->once())
-            ->method('isRollbackAllowed')
-            ->willReturn($rollbackAllowed);
         $this->objectManagerMock->expects($this->any())
             ->method('get')
             ->with(Data::class)
@@ -296,6 +290,8 @@ class RollbackTest extends TestCase
         $this->backupModelMock->expects($this->once())
             ->method('validateUserPassword')
             ->willReturn($passwordValid);
+        $this->backupManagerMock->expects($this->once())->method('rollback');
+        $this->dataHelperMock->expects($this->once())->method('invalidateCache');
 
         $this->rollbackController->execute();
     }
