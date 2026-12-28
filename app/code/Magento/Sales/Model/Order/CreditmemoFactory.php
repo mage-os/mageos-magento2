@@ -5,7 +5,7 @@
  */
 namespace Magento\Sales\Model\Order;
 
-use Magento\Bundle\Ui\DataProvider\Product\Listing\Collector\BundlePrice;
+use Magento\Catalog\Model\Product\Type;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Locale\FormatInterface;
 use Magento\Framework\Serialize\Serializer\Json as JsonSerializer;
@@ -295,7 +295,7 @@ class CreditmemoFactory
             $parentItemId = $orderItem->getParentItemId();
             if ($parentItemId !== null && isset($qtyList[$parentItemId])) {
                 $parentQty = $qtyList[$parentItemId];
-            } elseif ($orderItem->getProductType() === BundlePrice::PRODUCT_TYPE) {
+            } elseif ($orderItem->getProductType() === Type::TYPE_BUNDLE) {
                 $parentQty = $orderItem->getQtyInvoiced();
             } else {
                 $parentQty = $orderItem->getParentItem() ? $orderItem->getParentItem()->getQtyToRefund() : 1;

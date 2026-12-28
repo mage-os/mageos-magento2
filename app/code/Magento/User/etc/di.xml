@@ -21,4 +21,5 @@
     <preference for="Magento\Integration\Api\AdminTokenServiceInterface"
                 type="Magento\User\Model\UnavailableAdminTokenService"/>
     <preference for="Magento\Backend\Model\Auth\Credential\StorageInterface" type="Magento\User\Model\User" />
+    <preference for="Magento\Security\Api\Data\UserExpirationInterface" type="Magento\Security\Model\UserExpiration"/>
 </config>

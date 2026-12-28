@@ -7,10 +7,10 @@ declare(strict_types=1);
 
 namespace Magento\Sales\Model\Order\Webapi;
 
+use Magento\Catalog\Model\Product\Type;
 use Magento\Sales\Api\Data\OrderItemInterface;
 use Magento\Sales\Block\Adminhtml\Items\Column\DefaultColumn;
 use Magento\Sales\Block\Order\Item\Renderer\DefaultRenderer;
-use Magento\Bundle\Model\Product\Type;
 
 /**
  * Class for changing row total in response.
@@ -88,7 +88,7 @@ class ChangeOutputArray
         if (isset($result[OrderItemInterface::PRICE], $result[OrderItemInterface::PARENT_ITEM]) &&
             $result[OrderItemInterface::PRICE] == 0
         ) {
-            if ($result[OrderItemInterface::PARENT_ITEM][OrderItemInterface::PRODUCT_TYPE] == Type::TYPE_CODE) {
+            if ($result[OrderItemInterface::PARENT_ITEM][OrderItemInterface::PRODUCT_TYPE] == Type::TYPE_BUNDLE) {
                 $result[OrderItemInterface::PRICE] =
                     $result[OrderItemInterface::PARENT_ITEM][OrderItemInterface::PRICE];
             }

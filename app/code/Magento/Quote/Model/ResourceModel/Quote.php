@@ -184,12 +184,16 @@ class Quote extends AbstractDb
      */
     public function markQuotesRecollectOnCatalogRules()
     {
+        $priceTable = $this->getTable('catalogrule_product_price');
+        if (!$this->getConnection()->isTableExists($priceTable)) {
+            return $this;
+        }
         $tableQuote = $this->getTable('quote');
         $subSelect = $this->getConnection()->select()->from(
             ['t2' => $this->getTable('quote_item')],
             ['entity_id' => 'quote_id']
         )->from(
-            ['t3' => $this->getTable('catalogrule_product_price')],
+            ['t3' => $priceTable],
             []
         )->where(
             't2.product_id = t3.product_id'

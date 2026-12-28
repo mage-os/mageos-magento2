@@ -508,6 +508,9 @@ class DependencyTest extends \PHPUnit\Framework\TestCase
             'Magento\CustomerGraphQl' => 'Magento\Newsletter',
             // The page cache plugin needs the preference for GetLoggedAsCustomerAdminIdInterface.
             'Magento\LoginAsCustomerPageCache' => 'Magento\LoginAsCustomer',
+            // Both product-type adapters need the attributes installed by the MSRP setup patch.
+            'Magento\MsrpConfigurableProduct' => 'Magento\Msrp',
+            'Magento\MsrpGroupedProduct' => 'Magento\Msrp',
             // The PayPal CAPTCHA mixin extends the checkout payment method list.
             'Magento\PaypalCaptcha' => 'Magento\Checkout',
             // Order addresses use CountryCodeEnum from the customer schema.

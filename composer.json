@@ -432,8 +432,15 @@
             "Magento\\CatalogUrlRewrite\\": "app/code/Magento/Catalog/BackwardCompatibility/CatalogUrlRewrite/",
             "Magento\\Checkout\\": "app/code/Magento/CheckoutApi/BackwardCompatibility/Checkout/",
             "Magento\\Quote\\": "app/code/Magento/CheckoutApi/BackwardCompatibility/Quote/",
-            "Magento\\Tax\\": "app/code/Magento/TaxClass/BackwardCompatibility/Tax/",
+            "Magento\\Tax\\": [
+                "app/code/Magento/TaxClass/BackwardCompatibility/Tax/",
+                "app/code/Magento/Reports/BackwardCompatibility/Tax/"
+            ],
             "Magento\\Newsletter\\": "app/code/Magento/Customer/BackwardCompatibility/Newsletter/",
+            "Magento\\Sales\\": "app/code/Magento/Reports/BackwardCompatibility/Sales/",
+            "Magento\\SalesRule\\": "app/code/Magento/Reports/BackwardCompatibility/SalesRule/",
+            "Magento\\Shipping\\": "app/code/Magento/Reports/BackwardCompatibility/Shipping/",
+            "Magento\\Msrp\\": "app/code/Magento/Catalog/BackwardCompatibility/Msrp/",
             "MageOS\\Installer\\": "setup/src/MageOS/Installer/"
         },
         "psr-0": {

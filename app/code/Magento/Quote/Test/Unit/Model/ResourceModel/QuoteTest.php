@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace Magento\Quote\Test\Unit\Model\ResourceModel;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Sequence\SequenceInterface;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\Quote\Model\Quote;
@@ -57,6 +58,18 @@ class QuoteTest extends TestCase
                 'sequenceManager' => $this->sequenceManagerMock,
             ]
         );
+    }
+
+    public function testRecollectionWithoutCatalogRules(): void
+    {
+        $connection = $this->createMock(AdapterInterface::class);
+        $connection->expects(self::once())->method('isTableExists')->with('prefixed_prices')->willReturn(false);
+        $connection->expects(self::never())->method('query');
+        $quote = $this->createPartialMock(QuoteResource::class, ['getTable', 'getConnection']);
+        $quote->expects(self::once())->method('getTable')->with('catalogrule_product_price')
+            ->willReturn('prefixed_prices');
+        $quote->method('getConnection')->willReturn($connection);
+        self::assertSame($quote, $quote->markQuotesRecollectOnCatalogRules());
     }
 
     /**

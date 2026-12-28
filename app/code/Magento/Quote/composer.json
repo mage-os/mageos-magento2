@@ -25,6 +25,7 @@
         "magento/module-tax": "*"
     },
     "suggest": {
+        "magento/module-catalog-rule": "*",
         "magento/module-webapi": "*"
     },
     "type": "magento2-module",

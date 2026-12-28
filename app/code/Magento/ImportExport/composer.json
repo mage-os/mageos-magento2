@@ -14,7 +14,8 @@
         "magento/module-media-storage": "*",
         "magento/module-store": "*",
         "magento/module-store-config": "*",
-        "magento/module-ui": "*"
+        "magento/module-ui": "*",
+        "magento/module-user": "*"
     },
     "type": "magento2-module",
     "license": [

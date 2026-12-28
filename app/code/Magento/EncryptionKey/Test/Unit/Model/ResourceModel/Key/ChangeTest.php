@@ -112,10 +112,10 @@ class ChangeTest extends TestCase
         );
     }
 
-    private function setUpChangeEncryptionKey()
+    private function setUpChangeEncryptionKey(bool $hasPayments = true)
     {
         $paths = ['path1', 'path2'];
-        $table = ['item1', 'item2'];
+        $table = 'prefixed_table';
         $values = [
             'key1' => 'value1',
             'key2' => 'value2'
@@ -126,13 +126,22 @@ class ChangeTest extends TestCase
         $this->adapterMock->expects($this->once())->method('beginTransaction');
         $this->structureMock->expects($this->once())->method('getFieldPathsByAttribute')->willReturn($paths);
         $this->resourceMock->expects($this->atLeastOnce())->method('getTableName')->willReturn($table);
-        $this->adapterMock->expects($this->any())->method('select')->willReturn($this->selectMock);
+        $this->adapterMock->expects(self::once())->method('isTableExists')->with($table)->willReturn($hasPayments);
+        $this->adapterMock->expects(self::exactly($hasPayments ? 2 : 1))
+            ->method('select')
+            ->willReturn($this->selectMock);
         $this->adapterMock->expects($this->any())->method('fetchPairs')->willReturn($values);
         $this->selectMock->expects($this->any())->method('from')->willReturnSelf();
         $this->selectMock->expects($this->atLeastOnce())->method('where')->willReturnSelf();
         $this->selectMock->expects($this->any())->method('update')->willReturnSelf();
         $this->writerMock->expects($this->once())->method('saveConfig');
         $this->adapterMock->expects($this->once())->method('getTransactionLevel')->willReturn(1);
+    }
+
+    public function testChangeEncryptionKeyWithoutOrderPayments(): void
+    {
+        $this->setUpChangeEncryptionKey(false);
+        self::assertSame('key', $this->model->changeEncryptionKey('key'));
     }
 
     public function testChangeEncryptionKey()

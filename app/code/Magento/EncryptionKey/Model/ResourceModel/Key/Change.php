@@ -195,6 +195,9 @@ class Change extends AbstractDb
     protected function _reEncryptCreditCardNumbers()
     {
         $table = $this->getTable('sales_order_payment');
+        if (!$this->getConnection()->isTableExists($table)) {
+            return;
+        }
         $select = $this->getConnection()->select()->from($table, ['entity_id', 'cc_number_enc']);
 
         $attributeValues = $this->getConnection()->fetchPairs($select);

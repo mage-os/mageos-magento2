@@ -38,7 +38,11 @@
         ],
         "psr-4": {
             "Magento\\Reports\\": "",
-            "Magento\\Backend\\": "BackwardCompatibility/Backend/"
+            "Magento\\Backend\\": "BackwardCompatibility/Backend/",
+            "Magento\\Sales\\": "BackwardCompatibility/Sales/",
+            "Magento\\SalesRule\\": "BackwardCompatibility/SalesRule/",
+            "Magento\\Tax\\": "BackwardCompatibility/Tax/",
+            "Magento\\Shipping\\": "BackwardCompatibility/Shipping/"
         }
     }
 }

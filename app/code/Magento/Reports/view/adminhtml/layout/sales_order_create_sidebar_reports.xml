@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Copyright © Mage-OS. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="sidebar">
+            <block class="Magento\Sales\Block\Adminhtml\Order\Create\Sidebar\Pcompared"
+                   template="Magento_Sales::order/create/sidebar/items.phtml" name="pcompared" after="compared">
+                <arguments>
+                    <argument name="sideBarPermissionCheck"
+                        xsi:type="object">Magento\Sales\ViewModel\Order\Create\SidebarPermissionCheck</argument>
+                </arguments>
+            </block>
+            <block class="Magento\Sales\Block\Adminhtml\Order\Create\Sidebar\Pviewed"
+                   template="Magento_Sales::order/create/sidebar/items.phtml" name="pviewed" after="pcompared">
+                <arguments>
+                    <argument name="sideBarPermissionCheck"
+                        xsi:type="object">Magento\Sales\ViewModel\Order\Create\SidebarPermissionCheck</argument>
+                </arguments>
+            </block>
+        </referenceBlock>
+    </body>
+</page>

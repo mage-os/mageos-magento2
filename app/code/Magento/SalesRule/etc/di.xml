@@ -68,21 +68,6 @@
             </argument>
         </arguments>
     </type>
-    <type name="Magento\SalesRule\Model\ResourceModel\Report\Rule">
-        <arguments>
-            <argument name="connectionName" xsi:type="string">sales</argument>
-        </arguments>
-    </type>
-    <type name="Magento\SalesRule\Model\ResourceModel\Report\Rule\Createdat">
-        <arguments>
-            <argument name="connectionName" xsi:type="string">sales</argument>
-        </arguments>
-    </type>
-    <type name="Magento\SalesRule\Model\ResourceModel\Report\Rule\Updatedat">
-        <arguments>
-            <argument name="connectionName" xsi:type="string">sales</argument>
-        </arguments>
-    </type>
     <type name="Magento\Framework\Model\Entity\RepositoryFactory">
         <arguments>
             <argument name="entities" xsi:type="array">
