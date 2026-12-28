@@ -35,9 +35,13 @@ class ImageLoadingTest extends TestCase
         DataFixture(ProductFixture::class, as: 'product1'),
         DataFixture(ProductFixture::class, as: 'product2'),
         DataFixture(ProductFixture::class, as: 'product3'),
+        DataProvider('eagerImagesProvider'),
     ]
-    public function testOnlyFirstListingImageIsEagerWithHighPriority(): void
-    {
+    public function testFirstListingImagesAreEager(
+        ?int $eagerImagesCount,
+        array $expectedLoading,
+        array $expectedPriority
+    ): void {
         $objectManager = Bootstrap::getObjectManager();
         $registry = $objectManager->get(Registry::class);
         $registry->unregister('current_category');
@@ -60,15 +64,30 @@ class ImageLoadingTest extends TestCase
                 ])
         );
 
+        if ($eagerImagesCount !== null) {
+            $block->setData('eager_images_count', $eagerImagesCount);
+        }
+
         $images = $this->getProductImageTags($block->toHtml());
 
         $this->assertCount(3, $images);
-        $this->assertSame(['eager'], $this->getAttributeValues($images[0], 'loading'));
-        $this->assertSame(['high'], $this->getAttributeValues($images[0], 'fetchpriority'));
-        foreach (array_slice($images, 1) as $image) {
-            $this->assertSame(['lazy'], $this->getAttributeValues($image, 'loading'));
-            $this->assertSame([], $this->getAttributeValues($image, 'fetchpriority'));
+        foreach ($images as $number => $image) {
+            $this->assertSame([$expectedLoading[$number]], $this->getAttributeValues($image, 'loading'));
+            $this->assertSame($expectedPriority[$number], $this->getAttributeValues($image, 'fetchpriority'));
         }
+    }
+
+    /**
+     * @return array
+     */
+    public static function eagerImagesProvider(): array
+    {
+        return [
+            'one by default' => [null, ['eager', 'lazy', 'lazy'], [['high'], [], []]],
+            'first two' => [2, ['eager', 'eager', 'lazy'], [['high'], [], []]],
+            'more than products' => [5, ['eager', 'eager', 'eager'], [['high'], [], []]],
+            'none' => [0, ['lazy', 'lazy', 'lazy'], [[], [], []]],
+        ];
     }
 
     /**
