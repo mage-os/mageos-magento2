@@ -9,6 +9,8 @@ namespace Magento\CmsGraphQl\Model\Resolver\Page;
 
 use Magento\Cms\Api\Data\PageInterface;
 use Magento\Cms\Model\Page;
+use Magento\CmsGraphQl\Model\Resolver\BlockTagCollector;
+use Magento\Framework\App\ObjectManager;
 use Magento\GraphQlResolverCache\Model\Resolver\Result\Cache\IdentityInterface;
 
 /**
@@ -21,17 +23,32 @@ class ResolverCacheIdentity implements IdentityInterface
      */
     private $cacheTag = Page::CACHE_TAG;
 
+    /** @var BlockTagCollector */
+    private BlockTagCollector $blockTagCollector;
+
+    /**
+     * @param BlockTagCollector|null $blockTagCollector
+     */
+    public function __construct(?BlockTagCollector $blockTagCollector = null)
+    {
+        $this->blockTagCollector = $blockTagCollector ?? ObjectManager::getInstance()->get(BlockTagCollector::class);
+    }
+
     /**
      * @inheritdoc
      */
     public function getIdentities($resolvedData, ?array $parentResolvedData = null): array
     {
-        if (empty($resolvedData[PageInterface::PAGE_ID])) {
+        $blockTags = $resolvedData['_block_tags'] ?? [];
+        if (empty($resolvedData[PageInterface::PAGE_ID])
+            || !$this->blockTagCollector->isResolverCacheable($blockTags)
+        ) {
             return [];
         }
         return [
             sprintf('%s_%s', $this->cacheTag, $resolvedData[PageInterface::PAGE_ID]),
-            ...($resolvedData['_variable_tags'] ?? [])
+            ...($resolvedData['_variable_tags'] ?? []),
+            ...$blockTags
         ];
     }
 }
