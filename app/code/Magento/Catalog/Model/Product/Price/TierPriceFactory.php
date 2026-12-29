@@ -49,8 +49,8 @@ class TierPriceFactory implements ResetAfterRequestInterface
      * @param \Magento\Catalog\Api\Data\TierPriceInterfaceFactory $tierPriceFactory
      * @param TierPricePersistence $tierPricePersistence
      * @param \Magento\Customer\Api\GroupRepositoryInterface $customerGroupRepository
-     * @param \Magento\Framework\Api\SearchCriteriaBuilder $searchCriteriaBuilder Not used, kept for backward compatibility
-     * @param \Magento\Framework\Api\FilterBuilder $filterBuilder Not used, kept for backward compatibility
+     * @param \Magento\Framework\Api\SearchCriteriaBuilder $searchCriteriaBuilder Not used, kept for compatibility
+     * @param \Magento\Framework\Api\FilterBuilder $filterBuilder Not used, kept for compatibility
      * @param CustomerGroupIds|null $customerGroupIds
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */

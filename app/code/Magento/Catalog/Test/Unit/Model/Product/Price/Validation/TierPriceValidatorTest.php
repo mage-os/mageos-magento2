@@ -133,7 +133,9 @@ class TierPriceValidatorTest extends TestCase
             ->with('customer_group', ['customer_group_id', 'customer_group_code'])
             ->willReturnSelf();
         $select->method('order')->willReturnSelf();
-        $this->adapterInterface->expects($this->once())->method('fetchPairs')->willReturn([0 => 'NOT LOGGED IN', 1 => 'Test_Group']);
+        $this->adapterInterface->expects($this->once())
+            ->method('fetchPairs')
+            ->willReturn([0 => 'NOT LOGGED IN', 1 => 'Test_Group']);
         $this->adapterInterface->expects($this->once())
             ->method('select')
             ->willReturn($select);
