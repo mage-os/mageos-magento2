@@ -143,7 +143,8 @@ class Stopwords implements PreprocessorInterface
     protected function getStopwordsList()
     {
         $filename = $this->getStopwordsFile();
-        $cacheId = self::CACHE_ID . '_' . $filename;
+        // The cache replaces special characters in ids, so similar file names would share an entry
+        $cacheId = self::CACHE_ID . '_' . hash('sha256', $filename);
         $fileDir = $this->moduleDirReader->getModuleDir(Dir::MODULE_ETC_DIR, $this->stopwordsModule)
             . '/' . $this->stopwordsDirectory;
         $source = $this->readFactory->create($fileDir);

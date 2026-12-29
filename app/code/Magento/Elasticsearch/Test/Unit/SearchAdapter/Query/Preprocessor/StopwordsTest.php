@@ -148,7 +148,7 @@ class StopwordsTest extends TestCase
             ]);
         $this->configCache->expects($this->once())
             ->method('load')
-            ->with(Stopwords::CACHE_ID . '_default.csv')
+            ->with(Stopwords::CACHE_ID . '_' . hash('sha256', 'default.csv'))
             ->willReturn(false);
 
         $read->expects($this->once())
@@ -162,7 +162,7 @@ class StopwordsTest extends TestCase
             ->method('save')
             ->with(
                 $serializedStopWords,
-                Stopwords::CACHE_ID . '_default.csv'
+                Stopwords::CACHE_ID . '_' . hash('sha256', 'default.csv')
             );
 
         $this->assertEquals(
@@ -206,7 +206,7 @@ class StopwordsTest extends TestCase
             ]);
         $this->configCache->expects($this->once())
             ->method('load')
-            ->with(Stopwords::CACHE_ID . '_default.csv')
+            ->with(Stopwords::CACHE_ID . '_' . hash('sha256', 'default.csv'))
             ->willReturn($serializedStopWords);
         $this->serializerMock->expects($this->once())
             ->method('unserialize')
@@ -254,7 +254,7 @@ class StopwordsTest extends TestCase
             ]);
         $this->configCache->expects($this->once())
             ->method('load')
-            ->with(Stopwords::CACHE_ID . '_stopwords_de_DE.csv')
+            ->with(Stopwords::CACHE_ID . '_' . hash('sha256', 'stopwords_de_DE.csv'))
             ->willReturn('serialized de');
         $this->serializerMock->expects($this->once())
             ->method('unserialize')
