@@ -40,11 +40,6 @@
     <type name="Magento\Backend\Block\Store\Switcher">
         <plugin name="paypal_store_switcher" type="Magento\Paypal\Block\Adminhtml\Store\SwitcherPlugin"/>
     </type>
-    <type name="Magento\Paypal\Controller\Adminhtml\Transparent\RequestSecureToken">
-        <arguments>
-            <argument name="sessionManager" xsi:type="object">Magento\Backend\Model\Session\Quote</argument>
-        </arguments>
-    </type>
     <type name="Magento\Paypal\Model\Payflow\Transparent">
         <arguments>
             <argument name="paymentTokenFactory" xsi:type="object">Magento\Vault\Model\CreditCardTokenFactory</argument>
@@ -84,7 +79,6 @@
             <argument name="allowedActions" xsi:type="array">
                 <item name="paypal_transparent_redirect" xsi:type="string">Magento\Paypal\Controller\Adminhtml\Transparent\Redirect</item>
                 <item name="paypal_transparent_response" xsi:type="string">Magento\Paypal\Controller\Adminhtml\Transparent\Response</item>
-                <item name="paypal_transparent_request_secure_token" xsi:type="string">Magento\Paypal\Controller\Adminhtml\Transparent\RequestSecureToken</item>
             </argument>
         </arguments>
     </type>
