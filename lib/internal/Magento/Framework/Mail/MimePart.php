@@ -12,6 +12,7 @@ use GuzzleHttp\Psr7\FnStream;
 use GuzzleHttp\Psr7\StreamWrapper;
 use GuzzleHttp\Psr7\Utils;
 use Magento\Framework\Mail\Exception\InvalidArgumentException;
+use Psr\Http\Message\StreamInterface;
 use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\Part\TextPart;
 
@@ -338,10 +339,46 @@ class MimePart implements MimePartInterface
             $source = FnStream::decorate($source, ['close' => [$source, 'detach']]);
 
             // The source is read and cached on the first read, not here
-            return StreamWrapper::getResource(new CachingStream($source));
+            return StreamWrapper::getResource(new CachingStream($source, $this->createCache()));
         } catch (\Exception $e) {
             throw new InvalidArgumentException($e->getMessage());
         }
+    }
+
+    /**
+     * Create a cache that cannot be read anymore after a failed write, because the lost data is gone from the source
+     *
+     * @return StreamInterface
+     */
+    private function createCache(): StreamInterface
+    {
+        $cache = Utils::streamFor(fopen('php://temp', 'r+'));
+        $isComplete = true;
+
+        return FnStream::decorate($cache, [
+            'read' => static function ($length) use ($cache, &$isComplete) {
+                if (!$isComplete) {
+                    throw new InvalidArgumentException('The content of the stream is incomplete.');
+                }
+
+                return $cache->read($length);
+            },
+            // CachingStream does not check if all data is written
+            'write' => static function ($data) use ($cache, &$isComplete) {
+                $isComplete = false;
+                try {
+                    $written = $cache->write($data);
+                } catch (\Exception $e) {
+                    throw new InvalidArgumentException($e->getMessage());
+                }
+                if ($written !== strlen($data)) {
+                    throw new InvalidArgumentException('Unable to write the content to a temporary stream.');
+                }
+                $isComplete = true;
+
+                return $written;
+            },
+        ]);
     }
 
     /**

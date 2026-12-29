@@ -23,6 +23,11 @@ use Symfony\Component\Mime\Part\File;
 class MimePartTest extends TestCase
 {
     /**
+     * More than 2 MB, so php://temp uses a file
+     */
+    private const FILE_SIZE_LIMIT = 2700000;
+
+    /**
      * Test that the getters return the values of a text part
      *
      * @return void
@@ -271,30 +276,13 @@ class MimePartTest extends TestCase
      */
     #[DataProvider('failedWriteDataProvider')]
     #[RequiresFunction('posix_setrlimit')]
+    #[RequiresFunction('pcntl_signal')]
     public function testFailedWrite(string $getter, bool $throwOnError): void
     {
         // More than 2 MB, so php://temp uses a file
         $content = str_repeat("stream data\n", 262144);
         $part = $this->createStreamPart($content, MimeInterface::ENCODING_BASE64);
-        $limits = posix_getrlimit();
-        [$soft, $hard] = array_map(
-            static fn ($limit) => $limit === 'unlimited' ? POSIX_RLIMIT_INFINITY : (int)$limit,
-            [$limits['soft filesize'], $limits['hard filesize']]
-        );
-        $error = null;
-
-        set_error_handler(
-            static fn (int $code, string $message) => $throwOnError ? throw new \Exception($message, $code) : true
-        );
-        posix_setrlimit(POSIX_RLIMIT_FSIZE, 2700000, $hard);
-        try {
-            $part->$getter();
-        } catch (InvalidArgumentException $e) {
-            $error = $e;
-        } finally {
-            posix_setrlimit(POSIX_RLIMIT_FSIZE, $soft, $hard);
-            restore_error_handler();
-        }
+        $error = $this->readWithFileSizeLimit($part, $getter, $throwOnError);
 
         $this->assertNotNull($error, 'A partial copy should not be returned');
         $sent = implode('', iterator_to_array($part->getMimePart()->bodyToIterable(), false));
@@ -314,6 +302,57 @@ class MimePartTest extends TestCase
             'encoded stream, error is thrown' => ['getEncodedStream', true],
             'content, error is logged' => ['getContent', false],
             'content, error is thrown' => ['getContent', true],
+        ];
+    }
+
+    /**
+     * Test that an attachment is not sent incomplete when the cache of a pipe could not be written
+     *
+     * @param string $getter
+     * @param bool $throwOnError
+     * @return void
+     */
+    #[DataProvider('failedCacheWriteDataProvider')]
+    #[RequiresFunction('posix_setrlimit')]
+    #[RequiresFunction('pcntl_signal')]
+    public function testFailedCacheWrite(string $getter, bool $throwOnError): void
+    {
+        // One byte more than the limit
+        // phpcs:ignore Magento2.Security.InsecureFunction
+        $pipe = popen('head -c ' . (self::FILE_SIZE_LIMIT + 1) . ' /dev/zero', 'r');
+        $part = new MimePart(
+            $pipe,
+            'application/pdf',
+            'test.pdf',
+            MimeInterface::DISPOSITION_ATTACHMENT,
+            MimeInterface::ENCODING_BASE64
+        );
+        $error = $this->readWithFileSizeLimit($part, $getter, $throwOnError);
+        $sendError = null;
+        try {
+            iterator_to_array($part->getMimePart()->bodyToIterable(), false);
+        } catch (InvalidArgumentException $e) {
+            $sendError = $e;
+        }
+        unset($part);
+        pclose($pipe);
+
+        $this->assertNotNull($error, 'The getter should report that the cache is incomplete');
+        $this->assertNotNull($sendError, 'The attachment should not be sent incomplete');
+    }
+
+    /**
+     * Data provider for testFailedCacheWrite
+     *
+     * @return array
+     */
+    public static function failedCacheWriteDataProvider(): array
+    {
+        return [
+            'raw content, error is logged' => ['getRawContent', false],
+            'raw content, error is thrown' => ['getRawContent', true],
+            'encoded stream, error is logged' => ['getEncodedStream', false],
+            'encoded stream, error is thrown' => ['getEncodedStream', true],
         ];
     }
 
@@ -372,6 +411,46 @@ class MimePartTest extends TestCase
         $this->assertSame('test.pdf', $part->getFileName());
         $this->assertFalse($part->isStream());
         $this->assertSame('%PDF-1.4 test', $part->getRawContent());
+    }
+
+    /**
+     * Call a getter while files cannot grow beyond the limit, and return the error
+     *
+     * @param MimePart $part
+     * @param string $getter
+     * @param bool $throwOnError
+     * @return InvalidArgumentException|null
+     */
+    private function readWithFileSizeLimit(
+        MimePart $part,
+        string $getter,
+        bool $throwOnError
+    ): ?InvalidArgumentException {
+        $limits = posix_getrlimit();
+        [$soft, $hard] = array_map(
+            static fn ($limit) => $limit === 'unlimited' ? POSIX_RLIMIT_INFINITY : (int)$limit,
+            [$limits['soft filesize'], $limits['hard filesize']]
+        );
+        $error = null;
+
+        set_error_handler(
+            static fn (int $code, string $message) => $throwOnError ? throw new \Exception($message, $code) : true
+        );
+        // By default this signal ends the process when a write exceeds the limit
+        $signalHandler = pcntl_signal_get_handler(SIGXFSZ);
+        pcntl_signal(SIGXFSZ, SIG_IGN);
+        posix_setrlimit(POSIX_RLIMIT_FSIZE, self::FILE_SIZE_LIMIT, $hard);
+        try {
+            $part->$getter();
+        } catch (InvalidArgumentException $e) {
+            $error = $e;
+        } finally {
+            posix_setrlimit(POSIX_RLIMIT_FSIZE, $soft, $hard);
+            pcntl_signal(SIGXFSZ, $signalHandler);
+            restore_error_handler();
+        }
+
+        return $error;
     }
 
     /**
