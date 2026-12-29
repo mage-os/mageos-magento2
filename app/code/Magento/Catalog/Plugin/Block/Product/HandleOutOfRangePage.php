@@ -33,13 +33,18 @@ class HandleOutOfRangePage
     /**
      * Run the check after the block has applied the toolbar to its collection and loaded it
      *
+     * A listing that failed to load holds an empty replacement collection, which says nothing about the last page.
+     *
      * @param ListProduct $subject
      * @param string $result
      * @return string
      */
     public function afterToHtml(ListProduct $subject, $result)
     {
-        if ($this->isMainListing($subject) && !$this->isStaticBlockCategory($subject)) {
+        if ($this->isMainListing($subject)
+            && !$subject->getData('has_error')
+            && !$this->isStaticBlockCategory($subject)
+        ) {
             $this->outOfRangePage->handle($subject->getLoadedProductCollection());
         }
 
