@@ -188,6 +188,8 @@ class Queue extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
             $connection->fetchAll($select, ['status' => QueueManagement::MESSAGE_STATUS_NEW]),
             $connection->fetchAll($select, ['status' => QueueManagement::MESSAGE_STATUS_RETRY_REQUIRED])
         );
+        // Another consumer can push a message back for retry between the two queries, which returns it twice
+        $messages = array_column($messages, null, QueueManagement::MESSAGE_QUEUE_RELATION_ID);
         usort($messages, static fn (array $first, array $second): int => [
             $first[QueueManagement::MESSAGE_UPDATED_AT],
             (int)$first[QueueManagement::MESSAGE_QUEUE_RELATION_ID]

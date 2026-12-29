@@ -15,6 +15,7 @@ use Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\MysqlMq\Model\QueueManagement;
 use Magento\MysqlMq\Model\ResourceModel\Queue;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -171,23 +172,17 @@ class QueueTest extends TestCase
      * @SuppressWarnings(PHPMD.CyclomaticComplexity)
      * @SuppressWarnings(PHPMD.NPathComplexity)
      *
+     * @param array $new
+     * @param array $retryRequired
+     * @param array $expected
+     * @param int $limit
      * @return void
      */
-    public function testGetMessages(): void
+    #[DataProvider('getMessagesDataProvider')]
+    public function testGetMessages(array $new, array $retryRequired, array $expected, int $limit): void
     {
-        $limit = 3;
         $queueName = 'queueName0';
         $tableNames = ['queue_message', 'queue_message_status', 'queue'];
-        $message = static fn (string $relationId, string $updatedAt): array => [
-            QueueManagement::MESSAGE_QUEUE_RELATION_ID => $relationId,
-            QueueManagement::MESSAGE_UPDATED_AT => $updatedAt,
-        ];
-        $new = [
-            $message('9', '2026-01-01 00:00:01'),
-            $message('11', '2026-01-01 00:00:02'),
-            $message('12', '2026-01-01 00:00:03'),
-        ];
-        $retryRequired = [$message('10', '2026-01-01 00:00:01')];
         $connection = $this->createPartialMock(
             Mysql::class,
             ['select', 'fetchCol', 'insertArray', 'fetchAll', 'delete', 'update']
@@ -259,10 +254,39 @@ class QueueTest extends TestCase
             [$select, ['status' => QueueManagement::MESSAGE_STATUS_NEW], null, $new],
             [$select, ['status' => QueueManagement::MESSAGE_STATUS_RETRY_REQUIRED], null, $retryRequired],
         ]);
-        $this->assertSame(
-            [$new[0], $retryRequired[0], $new[1]],
-            $this->queue->getMessages($queueName, $limit)
-        );
+        $this->assertSame($expected, $this->queue->getMessages($queueName, $limit));
+    }
+
+    /**
+     * Messages returned by the query for each status, and the expected result.
+     *
+     * @return array
+     */
+    public static function getMessagesDataProvider(): array
+    {
+        $message = static fn (string $relationId, string $updatedAt): array => [
+            QueueManagement::MESSAGE_QUEUE_RELATION_ID => $relationId,
+            QueueManagement::MESSAGE_UPDATED_AT => $updatedAt,
+        ];
+        $first = $message('9', '2026-01-01 00:00:01');
+        $second = $message('10', '2026-01-01 00:00:01');
+        $third = $message('11', '2026-01-01 00:00:02');
+        $fourth = $message('12', '2026-01-01 00:00:03');
+
+        return [
+            'oldest first across both statuses' => [
+                [$first, $third, $fourth],
+                [$second],
+                [$first, $second, $third],
+                3
+            ],
+            'message pushed back for retry between the two queries' => [
+                [$first, $second],
+                [$first],
+                [$first, $second],
+                2
+            ],
+        ];
     }
 
     /**
