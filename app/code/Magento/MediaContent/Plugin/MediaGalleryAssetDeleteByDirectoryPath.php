@@ -82,7 +82,8 @@ class MediaGalleryAssetDeleteByDirectoryPath
     /**
      * Get ids of media assets by directory path
      *
-     * The database compares paths without the letter case and takes "_" for any letter, so they are compared here again.
+     * The database compares paths without the letter case and takes "_" for any letter,
+     * so they are compared here again.
      *
      * @param string $path
      * @return int[]
