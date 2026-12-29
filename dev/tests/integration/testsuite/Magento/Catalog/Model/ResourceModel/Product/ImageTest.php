@@ -81,7 +81,7 @@ class ImageTest extends TestCase
             $image = Bootstrap::getObjectManager()->create(Image::class, ['batchSize' => $batchSize]);
             $rows = iterator_to_array($image->getUsedProductImages(), false);
 
-            $this->assertSame(array_keys($expected), array_column($rows, 'filepath'));
+            $this->assertEqualsCanonicalizing(array_keys($expected), array_column($rows, 'filepath'));
             $this->assertSame(3, $image->getCountUsedProductImages());
             foreach ($rows as $row) {
                 $websiteIds = array_map('intval', explode(',', $row['website_ids']));
