@@ -9,12 +9,8 @@ namespace Magento\MysqlMq\Test\Unit\Model;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Stdlib\DateTime\DateTime;
-use Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
-use Magento\MysqlMq\Model\MessageStatus;
 use Magento\MysqlMq\Model\QueueManagement;
-use Magento\MysqlMq\Model\ResourceModel\MessageStatusCollection;
-use Magento\MysqlMq\Model\ResourceModel\MessageStatusCollectionFactory;
 use Magento\MysqlMq\Model\ResourceModel\Queue;
 use Magento\Store\Model\ScopeInterface;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -25,8 +21,6 @@ use PHPUnit\Framework\TestCase;
  */
 class QueueManagementTest extends TestCase
 {
-    use MockCreationTrait;
-
     /**
      * @var Queue|MockObject
      */
@@ -43,11 +37,6 @@ class QueueManagementTest extends TestCase
     private $dateTime;
 
     /**
-     * @var MessageStatusCollectionFactory|MockObject
-     */
-    private $messageStatusCollectionFactory;
-
-    /**
      * @var QueueManagement
      */
     private $queueManagement;
@@ -62,10 +51,6 @@ class QueueManagementTest extends TestCase
         $this->messageResource = $this->createMock(Queue::class);
         $this->scopeConfig = $this->createMock(ScopeConfigInterface::class);
         $this->dateTime = $this->createMock(DateTime::class);
-        $this->messageStatusCollectionFactory = $this->createPartialMock(
-            MessageStatusCollectionFactory::class,
-            ['create']
-        );
 
         $objectManager = new ObjectManager($this);
         $this->queueManagement = $objectManager->getObject(
@@ -74,7 +59,6 @@ class QueueManagementTest extends TestCase
                 'messageResource' => $this->messageResource,
                 'scopeConfig' => $this->scopeConfig,
                 'dateTime' => $this->dateTime,
-                'messageStatusCollectionFactory' => $this->messageStatusCollectionFactory,
             ]
         );
     }
@@ -128,88 +112,71 @@ class QueueManagementTest extends TestCase
      */
     public function testMarkMessagesForDelete()
     {
-        $messageId = 99;
-        $collection = $this->createMock(MessageStatusCollection::class);
-        $this->messageStatusCollectionFactory->expects($this->once())->method('create')->willReturn($collection);
-        $this->scopeConfig->expects($this->exactly(8))->method('getValue')
-            ->willReturnCallback(
-                function ($path, $scope) {
-                    if ($path == QueueManagement::XML_PATH_SUCCESSFUL_MESSAGES_LIFETIME &&
-                        $scope == ScopeInterface::SCOPE_STORE) {
-                        return 1;
-                    } elseif ($path == QueueManagement::XML_PATH_FAILED_MESSAGES_LIFETIME &&
-                        $scope == ScopeInterface::SCOPE_STORE) {
-                        return 1;
-                    } elseif ($path == QueueManagement::XML_PATH_NEW_MESSAGES_LIFETIME &&
-                        $scope == ScopeInterface::SCOPE_STORE) {
-                        return 1;
-                    } elseif ($path == QueueManagement::XML_PATH_RETRY_IN_PROGRESS_AFTER &&
-                        $scope == ScopeInterface::SCOPE_STORE) {
-                        return 1;
-                    }
-                }
-            );
-        $collection->expects($this->once())->method('addFieldToFilter')
-            ->with(
-                'status',
-                [
-                    'in' => [
-                        QueueManagement::MESSAGE_STATUS_COMPLETE,
-                        QueueManagement::MESSAGE_STATUS_ERROR,
-                        QueueManagement::MESSAGE_STATUS_NEW,
-                        QueueManagement::MESSAGE_STATUS_IN_PROGRESS,
-                    ]
-                ]
-            )->willReturnSelf();
-        $messageStatuses =
-            [
-                $this->getMessageStatusMock(),
-                $this->getMessageStatusMock(),
-                $this->getMessageStatusMock(),
-                $this->getMessageStatusMock(),
-            ];
-        $this->dateTime->expects($this->exactly(4))->method('gmtTimestamp')->willReturn(1486741063);
-        $messageStatuses[0]->expects($this->atLeastOnce())->method('getStatus')->willReturn(
-            QueueManagement::MESSAGE_STATUS_COMPLETE
-        );
-        $messageStatuses[1]->expects($this->atLeastOnce())->method('getStatus')->willReturn(
-            QueueManagement::MESSAGE_STATUS_ERROR
-        );
-        $messageStatuses[2]->expects($this->atLeastOnce())->method('getStatus')->willReturn(
-            QueueManagement::MESSAGE_STATUS_NEW
-        );
-        $messageStatuses[3]->expects($this->atLeastOnce())->method('getStatus')->willReturn(
-            QueueManagement::MESSAGE_STATUS_IN_PROGRESS
-        );
-        $messageStatuses[0]->expects($this->once())->method('setStatus')
-            ->with(QueueManagement::MESSAGE_STATUS_TO_BE_DELETED)->willReturnSelf();
-        $messageStatuses[1]->expects($this->once())->method('setStatus')
-            ->with(QueueManagement::MESSAGE_STATUS_TO_BE_DELETED)->willReturnSelf();
-        $messageStatuses[2]->expects($this->once())->method('setStatus')
-            ->with(QueueManagement::MESSAGE_STATUS_TO_BE_DELETED)->willReturnSelf();
-        $messageStatuses[0]->expects($this->once())->method('save')->willReturnSelf();
-        $messageStatuses[1]->expects($this->once())->method('save')->willReturnSelf();
-        $messageStatuses[2]->expects($this->once())->method('save')->willReturnSelf();
-        $messageStatuses[3]->expects($this->once())->method('getId')->willReturn($messageId);
-        $collection->expects($this->once())->method('getIterator')->willReturn(new \ArrayIterator($messageStatuses));
-        $this->messageResource->expects($this->once())->method('pushBackForRetry')->with($messageId);
+        $now = 1486741063;
+        $this->mockLifetimes(1, 2, 3, 4);
+        $this->dateTime->method('gmtTimestamp')->willReturn($now);
+        $this->messageResource->expects($this->exactly(4))->method('getExpiredRelationIds')
+            ->willReturnMap([
+                [QueueManagement::MESSAGE_STATUS_COMPLETE, $now - 60, ['11', '12']],
+                [QueueManagement::MESSAGE_STATUS_ERROR, $now - 120, ['13']],
+                [QueueManagement::MESSAGE_STATUS_NEW, $now - 180, ['14']],
+                [QueueManagement::MESSAGE_STATUS_IN_PROGRESS, $now - 240, ['99']],
+            ]);
+        $marked = [];
+        $this->messageResource->expects($this->exactly(3))->method('markForDelete')
+            ->willReturnCallback(function (array $relationIds, int $status) use (&$marked) {
+                $marked[$status] = $relationIds;
+            });
+        $this->messageResource->expects($this->once())->method('pushBackForRetry')->with('99');
         $this->messageResource->expects($this->once())->method('deleteMarkedMessages');
+
+        $this->queueManagement->markMessagesForDelete();
+
+        $this->assertSame(
+            [
+                QueueManagement::MESSAGE_STATUS_COMPLETE => ['11', '12'],
+                QueueManagement::MESSAGE_STATUS_ERROR => ['13'],
+                QueueManagement::MESSAGE_STATUS_NEW => ['14'],
+            ],
+            $marked
+        );
+    }
+
+    /**
+     * Statuses with lifetime 0 are not cleaned up.
+     *
+     * @return void
+     */
+    public function testMarkMessagesForDeleteSkipsStatusesWithoutLifetime()
+    {
+        $this->mockLifetimes(0, 2, 0, 0);
+        $this->dateTime->method('gmtTimestamp')->willReturn(1486741063);
+        $this->messageResource->expects($this->once())->method('getExpiredRelationIds')
+            ->with(QueueManagement::MESSAGE_STATUS_ERROR, 1486741063 - 120)
+            ->willReturn([]);
+        $this->messageResource->expects($this->never())->method('pushBackForRetry');
+        $this->messageResource->expects($this->once())->method('deleteMarkedMessages');
+
         $this->queueManagement->markMessagesForDelete();
     }
 
     /**
-     * Create mock of MessageStatus method.
+     * Configure message lifetimes in minutes.
      *
-     * @return MockObject
+     * @param int $complete
+     * @param int $error
+     * @param int $new
+     * @param int $inProgress
+     * @return void
      */
-    private function getMessageStatusMock()
+    private function mockLifetimes(int $complete, int $error, int $new, int $inProgress): void
     {
-        $messageStatus = $this->createPartialMockWithReflection(
-            MessageStatus::class,
-            ['getStatus', 'setStatus', 'getUpdatedAt', 'save', 'getId']
-        );
-        $messageStatus->expects($this->once())->method('getUpdatedAt')->willReturn('2010-01-01 00:00:00');
-        return $messageStatus;
+        $this->scopeConfig->method('getValue')->willReturnMap([
+            [QueueManagement::XML_PATH_SUCCESSFUL_MESSAGES_LIFETIME, ScopeInterface::SCOPE_STORE, null, $complete],
+            [QueueManagement::XML_PATH_FAILED_MESSAGES_LIFETIME, ScopeInterface::SCOPE_STORE, null, $error],
+            [QueueManagement::XML_PATH_NEW_MESSAGES_LIFETIME, ScopeInterface::SCOPE_STORE, null, $new],
+            [QueueManagement::XML_PATH_RETRY_IN_PROGRESS_AFTER, ScopeInterface::SCOPE_STORE, null, $inProgress],
+        ]);
     }
 
     /**
