@@ -12,6 +12,7 @@ use Magento\Framework\Cache\Backend\Database;
 use Magento\Framework\Cache\CacheConstants;
 use Magento\Framework\Cache\Frontend\Adapter\Symfony\MagentoDatabaseAdapter;
 use Magento\Framework\DB\Adapter\AdapterInterface as DbAdapterInterface;
+use Magento\Framework\DB\Select;
 use Magento\Framework\Serialize\Serializer\Serialize;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -85,6 +86,20 @@ class MagentoDatabaseAdapterTest extends TestCase
     }
 
     /**
+     * Resolving a table or connection can load configuration through the still-initializing cache pool.
+     */
+    public function testConstructionDoesNotAccessTheDatabase(): void
+    {
+        $resource = $this->createMock(ResourceConnection::class);
+        $resource->expects($this->never())->method('getConnection');
+        $resource->expects($this->never())->method('getTableName');
+
+        $adapter = new MagentoDatabaseAdapter($resource, $this->serializerMock);
+
+        $this->assertInstanceOf(Database::class, $adapter->getBackend());
+    }
+
+    /**
      * Test constructor with empty namespace
      */
     public function testConstructorWithEmptyNamespace(): void
@@ -97,6 +112,24 @@ class MagentoDatabaseAdapterTest extends TestCase
         );
 
         $this->assertInstanceOf(Database::class, $adapter->getBackend());
+    }
+
+    /**
+     * Rows of the Zend based cache contain the plain string. They must be replaced instead of failing every request.
+     */
+    public function testGetItemTreatsUnreadableRowAsMiss(): void
+    {
+        $select = $this->createStub(Select::class);
+        $select->method('from')->willReturnSelf();
+        $select->method('where')->willReturnSelf();
+        $this->dbAdapterMock->method('select')->willReturn($select);
+        $this->dbAdapterMock->method('fetchOne')->willReturn('{"system":"plain JSON"}');
+        $adapter = new MagentoDatabaseAdapter($this->resourceMock, new Serialize(), 'test_', 3600);
+
+        $item = $adapter->getItem('SYSTEM_DEFAULT');
+
+        self::assertFalse($item->isHit());
+        self::assertNull($item->get());
     }
 
     /**
@@ -353,9 +386,10 @@ class MagentoDatabaseAdapterTest extends TestCase
     {
         $backendMock = $this->getMockBuilder(Database::class)
             ->disableOriginalConstructor()
-            ->onlyMethods(['clean'])
+            ->onlyMethods(['clean', 'save'])
             ->getMock();
 
+        $backendMock->expects($this->never())->method('save');
         $backendMock
             ->expects($this->once())
             ->method('clean')
@@ -366,9 +400,11 @@ class MagentoDatabaseAdapterTest extends TestCase
         $backendProperty = $reflection->getProperty('backend');
         $backendProperty->setValue($this->adapter, $backendMock);
 
-        $result = $this->adapter->clear();
-
-        $this->assertTrue($result);
+        $item = new CacheItem();
+        (new \ReflectionProperty(CacheItem::class, 'key'))->setValue($item, 'pending');
+        self::assertTrue($this->adapter->saveDeferred($item->set('before')));
+        self::assertTrue($this->adapter->clear());
+        self::assertTrue($this->adapter->commit());
     }
 
     /**

@@ -155,8 +155,8 @@ class SymfonyAdapterProvider implements ResetAfterRequestInterface
             $adapter = $this->createFilesystemAdapter($backendOptions, $namespace, $defaultLifetime);
         }
 
-        // Skip TagAwareAdapter for Redis/Filesystem (native tag support)
-        if (in_array($resolvedType, ['redis', 'filesystem'], true)) {
+        // The database already indexes tags. A versioning wrapper would read one row per tag on every hit.
+        if ($adapter instanceof MagentoDatabaseAdapter || in_array($resolvedType, ['redis', 'filesystem'], true)) {
             return $adapter;
         }
 
@@ -180,6 +180,10 @@ class SymfonyAdapterProvider implements ResetAfterRequestInterface
         bool $isPageCache = false,
         array $backendOptions = []
     ): TagAdapterInterface {
+        if ($cachePool instanceof MagentoDatabaseAdapter) {
+            return $cachePool;
+        }
+
         // Resolve backend type
         $backendTypeLower = strtolower($backendType);
         $resolvedType = $this->adapterTypeMap[$backendTypeLower] ?? 'filesystem';

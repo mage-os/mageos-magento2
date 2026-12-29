@@ -18,6 +18,7 @@ use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\Cache\Adapter\TagAwareAdapterInterface;
 use Symfony\Component\Cache\CacheItem;
+use Symfony\Component\Cache\PruneableInterface;
 
 /**
  * Symfony Cache adapter for Magento
@@ -579,9 +580,8 @@ class Symfony implements FrontendInterface
      */
     private function cleanOld(CacheItemPoolInterface $cache): bool
     {
-        // Symfony handles expiration automatically
-        // This is a no-op as expired items are not returned
-        return true;
+        // Expired items are never returned. Only a backend without its own expiration has to remove them.
+        return !$this->adapter instanceof PruneableInterface || $this->adapter->prune();
     }
 
     /**
