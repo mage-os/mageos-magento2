@@ -94,7 +94,10 @@ class DeleteAssetsTest extends TestCase
         return [
             [['testDirectory/path.png']],
             [['anotherDirectory/path.jpg']],
-            [['path.jpg']]
+            [['path.jpg']],
+            [['testDir']],
+            [['testDirectory/path']],
+            [['testdirectory']]
         ];
     }
 }
