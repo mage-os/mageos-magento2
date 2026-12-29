@@ -41,7 +41,7 @@
         </settings>
         <bookmark name="bookmarks"/>
         <columnsControls name="columns_controls"/>
-        <filters name="listing_filters">
+        <filters name="listing_filters" component="Magento_Catalog/js/components/product-grid-filters">
             <filterSelect name="store_id" provider="${ $.parentName }">
                 <settings>
                     <options class="Magento\Store\Ui\Component\Listing\Column\Store\Options"/>

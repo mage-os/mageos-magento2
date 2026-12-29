@@ -17,6 +17,7 @@ use Magento\TestFramework\Fixture\AppArea;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 use Magento\TestFramework\TestCase\AbstractBackendController;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Verify category filtering and labels in the Admin product listing.
@@ -67,20 +68,32 @@ class GridCategoryFilterTest extends AbstractBackendController
 
     /**
      * Products matching multiple selected categories must count only once.
+     *
+     * @param bool $asString
      */
-    public function testMultipleSelections(): void
+    #[DataProvider('multipleSelectionsProvider')]
+    public function testMultipleSelections(bool $asString): void
     {
         $fixtures = DataFixtureStorageManager::getStorage();
-        $data = $this->getGridData(['category_id' => [
-            $fixtures->get('parent')->getId(),
-            $fixtures->get('child')->getId(),
-        ]]);
+        $ids = [$fixtures->get('parent')->getId(), $fixtures->get('child')->getId()];
+        $data = $this->getGridData(['category_id' => $asString ? implode(',', $ids) : $ids]);
 
         self::assertEquals(3, $data['totalRecords']);
         self::assertEqualsCanonicalizing(
             ['grid-parent', 'grid-child', 'grid-both'],
             array_column($data['items'], 'sku')
         );
+    }
+
+    /**
+     * @return array
+     */
+    public static function multipleSelectionsProvider(): array
+    {
+        return [
+            'category ID array' => [false],
+            'comma-separated category IDs' => [true],
+        ];
     }
 
     /**
