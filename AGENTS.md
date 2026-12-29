@@ -32,6 +32,7 @@ bin/magento module:enable --all && bin/magento setup:di:compile
 
 ## Code rules
 
+- Apply the [secure development checklist](https://devdocs.mage-os.org/docs/main/best-practices-for-secure-development) when writing or reviewing code. Check permissions and record ownership on the server. Validate input, preserve CSRF protection, bind SQL values and escape output for its context. Keep secrets out of logs and private data out of shared caches.
 - **Backward compatibility:** no changes to public/protected signatures or `@api` interfaces. New constructor deps go last as `?Foo $foo = null` with `$foo ?? ObjectManager::getInstance()->get(Foo::class)`; no other ObjectManager use.
 - **PHP 8.3 must work** (CI tests 8.4 only). No property hooks, asymmetric visibility, or `new Foo()->bar()`; guard newer APIs with `PHP_VERSION_ID`.
 - **Constructors must be side-effect free.** On PHP 8.4 compiled DI returns lazy ghosts, so constructors run on first use, not at injection. Tests build eagerly and won't catch this. A class that must construct eagerly gets `#[\Magento\Framework\ObjectManager\Attribute\NonLazy]`.
@@ -41,6 +42,7 @@ bin/magento module:enable --all && bin/magento setup:di:compile
 
 ## Tests (PHPUnit 12)
 
+- When changing access controls, test both allowed and denied requests. For customer-owned records, verify that one customer cannot read or change another customer's data.
 - Use attributes: `#[DataProvider('x')]` with `public static` providers. `@dataProvider` annotations are silently ignored. `addMethods()`, `withConsecutive()`, `getMockForAbstractClass()` are gone; use `Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait` (`createPartialMockWithReflection()`, `createInvocationMatcher()`).
 - Integration fixtures: prefer `Magento\TestFramework\Fixture` attributes (`#[DataFixture]`, `#[DbIsolation]`, `#[Config]`, ...) over `@magentoDataFixture`.
 - Abstract base classes end in `TestCase`, not `Test` (PHPUnit warns, which fails CI).
