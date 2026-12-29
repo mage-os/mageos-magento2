@@ -9,10 +9,12 @@ namespace Magento\ConfigurableImportExport\Test\Unit\Model\Export;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\ResourceModel\Eav\Attribute as ProductAttribute;
 use Magento\Catalog\Model\ResourceModel\Product\Collection as ProductCollection;
 use Magento\CatalogImportExport\Model\Import\Product as ImportProduct;
 use Magento\ConfigurableImportExport\Model\Export\RowCustomizer as ExportRowCustomizer;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable as ConfigurableProductType;
+use Magento\ConfigurableProduct\Model\Product\Type\Configurable\Attribute as ConfigurableAttribute;
 use Magento\Eav\Model\Entity\Attribute\AbstractAttribute;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager as ObjectManagerHelper;
 use Magento\ImportExport\Model\Import;
@@ -172,16 +174,76 @@ class RowCustomizerTest extends TestCase
         ];
     }
 
-    private function initConfigurableData()
+    /**
+     * @param string|null $label
+     * @param bool $useDefault
+     * @param string $expectedLabel
+     * @return void
+     */
+    #[DataProvider('variationLabelsDataProvider')]
+    public function testPrepareDataVariationLabels(?string $label, bool $useDefault, string $expectedLabel): void
     {
+        $this->initConfigurableData($label, $useDefault, $expectedLabel);
+        $data = $this->exportRowCustomizer->addData([], self::$productId);
+        $this->assertSame(
+            'code_of_attribute=' . $expectedLabel . ',code_of_attribute_2=Super attribute label 2',
+            $data['configurable_variation_labels']
+        );
+        $this->assertSame(
+            'sku=_sku_,code_of_attribute=Option Title,code_of_attribute_2=Option Title 2'
+                . '|sku=_sku_2,code_of_attribute=Option Title A,code_of_attribute_2=Option Title B',
+            $data['configurable_variations']
+        );
+    }
+
+    /**
+     * @return array
+     */
+    public static function variationLabelsDataProvider(): array
+    {
+        return [
+            'custom label' => ['Pick a colour', false, 'Pick a colour'],
+            'use default label' => ['Pick a colour', true, 'Super attribute label'],
+            'missing label' => [null, false, 'Super attribute label']
+        ];
+    }
+
+    /**
+     * @param string|null $label
+     * @param bool $useDefault
+     * @param string $expectedLabel
+     * @return void
+     */
+    private function initConfigurableData(
+        ?string $label = null,
+        bool $useDefault = false,
+        string $expectedLabel = 'Super attribute label'
+    ) {
         $productIds = [1, 2, 3];
         $expectedConfigurableData = $this->getExpectedConfigurableData();
+        $expectedConfigurableData[self::$productId]['configurable_variation_labels'] =
+            'code_of_attribute=' . $expectedLabel . ',code_of_attribute_2=Super attribute label 2';
         $productMock = $this->createProductMock();
 
         $superAttributes = [
             $this->createSuperAttributeMock('code_of_attribute', 'Super attribute label'),
             $this->createSuperAttributeMock('code_of_attribute_2', 'Super attribute label 2')
         ];
+        $configurableAttributes = [];
+        foreach ($superAttributes as $index => $superAttribute) {
+            $attribute = $this->getMockBuilder(ConfigurableAttribute::class)
+                ->disableOriginalConstructor()
+                ->onlyMethods([])
+                ->getMock();
+            $attribute->setData('product_attribute', $superAttribute);
+            if ($index === 0) {
+                $attribute->addData(['label' => $label, 'use_default' => $useDefault]);
+            }
+            $configurableAttributes[] = $attribute;
+        }
+        $this->configurableProductTypeMock->method('getConfigurableAttributes')
+            ->with($productMock)
+            ->willReturn($configurableAttributes);
         $childProducts = [
             $this->createChildProductMock(
                 '_sku_',
@@ -233,9 +295,10 @@ class RowCustomizerTest extends TestCase
      */
     private function createSuperAttributeMock(string $code, string $label)
     {
-        $attribute = $this->createMock(AbstractAttribute::class);
+        $attribute = $this->createMock(ProductAttribute::class);
         $attribute->method('getAttributeCode')->willReturn($code);
         $attribute->method('getDefaultFrontendLabel')->willReturn($label);
+        $attribute->method('getStoreLabel')->willReturn($label);
         return $attribute;
     }
 

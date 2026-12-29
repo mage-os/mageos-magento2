@@ -15,6 +15,11 @@ use Psr\Cache\CacheItemPoolInterface;
 class FilesystemTagAdapter implements TagAdapterInterface
 {
     /**
+     * Limits reopen retries after a concurrent unlink() so contention cannot cause an infinite loop.
+     */
+    private const MUTATE_MAX_ATTEMPTS = 50;
+
+    /**
      * @var CacheItemPoolInterface
      */
     private CacheItemPoolInterface $cachePool;
@@ -69,7 +74,22 @@ class FilesystemTagAdapter implements TagAdapterInterface
         }
 
         $content = @file_get_contents($file);
-        if ($content === false || $content === '') {
+        if ($content === false) {
+            return [];
+        }
+
+        return $this->parseIds($content);
+    }
+
+    /**
+     * Parse the body of a tag file (one id per line) into an array of ids
+     *
+     * @param string $content
+     * @return array
+     */
+    private function parseIds(string $content): array
+    {
+        if ($content === '') {
             return [];
         }
 
@@ -79,33 +99,73 @@ class FilesystemTagAdapter implements TagAdapterInterface
     }
 
     /**
-     * Write IDs to a tag file
+     * Read, change and write a tag file while holding one exclusive lock
+     *
+     * Holding the lock across the whole read-modify-write stops concurrent writers from overwriting each
+     * other's updates. $transform receives the current ids and returns the new ids, or null to leave the
+     * file untouched. An empty result removes the file.
      *
      * @param string $tag
-     * @param array $ids
+     * @param callable $transform fn(array $ids): ?array
      * @return void
+     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     * @SuppressWarnings(PHPMD.NPathComplexity)
      */
-    private function setTagIds(string $tag, array $ids): void
+    private function mutateTagFileLocked(string $tag, callable $transform): void
     {
         $file = $this->getTagFile($tag);
-
-        if (empty($ids)) {
-            // Remove tag file if no IDs
-            @unlink($file);
-            return;
-        }
 
         // Ensure directory exists before writing (defensive check)
         if (!is_dir($this->tagDirectory)) {
             @mkdir($this->tagDirectory, 0770, true);
         }
 
-        // Write IDs, one per line, with trailing newline
-        $content = implode("\n", $ids) . "\n";
-        if (@file_put_contents($file, $content, LOCK_EX) === false) {
-            throw new \RuntimeException(
-                sprintf('Failed to write tag file: %s', $file)
-            );
+        // Another process may unlink the file between fopen() and flock(). Writing then would go to an
+        // orphaned inode, so check the locked handle still is the file on disk and reopen if it is not.
+        for ($attempt = 0; $attempt < self::MUTATE_MAX_ATTEMPTS; $attempt++) {
+            $fp = @fopen($file, 'c+');
+            if ($fp === false) {
+                return;
+            }
+
+            if (!flock($fp, LOCK_EX)) {
+                fclose($fp);
+                return;
+            }
+
+            clearstatcache(true, $file);
+            $held = @fstat($fp);
+            $onDisk = @stat($file);
+            if ($held === false || $onDisk === false
+                || $held['ino'] !== $onDisk['ino'] || $held['dev'] !== $onDisk['dev']) {
+                flock($fp, LOCK_UN);
+                fclose($fp);
+                continue;
+            }
+
+            try {
+                $content = stream_get_contents($fp);
+                $new = $transform($this->parseIds($content !== false ? $content : ''));
+
+                if ($new === null) {
+                    return;
+                }
+
+                ftruncate($fp, 0);
+                if (empty($new)) {
+                    // Unlink while still holding the lock, so a membership another worker writes
+                    // after us is not dropped.
+                    @unlink($file);
+                } else {
+                    rewind($fp);
+                    fwrite($fp, implode("\n", $new) . "\n");
+                    fflush($fp);
+                }
+            } finally {
+                flock($fp, LOCK_UN);
+                fclose($fp);
+            }
+            return;
         }
     }
 
@@ -118,11 +178,13 @@ class FilesystemTagAdapter implements TagAdapterInterface
      */
     private function addIdToTag(string $tag, string $id): void
     {
-        $ids = $this->getTagIds($tag);
-        if (!in_array($id, $ids, true)) {
+        $this->mutateTagFileLocked($tag, static function (array $ids) use ($id) {
+            if (in_array($id, $ids, true)) {
+                return null;
+            }
             $ids[] = $id;
-            $this->setTagIds($tag, $ids);
-        }
+            return $ids;
+        });
     }
 
     /**
@@ -134,13 +196,14 @@ class FilesystemTagAdapter implements TagAdapterInterface
      */
     private function removeIdFromTag(string $tag, string $id): void
     {
-        $ids = $this->getTagIds($tag);
-        $key = array_search($id, $ids, true);
-
-        if ($key !== false) {
+        $this->mutateTagFileLocked($tag, static function (array $ids) use ($id) {
+            $key = array_search($id, $ids, true);
+            if ($key === false) {
+                return null;
+            }
             unset($ids[$key]);
-            $this->setTagIds($tag, array_values($ids));
-        }
+            return array_values($ids);
+        });
     }
 
     /**

@@ -29,8 +29,9 @@ class City extends AbstractValidator
      * ,: Comma.
      * &: Ampersand.
      * (): Parentheses.
+     * /: Forward slash.
      */
-    private const PATTERN_CITY = '/^[\p{L}\p{M}\d\s\-_\'’\.,&\(\)]{1,100}$/u';
+    private const PATTERN_CITY = '/^[\p{L}\p{M}\d\s\-_\'’\.,&\(\)\/]{1,100}$/u';
 
     /**
      * Validate city fields.
@@ -43,7 +44,7 @@ class City extends AbstractValidator
         if (!$this->isValidCity($customer->getCity())) {
             parent::_addMessages([[
                 'city' => "Invalid City. Please use letters, numbers, spaces,
-                and the following characters: - _ ' ’ . , & ( )"
+                and the following characters: - _ ' ’ . , & ( ) /"
             ]]);
         }
 

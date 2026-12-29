@@ -41,4 +41,30 @@ class SearchEngineDetectorTest extends TestCase
 
         $this->expectNotToPerformAssertions();
     }
+
+    /**
+     * @param array $response
+     * @param string|null $expected
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('engineResponses')]
+    public function testDetectEngineOnlyReturnsEnginesSetupInstallAccepts(array $response, ?string $expected): void
+    {
+        $method = new \ReflectionMethod($this->detector, 'detectEngine');
+
+        $this->assertSame($expected, $method->invoke($this->detector, $response));
+    }
+
+    /**
+     * @return array<string, array{array, string|null}>
+     */
+    public static function engineResponses(): array
+    {
+        return [
+            'OpenSearch' => [['version' => ['number' => '3.4.0', 'distribution' => 'opensearch']], 'opensearch'],
+            'Elasticsearch 8' => [['version' => ['number' => '8.11.1']], 'elasticsearch8'],
+            'Elasticsearch 7 is not supported' => [['version' => ['number' => '7.17.9']], null],
+            'Elasticsearch 6 is not supported' => [['version' => ['number' => '6.8.23']], null],
+            'unknown distribution' => [['version' => ['number' => '1.0.0', 'distribution' => 'other']], null],
+        ];
+    }
 }

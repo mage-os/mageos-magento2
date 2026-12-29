@@ -80,7 +80,7 @@
         "php-db/phpdb": "^0.4",
         "phpseclib/mcrypt_compat": "^2.0",
         "phpseclib/phpseclib": "^3.0",
-        "predis/predis": "^3.8",
+        "predis/predis": "^3.8.2",
         "psr/log": "^2 || ^3",
         "ramsey/uuid": "^4.2",
         "spomky-labs/aes-key-wrap": "^7.0",
@@ -352,6 +352,7 @@
             "Magento\\Framework\\": "lib/internal/Magento/Framework/",
             "Magento\\Setup\\": "setup/src/Magento/Setup/",
             "Magento\\": "app/code/Magento/",
+            "Magento\\Customer\\": "app/code/Magento/Wishlist/BackwardCompatibility/Customer/",
             "MageOS\\Installer\\": "setup/src/MageOS/Installer/"
         },
         "psr-0": {
