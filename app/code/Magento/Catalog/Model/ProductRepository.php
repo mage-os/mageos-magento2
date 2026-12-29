@@ -50,8 +50,10 @@ class ProductRepository implements \Magento\Catalog\Api\ProductRepositoryInterfa
 {
     /**
      * Alias of the joined price to sort by; sorting by "price" itself drops products without a price index row
+     *
+     * It starts with an underscore because attribute codes start with a letter, so it cannot hide an attribute.
      */
-    private const PRICE_SORT_ALIAS = 'price_sort';
+    private const PRICE_SORT_ALIAS = '_price_sort';
 
     /**
      * @var \Magento\Catalog\Api\ProductCustomOptionRepositoryInterface
