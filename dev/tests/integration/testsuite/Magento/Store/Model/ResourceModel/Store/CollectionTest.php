@@ -37,7 +37,7 @@ class CollectionTest extends \PHPUnit\Framework\TestCase
         $quote = $this->_getQuoteIdentifierSymbol();
 
         $this->assertMatchesRegularExpression(
-            "/{$quote}store_id{$quote} > '?0/",
+            "/{$quote}store_id{$quote} > (?:0|'0')(?=\s|\)|$)/",
             (string)$this->_collection->getSelect()
         );
     }
