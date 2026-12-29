@@ -166,7 +166,7 @@ class Argument implements FieldInterface
     }
 
     /**
-     * Return defaultValue if argument is a scalar and has a configured defaultValue. Otherwise return an empty string.
+     * Return the configured default value, also for enum arguments, or null if there is none.
      *
      * @return string|null
      */
