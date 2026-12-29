@@ -107,6 +107,7 @@ class Symfony implements FrontendInterface
      * @param TagAdapterInterface|null $adapter Backend-specific tag adapter
      * @param int $defaultLifetime Default cache lifetime in seconds
      * @param string $idPrefix Cache ID prefix
+     * @param Closure|null $adapterFactory Factory that creates the tag adapter for a pool, used after a fork
      */
     public function __construct(
         Closure $cacheFactory,
