@@ -98,7 +98,7 @@ class AdminUsersFixture extends Fixture
                 ->setFirstName('Firstname')
                 ->setLastName('Lastname')
                 ->setUserName('admin' . $i)
-                ->setPassword('123123q')
+                ->setPassword('123123qa123123q')
                 ->setIsActive(1);
             $adminUser->save();
         }

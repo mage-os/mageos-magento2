@@ -266,7 +266,7 @@ class Configurable extends \Magento\Catalog\Block\Product\View\AbstractView
                         'thumb' => $image->getData('small_image_url'),
                         'img' => $image->getData('medium_image_url'),
                         'full' => $image->getData('large_image_url'),
-                        'caption' => $image->getLabel(),
+                        'caption' => $image->getLabel() ?: $product->getName(),
                         'position' => $image->getPosition(),
                         'isMain' => $image->getFile() == $product->getImage(),
                         'type' =>  $image->getMediaType() ? str_replace('external-', '', $image->getMediaType()) : '',

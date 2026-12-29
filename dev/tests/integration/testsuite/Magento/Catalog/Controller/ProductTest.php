@@ -328,7 +328,7 @@ class ProductTest extends AbstractController
         $html = $this->getResponse()->getBody();
         $this->assertNotEmpty(
             Xpath::getElementsCountForXpath(
-                '//*[@itemprop="image"]',
+                '//*[@itemprop="image"][@href != ""]',
                 $html
             ),
             'itemprop image doesn\'t match for product type '.$product->getTypeId()

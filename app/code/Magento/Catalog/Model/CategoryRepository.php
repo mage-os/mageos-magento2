@@ -97,6 +97,7 @@ class CategoryRepository implements CategoryRepositoryInterface, ResetAfterReque
             ->toNestedArray($category, [], CategoryInterface::class);
         $existingData = array_diff_key($existingData, array_flip(['path', 'level', 'parent_id']));
         $existingData['store_id'] = $storeId;
+        $arrayAttributeCodes = [];
 
         if ($category->getId()) {
             $metadata = $this->getMetadataPool()->getMetadata(
@@ -125,10 +126,20 @@ class CategoryRepository implements CategoryRepositoryInterface, ResetAfterReque
             $existingData['path'] = $parentCategory->getPath();
             $existingData['parent_id'] = $parentId;
             $existingData['level'] = null;
+            foreach ($category->getCustomAttributes() ?? [] as $attribute) {
+                if (is_array($attribute->getValue())) {
+                    $arrayAttributeCodes[] = $attribute->getAttributeCode();
+                }
+            }
         }
         $this->populateWithValues->execute($category, $existingData);
         try {
             $this->validateCategory($category);
+            // getData() prefers custom attributes, so array input has to be replaced with its validated value.
+            // Other values must stay as they are: "path" is a custom attribute as well and changes during save.
+            foreach ($arrayAttributeCodes as $code) {
+                $category->setCustomAttribute($code, $category->getData($code));
+            }
             $this->categoryResource->save($category);
         } catch (\Exception $e) {
             throw new CouldNotSaveException(
