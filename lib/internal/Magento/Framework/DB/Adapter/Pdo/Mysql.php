@@ -2239,8 +2239,10 @@ class Mysql extends \Zend_Db_Adapter_Pdo_Mysql implements AdapterInterface, Rese
      * Put rows in the order of the primary key, so that all processes lock the same rows in the same order
      *
      * InnoDB locks the rows of a statement one after another. Two processes that write the same rows in a different
-     * order wait for each other, which is a deadlock. Rows without a key keep their order, because it decides which
-     * ids they get.
+     * order wait for each other, which is a deadlock.
+     *
+     * The rows keep their order when it can change the result: if the table has another unique key, one row can update
+     * or free the values of another one, and a row without an ID gets the next ID after the rows before it.
      *
      * @param string $table
      * @param array[] $rows
@@ -2251,17 +2253,28 @@ class Mysql extends \Zend_Db_Adapter_Pdo_Mysql implements AdapterInterface, Rese
         if (count($rows) < 2) {
             return $rows;
         }
-        $key = $this->getIndexList($table)['PRIMARY']['COLUMNS_LIST'] ?? [];
-        if (!$key || array_diff($key, array_keys(reset($rows)))) {
+        $key = [];
+        foreach ($this->getIndexList($table) as $index) {
+            if ($index['INDEX_TYPE'] === AdapterInterface::INDEX_TYPE_PRIMARY) {
+                $key = $index['COLUMNS_LIST'];
+            } elseif ($index['INDEX_TYPE'] === AdapterInterface::INDEX_TYPE_UNIQUE) {
+                return $rows;
+            }
+        }
+        if (!$key) {
             return $rows;
         }
         $order = [];
         foreach ($rows as $position => $row) {
             foreach ($key as $column) {
-                if (!is_numeric($row[$column])) {
+                if (!isset($row[$column]) || !is_numeric($row[$column])) {
                     return $rows;
                 }
                 $order[$position][] = $row[$column] + 0;
+            }
+            // Zero in the first column of the key can mean a new ID
+            if ($order[$position][0] <= 0) {
+                return $rows;
             }
         }
         // The sort is stable: of two rows with the same key the last one still wins.

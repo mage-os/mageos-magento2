@@ -414,19 +414,24 @@ class MysqlTest extends TestCase
     }
 
     /**
-     * Rows go to the database in the order of the primary key if it is made of numbers, otherwise as they are
+     * Rows go to the database in the order of the primary key if this cannot change the result, otherwise as they are
      *
      * @param array $key
      * @param array $rows
      * @param array $expected
+     * @param string $otherIndexType
      */
     #[DataProvider('rowsOfUpsertDataProvider')]
-    public function testInsertOnDuplicateOrdersRowsByPrimaryKey(array $key, array $rows, array $expected): void
-    {
+    public function testInsertOnDuplicateOrdersRowsByPrimaryKey(
+        array $key,
+        array $rows,
+        array $expected,
+        string $otherIndexType = AdapterInterface::INDEX_TYPE_INDEX
+    ): void {
         $adapter = $this->getMysqlPdoAdapterMock(['query', 'getIndexList']);
-        $indexes = ['UNQ' => ['COLUMNS_LIST' => ['store_id']]];
+        $indexes = ['OTHER' => ['COLUMNS_LIST' => ['store_id'], 'INDEX_TYPE' => $otherIndexType]];
         if ($key) {
-            $indexes['PRIMARY'] = ['COLUMNS_LIST' => $key];
+            $indexes['PRIMARY'] = ['COLUMNS_LIST' => $key, 'INDEX_TYPE' => AdapterInterface::INDEX_TYPE_PRIMARY];
         }
         $adapter->method('getIndexList')->with('some_table')->willReturn($indexes);
         $adapter->expects($this->once())
@@ -435,6 +440,22 @@ class MysqlTest extends TestCase
             ->willReturn($this->createMock(\Zend_Db_Statement_Pdo::class));
 
         $adapter->insertOnDuplicate('some_table', $rows, ['qty']);
+    }
+
+    /**
+     * A row without a part of the key is reported as before
+     */
+    public function testInsertOnDuplicateReportsAnIncompleteRow(): void
+    {
+        $adapter = $this->getMysqlPdoAdapterMock(['query', 'getIndexList']);
+        $adapter->method('getIndexList')->willReturn(
+            ['PRIMARY' => ['COLUMNS_LIST' => ['product_id'], 'INDEX_TYPE' => AdapterInterface::INDEX_TYPE_PRIMARY]]
+        );
+        $adapter->expects($this->never())->method('query');
+
+        $this->expectException(\Zend_Db_Exception::class);
+        $this->expectExceptionMessage('Invalid data for insert');
+        $adapter->insertOnDuplicate('some_table', [['product_id' => 2, 'qty' => 1], ['qty' => 2]], ['qty']);
     }
 
     /**
@@ -456,6 +477,17 @@ class MysqlTest extends TestCase
             'the key has a text' => [['product_id', 'qty'], $unordered, $unordered],
             'the rows have no key, they get new ids' => [['id'], $unordered, $unordered],
             'the table has no key' => [[], $unordered, $unordered],
+            'another unique key can decide which row is updated' => [
+                ['product_id', 'store_id'],
+                $unordered,
+                $unordered,
+                AdapterInterface::INDEX_TYPE_UNIQUE,
+            ],
+            'one of the rows gets a new id' => [
+                ['product_id'],
+                [$third, ['product_id' => 0] + $first],
+                [$third, ['product_id' => 0] + $first],
+            ],
         ];
     }
 

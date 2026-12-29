@@ -7,6 +7,7 @@ namespace Magento\Framework\DB\Adapter\Pdo;
 
 use Magento\Framework\App\ResourceConnection;
 use Magento\TestFramework\Helper\CacheCleaner;
+use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Ddl\Table;
 use Magento\TestFramework\Helper\Bootstrap;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -292,6 +293,75 @@ class MysqlTest extends \PHPUnit\Framework\TestCase
                 'options' => ['unsigned' => true, 'nullable' => false,],
                 'expected' => false,
             ]
+        ];
+    }
+
+    /**
+     * The result of an insert with updates is the one of the rows in the order in which they are given
+     *
+     * @param bool $hasUniqueKey
+     * @param array $existing
+     * @param array $rows
+     * @param array $expected
+     */
+    #[DataProvider('rowsOfUpsertDataProvider')]
+    public function testInsertOnDuplicateKeepsTheMeaningOfTheOrder(
+        bool $hasUniqueKey,
+        array $existing,
+        array $rows,
+        array $expected
+    ): void {
+        $adapter = $this->getDbAdapter();
+        $tableName = $this->resourceConnection->getTableName('table_for_upsert_order');
+        $table = $adapter->newTable($tableName)
+            ->addColumn('id', Table::TYPE_INTEGER, null, ['identity' => true, 'nullable' => false, 'primary' => true])
+            ->addColumn('code', Table::TYPE_TEXT, 20, ['nullable' => false])
+            ->addColumn('qty', Table::TYPE_INTEGER);
+        if ($hasUniqueKey) {
+            $table->addIndex('UNQ_CODE', ['code'], ['type' => AdapterInterface::INDEX_TYPE_UNIQUE]);
+        }
+        $adapter->createTable($table);
+        try {
+            $adapter->insertMultiple($tableName, $existing);
+            $adapter->insertOnDuplicate($tableName, $rows, ['code', 'qty']);
+            $select = $adapter->select()->from($tableName, ['id', 'code', 'qty'])->order('id');
+            $this->assertEquals($expected, $adapter->fetchAll($select));
+        } finally {
+            $adapter->dropTable($tableName);
+        }
+    }
+
+    /**
+     * @return array
+     */
+    public static function rowsOfUpsertDataProvider(): array
+    {
+        $row = static fn (int $id, string $code, int $qty): array => ['id' => $id, 'code' => $code, 'qty' => $qty];
+        return [
+            'both rows update the same one by the unique key' => [
+                true,
+                [$row(5, 'default', 1)],
+                [$row(61, 'default', 8), $row(60, 'default', 11)],
+                [$row(5, 'default', 11)],
+            ],
+            'the second row takes the code that the first one has freed' => [
+                true,
+                [$row(1, 'default', 1), $row(2, 'north', 1)],
+                [$row(2, 'west', 2), $row(1, 'north', 2)],
+                [$row(1, 'north', 2), $row(2, 'west', 2)],
+            ],
+            'a new id comes after the given one' => [
+                false,
+                [$row(1, 'first', 1)],
+                [$row(2, 'second', 2), $row(0, 'third', 3)],
+                [$row(1, 'first', 1), $row(2, 'second', 2), $row(3, 'third', 3)],
+            ],
+            'the last of two rows with the same id wins' => [
+                false,
+                [$row(1, 'first', 1), $row(2, 'second', 1)],
+                [$row(2, 'second', 8), $row(1, 'first', 5), $row(2, 'second', 11)],
+                [$row(1, 'first', 5), $row(2, 'second', 11)],
+            ],
         ];
     }
 }
