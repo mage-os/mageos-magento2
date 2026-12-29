@@ -88,7 +88,8 @@ class GetAssetsKeywords implements GetAssetsKeywordsInterface
         $select = $connection->select()
             ->from(['k' => $this->resourceConnection->getTableName(self::TABLE_KEYWORD)])
             ->join(['ak' => $this->resourceConnection->getTableName(self::TABLE_ASSET_KEYWORD)], 'k.id = ak.keyword_id')
-            ->where('ak.asset_id IN (?)', $assetIds);
+            ->where('ak.asset_id IN (?)', $assetIds)
+            ->order('k.id');
         return $connection->query($select)->fetchAll();
     }
 
