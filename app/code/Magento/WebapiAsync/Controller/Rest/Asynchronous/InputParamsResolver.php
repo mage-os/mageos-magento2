@@ -176,13 +176,9 @@ class InputParamsResolver
 
             return $this->inputData;
         }
-        $inputData = $this->request->getRequestData();
-
-        $httpMethod = $this->request->getHttpMethod();
-        if ($httpMethod === RestRequest::HTTP_METHOD_DELETE) {
-            $requestBodyParams = $this->request->getBodyParams();
-            $inputData = array_merge($requestBodyParams, $inputData);
-        }
+        // The body of a bulk request is the list of entities. Route and query parameters, such as
+        // the "bySku" placeholder of /async/bulk/V1/products/bySku, are not entities.
+        $inputData = $this->request->getBodyParams();
 
         $this->inputData = array_map(function ($singleEntityParams) {
             if (is_array($singleEntityParams)) {

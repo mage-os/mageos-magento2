@@ -387,6 +387,33 @@ class MysqlTest extends TestCase
     }
 
     /**
+     * insertFromSelect must embed the assembled SELECT verbatim; callers such as the bundle price
+     * indexer rewrite its table aliases (e.g. "AS `idx`" -> "AS `idx` USE INDEX (PRIMARY)") afterwards.
+     */
+    public function testInsertFromSelectOnDuplicateKeepsSelectAliasesVerbatim(): void
+    {
+        $adapter = $this->getMysqlPdoAdapterMock([]);
+        $fields = ['entity_id', 'price'];
+        $select = $this->createMock(Select::class);
+        $select->method('getPart')->willReturn([['i', 'entity_id', null], ['idx', 'min_price', 'price']]);
+        $select->method('assemble')->willReturn(
+            'SELECT `i`.`entity_id`, `idx`.`min_price` AS `price` FROM `bundle_temp` AS `i`'
+            . ' INNER JOIN `price_replica` AS `idx` ON i.entity_id = idx.entity_id'
+        );
+
+        $sql = $adapter->insertFromSelect($select, 'bundle_sel_temp', $fields, AdapterInterface::INSERT_ON_DUPLICATE);
+
+        $this->assertSame(
+            'INSERT INTO `bundle_sel_temp` (`entity_id`, `price`) '
+            . 'SELECT `i`.`entity_id`, `idx`.`min_price` AS `price` FROM `bundle_temp` AS `i`'
+            . ' INNER JOIN `price_replica` AS `idx` ON i.entity_id = idx.entity_id'
+            . ' ON DUPLICATE KEY UPDATE `entity_id` = VALUES(`entity_id`), `price` = VALUES(`price`)',
+            $sql
+        );
+        $this->assertSame(1, substr_count($sql, 'AS `idx`'));
+    }
+
+    /**
      * Test that column names are quoted in ON DUPLICATE KEY UPDATE section
      */
     public function testInsertOnDuplicateWithQuotedColumnName()
@@ -411,6 +438,43 @@ class MysqlTest extends TestCase
             ->willReturn($stmtMock);
 
         $adapter->insertOnDuplicate($table, $data, $fields);
+    }
+
+    /**
+     * Test that insertArray() renders ON DUPLICATE KEY UPDATE with the INSERT_ON_DUPLICATE strategy
+     */
+    public function testInsertArrayOnDuplicate(): void
+    {
+        $adapter = $this->getMysqlPdoAdapterMock([]);
+        $sqlQuery = "INSERT  INTO `some_table` (`id`,`select`) VALUES (?, ?), (?, ?) "
+            . "ON DUPLICATE KEY UPDATE `id` = VALUES(`id`), `select` = VALUES(`select`)";
+
+        $adapter->expects($this->once())
+            ->method('query')
+            ->with($sqlQuery, [1, 'a', 2, 'b'])
+            ->willReturn($this->createMock(\Zend_Db_Statement_Pdo::class));
+
+        $adapter->insertArray(
+            'some_table',
+            ['id', 'select'],
+            [[1, 'a'], [2, 'b']],
+            PdoMysqlAdapter::INSERT_ON_DUPLICATE
+        );
+    }
+
+    /**
+     * Test that insertArray() with no columns does not update every column on duplicate key
+     */
+    public function testInsertArrayOnDuplicateWithoutColumns(): void
+    {
+        $adapter = $this->getMysqlPdoAdapterMock(['query', 'describeTable']);
+        $adapter->expects($this->never())->method('describeTable');
+        $adapter->expects($this->once())
+            ->method('query')
+            ->with('INSERT  INTO `some_table` () VALUES ()', [])
+            ->willReturn($this->createMock(\Zend_Db_Statement_Pdo::class));
+
+        $adapter->insertArray('some_table', [], [[]], PdoMysqlAdapter::INSERT_ON_DUPLICATE);
     }
 
     /**

@@ -244,6 +244,92 @@ class SessionTest extends TestCase
         $this->assertEquals($redisConfigData[$configArrayKey], $optionValue);
     }
 
+    public function testCreateConfigWithValkeyInput(): void
+    {
+        $this->deploymentConfigMock->expects($this->any())->method('get')->willReturn('');
+
+        $options = [
+            'session-save' => 'valkey',
+            'session-save-valkey-host' => 'valkey',
+            'session-save-valkey-port' => '6380',
+            'session-save-valkey-db' => '3',
+            'session-save-valkey-log-level' => '4',
+        ];
+
+        $expectedConfigData = [
+            'session' => [
+                'save' => 'valkey',
+                'valkey' => [
+                    'host' => 'valkey',
+                    'port' => '6380',
+                    'password' => '',
+                    'timeout' => '',
+                    'retries' => '',
+                    'persistent_identifier' => '',
+                    'database' => '3',
+                    'compression_threshold' => '',
+                    'compression_library' => '',
+                    'log_level' => '4',
+                    'max_concurrency' => '',
+                    'break_after_frontend' => '',
+                    'break_after_adminhtml' => '',
+                    'first_lifetime' => '',
+                    'bot_first_lifetime' => '',
+                    'bot_lifetime' => '',
+                    'disable_locking' => '',
+                    'min_lifetime' => '',
+                    'max_lifetime' => '',
+                    'sentinel_master' => '',
+                    'sentinel_servers' => '',
+                    'sentinel_connect_retries' => '',
+                    'sentinel_verify_master' => '',
+                ]
+            ],
+        ];
+
+        $config = $this->configList->createConfig($options, $this->deploymentConfigMock);
+
+        $this->assertEquals($expectedConfigData, $config->getData());
+    }
+
+    /**
+     * A Valkey option is written without --session-save too, for example to change the host of an existing setup.
+     *
+     * @param string $option
+     * @param string $configArrayKey
+     * @param string $optionValue
+     */
+    #[DataProvider('valkeyOptionProvider')]
+    public function testIndividualValkeyOptionsAreSetProperly(
+        string $option,
+        string $configArrayKey,
+        string $optionValue
+    ): void {
+        $configData = $this->configList->createConfig([$option => $optionValue], $this->deploymentConfigMock);
+
+        $this->assertSame([$configArrayKey => $optionValue], $configData->getData()['session']['valkey']);
+    }
+
+    public function testValidatesValkeyOptionsNextToValidRedisOptions(): void
+    {
+        $options = [
+            'session-save-redis-log-level' => '4',
+            'session-save-redis-compression-lib' => 'gzip',
+            'session-save-valkey-log-level' => '10',
+            'session-save-valkey-compression-lib' => 'foobar',
+        ];
+
+        $errors = $this->configList->validate($options, $this->deploymentConfigMock);
+
+        $this->assertSame(
+            [
+                'Invalid Valkey compression library \'foobar\'',
+                'Invalid Valkey log level \'10\'. Valid range is 0-7, inclusive.',
+            ],
+            $errors
+        );
+    }
+
     public function testValidationWithValidOptions()
     {
         $options = [
@@ -295,6 +381,38 @@ class SessionTest extends TestCase
             ['session-save-redis-disable-locking', 'disable_locking', '1'],
             ['session-save-redis-min-lifetime', 'min_lifetime', '20'],
             ['session-save-redis-max-lifetime', 'max_lifetime', '12000'],
+        ];
+    }
+
+    /**
+     * @return array
+     */
+    public static function valkeyOptionProvider(): array
+    {
+        return [
+            ['session-save-valkey-host', 'host', 'valkey'],
+            ['session-save-valkey-port', 'port', '1234'],
+            ['session-save-valkey-password', 'password', 'secretPassword'],
+            ['session-save-valkey-timeout', 'timeout', '1000'],
+            ['session-save-valkey-retries', 'retries', '3'],
+            ['session-save-valkey-persistent-id', 'persistent_identifier', 'foo'],
+            ['session-save-valkey-db', 'database', '5'],
+            ['session-save-valkey-compression-threshold', 'compression_threshold', '1024'],
+            ['session-save-valkey-compression-lib', 'compression_library', 'lz4'],
+            ['session-save-valkey-log-level', 'log_level', '2'],
+            ['session-save-valkey-max-concurrency', 'max_concurrency', '3'],
+            ['session-save-valkey-break-after-frontend', 'break_after_frontend', '10'],
+            ['session-save-valkey-break-after-adminhtml', 'break_after_adminhtml', '20'],
+            ['session-save-valkey-first-lifetime', 'first_lifetime', '300'],
+            ['session-save-valkey-bot-first-lifetime', 'bot_first_lifetime', '30'],
+            ['session-save-valkey-bot-lifetime', 'bot_lifetime', '3600'],
+            ['session-save-valkey-disable-locking', 'disable_locking', '1'],
+            ['session-save-valkey-min-lifetime', 'min_lifetime', '20'],
+            ['session-save-valkey-max-lifetime', 'max_lifetime', '12000'],
+            ['session-save-valkey-sentinel-servers', 'sentinel_servers', 'valkey-sentinel:26379'],
+            ['session-save-valkey-sentinel-master', 'sentinel_master', 'mymaster'],
+            ['session-save-valkey-sentinel-verify-master', 'sentinel_verify_master', '1'],
+            ['session-save-valkey-sentinel-connect-retries', 'sentinel_connect_retries', '3'],
         ];
     }
 

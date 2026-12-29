@@ -113,6 +113,13 @@ class InstallCommand extends Command
      */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        // phpcs:ignore Magento2.Exceptions.TryProcessSystemResources, Magento2.Functions.DiscouragedFunction
+        if (!$input->isInteractive() || !stream_isatty(STDIN)) {
+            $output->writeln('<error>The interactive installer requires an interactive terminal.</error>');
+            $output->writeln('<comment>Use bin/magento setup:install for unattended installation.</comment>');
+            return Command::FAILURE;
+        }
+
         if (!function_exists('Laravel\\Prompts\\confirm')) {
             $output->writeln('');
             $output->writeln(
