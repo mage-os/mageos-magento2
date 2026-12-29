@@ -20,6 +20,11 @@ use Magento\Framework\EntityManager\MetadataPool;
 class Image
 {
     /**
+     * Paths that differ only in the letter case are equal for the database but are different files
+     */
+    private const PATH_KEY = 'CAST(images.value AS BINARY)';
+
+    /**
      * @var AdapterInterface
      */
     private $connection;
@@ -85,9 +90,12 @@ class Image
      */
     public function getUsedProductImages(): \Generator
     {
+        // The batches are cut from the finished list of files, in an order in which every file has its own place
+        $select = $this->connection->select()
+            ->from(['images' => $this->getUsedImagesSelect()], ['filepath', 'website_ids']);
         $batchSelectIterator = $this->batchQueryGenerator->generate(
-            'value_id',
-            $this->getUsedImagesSelect(),
+            'path_key',
+            $select,
             $this->batchSize,
             \Magento\Framework\DB\Query\BatchIteratorInterface::NON_UNIQUE_FIELD_ITERATOR
         );
@@ -125,9 +133,9 @@ class Image
     {
         $select = $this->getUsedImagesSelect()
             ->reset('columns')
-            ->reset('distinct')
+            ->reset('group')
             ->columns(
-                new \Zend_Db_Expr('count(distinct value)')
+                new \Zend_Db_Expr('count(distinct ' . self::PATH_KEY . ')')
             );
 
         return (int) $this->connection->fetchOne($select);
@@ -152,6 +160,8 @@ class Image
     /**
      * Return select to fetch all used product images.
      *
+     * Every file is one row with the websites of all products that use it.
+     *
      * @return Select
      */
     private function getUsedImagesSelect(): Select
@@ -160,10 +170,13 @@ class Image
         $linkField = $productMetadata->getLinkField();
         $identifierField = $productMetadata->getIdentifierField();
 
-        $select = $this->connection->select()->distinct()
+        $select = $this->connection->select()
             ->from(
                 ['images' => $this->resourceConnection->getTableName(Gallery::GALLERY_TABLE)],
-                'value as filepath'
+                [
+                    'filepath' => new \Zend_Db_Expr('MIN(images.value)'),
+                    'path_key' => new \Zend_Db_Expr(self::PATH_KEY),
+                ]
             )->joinInner(
                 ['image_value' => $this->resourceConnection->getTableName(Gallery::GALLERY_VALUE_TABLE)],
                 'images.value_id = image_value.value_id',
@@ -175,11 +188,11 @@ class Image
             )->joinInner(
                 ['websites' => $this->resourceConnection->getTableName('catalog_product_website')],
                 "products.$identifierField = websites.product_id",
-                ['GROUP_CONCAT(websites.website_id SEPARATOR \',\') AS website_ids']
+                ['GROUP_CONCAT(DISTINCT websites.website_id SEPARATOR \',\') AS website_ids']
             )->where(
                 'images.disabled = 0 AND image_value.disabled = 0'
             )->group(
-                'websites.product_id'
+                new \Zend_Db_Expr(self::PATH_KEY)
             );
 
         return $select;
@@ -195,11 +208,9 @@ class Image
     {
         $select = $this->getUsedImagesSelect();
         $select->where('images.value = ?', $filepath);
-        $result = array_map(
-            fn ($ids) => array_map('intval', explode(',', $ids)),
-            $this->connection->fetchPairs($select)
-        );
+        // The condition finds the paths in any letter case, one row for each file
+        $result = array_column($this->connection->fetchAll($select), 'website_ids', 'filepath');
 
-        return $result[$filepath] ?? [];
+        return isset($result[$filepath]) ? array_map('intval', explode(',', $result[$filepath])) : [];
     }
 }
