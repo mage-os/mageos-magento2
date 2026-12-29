@@ -255,6 +255,99 @@ class MatchQueryTest extends TestCase
     }
 
     /**
+     * An empty value, e.g. a query that had only stopwords, must not become a prefix that matches everything
+     */
+    public function testBuildReplacesEmptyPrefixWithMatchNone(): void
+    {
+        $fields = [
+            ['field' => '*'],
+            ['field' => 'name', 'matchCondition' => 'match_phrase_prefix'],
+            ['field' => 'sku', 'matchCondition' => 'match_phrase_prefix'],
+        ];
+        $this->attributeProvider->method('getByAttributeCode')
+            ->willReturn($this->createStub(AttributeAdapter::class));
+        $this->fieldTypeResolver->method('getFieldType')->willReturn('text');
+
+        $query = $this->matchQueryBuilder->build([], new MatchQuery('match', '', 1, $fields), 'should');
+
+        $this->assertEquals(
+            [
+                'bool' => [
+                    'should' => [
+                        ['match' => ['*' => ['query' => '', 'boost' => 2]]],
+                        ['match_none' => new \stdClass()],
+                        ['match_none' => new \stdClass()],
+                    ],
+                ],
+            ],
+            $query
+        );
+    }
+
+    /**
+     * Phrase queries keep the words removed by the transformer between the remaining ones, other queries don't
+     *
+     * @param string $value
+     * @param string $transformedValue
+     * @param array $field
+     * @param string $expectedCondition
+     * @param string $expectedValue
+     */
+    #[DataProvider('innerWordsDataProvider')]
+    public function testBuildKeepsInnerWordsOfPhrase(
+        string $value,
+        string $transformedValue,
+        array $field,
+        string $expectedCondition,
+        string $expectedValue
+    ): void {
+        $this->attributeProvider->method('getByAttributeCode')
+            ->willReturn($this->createStub(AttributeAdapter::class));
+        $this->fieldTypeResolver->method('getFieldType')->willReturn('text');
+        $transformer = $this->createStub(ValueTransformerInterface::class);
+        $transformer->method('transform')->willReturn($transformedValue);
+        $builder = new MatchQueryBuilder(
+            $this->fieldMapper,
+            $this->attributeProvider,
+            $this->fieldTypeResolver,
+            new ValueTransformerPool(['default' => $transformer]),
+            $this->config
+        );
+
+        $query = $builder->build([], new MatchQuery('match', $value, 1, [$field]), 'must');
+
+        $this->assertSame(
+            [[$expectedCondition => ['name' => ['query' => $expectedValue, 'boost' => 2]]]],
+            $query['bool']['must']
+        );
+    }
+
+    /**
+     * @return array
+     */
+    public static function innerWordsDataProvider(): array
+    {
+        $match = ['field' => 'name'];
+        $prefix = ['field' => 'name', 'matchCondition' => 'match_phrase_prefix'];
+
+        return [
+            'prefix keeps inner words' =>
+                ['Return Of The King', 'Return King', $prefix, 'match_phrase_prefix', 'Return Of The King'],
+            'quoted phrase keeps inner words' =>
+                ['"Return Of The King"', 'Return King', $match, 'match_phrase', 'Return Of The King'],
+            'outer words stay removed' =>
+                ['The Return Of The King Of', 'Return King', $prefix, 'match_phrase_prefix', 'Return Of The King'],
+            'repeated words' =>
+                ['the bag in the bag the', 'bag bag', $prefix, 'match_phrase_prefix', 'bag in the bag'],
+            'single remaining word' => ['the yellow', 'yellow', $prefix, 'match_phrase_prefix', 'yellow'],
+            'value changed in another way' =>
+                ['Return Of The King', 'return king', $prefix, 'match_phrase_prefix', 'return king'],
+            'match query stays without the removed words' =>
+                ['Return Of The King', 'Return King', $match, 'match', 'Return King'],
+        ];
+    }
+
+    /**
      * Mock attribute
      *
      * @param string $attributeCode
