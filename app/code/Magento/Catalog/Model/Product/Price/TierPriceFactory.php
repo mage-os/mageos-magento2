@@ -7,6 +7,7 @@
 namespace Magento\Catalog\Model\Product\Price;
 
 use Magento\Catalog\Api\Data\TierPriceInterface;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
 
@@ -38,14 +39,9 @@ class TierPriceFactory implements ResetAfterRequestInterface
     private $allGroupsId = 1;
 
     /**
-     * @var array
+     * @var CustomerGroupIds
      */
-    private $customerGroupsByCode = [];
-
-    /**
-     * @var \Magento\Framework\Api\SearchCriteriaBuilder
-     */
-    private $searchCriteriaBuilder;
+    private $customerGroupIds;
 
     /**
      * TierPriceBuilder constructor.
@@ -53,8 +49,9 @@ class TierPriceFactory implements ResetAfterRequestInterface
      * @param \Magento\Catalog\Api\Data\TierPriceInterfaceFactory $tierPriceFactory
      * @param TierPricePersistence $tierPricePersistence
      * @param \Magento\Customer\Api\GroupRepositoryInterface $customerGroupRepository
-     * @param \Magento\Framework\Api\SearchCriteriaBuilder $searchCriteriaBuilder
+     * @param \Magento\Framework\Api\SearchCriteriaBuilder $searchCriteriaBuilder Not used, kept for backward compatibility
      * @param \Magento\Framework\Api\FilterBuilder $filterBuilder Not used, kept for backward compatibility
+     * @param CustomerGroupIds|null $customerGroupIds
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function __construct(
@@ -62,12 +59,13 @@ class TierPriceFactory implements ResetAfterRequestInterface
         TierPricePersistence $tierPricePersistence,
         \Magento\Customer\Api\GroupRepositoryInterface $customerGroupRepository,
         \Magento\Framework\Api\SearchCriteriaBuilder $searchCriteriaBuilder,
-        \Magento\Framework\Api\FilterBuilder $filterBuilder
+        \Magento\Framework\Api\FilterBuilder $filterBuilder,
+        ?CustomerGroupIds $customerGroupIds = null
     ) {
         $this->tierPriceFactory = $tierPriceFactory;
         $this->tierPricePersistence = $tierPricePersistence;
         $this->customerGroupRepository = $customerGroupRepository;
-        $this->searchCriteriaBuilder = $searchCriteriaBuilder;
+        $this->customerGroupIds = $customerGroupIds ?: ObjectManager::getInstance()->get(CustomerGroupIds::class);
     }
 
     /**
@@ -113,9 +111,7 @@ class TierPriceFactory implements ResetAfterRequestInterface
             'all_groups' => $this->retrievePriceForAllGroupsValue($price),
             'customer_group_id' => $this->retrievePriceForAllGroupsValue($price) === $this->allGroupsId
                 ? 0
-                : $this->retrieveGroupValue(
-                    mb_strtolower((string)$price->getCustomerGroup())
-                ),
+                : $this->retrieveGroupValue((string)$price->getCustomerGroup()),
             'qty' => $price->getQuantity(),
             'value' => $price->getPriceType() === TierPriceInterface::PRICE_TYPE_FIXED
                 ? $price->getPrice()
@@ -143,24 +139,15 @@ class TierPriceFactory implements ResetAfterRequestInterface
     }
 
     /**
-     * Retrieve customer group id by code in lower case.
-     *
-     * The codes are compared here, so the result does not depend on the collation of the database.
+     * Retrieve customer group id by code in any letter case.
      *
      * @param string $code
      * @return int
      * @throws NoSuchEntityException
      */
-    private function retrieveGroupValue($code)
+    private function retrieveGroupValue(string $code): int
     {
-        if (!isset($this->customerGroupsByCode[$code])) {
-            $groups = $this->customerGroupRepository->getList($this->searchCriteriaBuilder->create())->getItems();
-            foreach ($groups as $group) {
-                $this->customerGroupsByCode[mb_strtolower($group->getCode())] ??= $group->getId();
-            }
-        }
-
-        return $this->customerGroupsByCode[$code]
+        return $this->customerGroupIds->getByCode($code)
             ?? throw NoSuchEntityException::singleField('customerGroupCode', $code);
     }
 
@@ -169,6 +156,6 @@ class TierPriceFactory implements ResetAfterRequestInterface
      */
     public function _resetState(): void
     {
-        $this->customerGroupsByCode = [];
+        $this->customerGroupIds->_resetState();
     }
 }

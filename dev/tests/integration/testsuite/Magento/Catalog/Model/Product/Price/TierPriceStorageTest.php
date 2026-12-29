@@ -76,4 +76,29 @@ class TierPriceStorageTest extends TestCase
         ksort($stored);
         $this->assertSame([2 => 'Ärzte', 3 => 'Ärzte', 4 => 'Ärzte'], $stored);
     }
+
+    /**
+     * A process that lives long sees the groups that are created after its first prices
+     *
+     * @return void
+     */
+    #[
+        DataFixture(ProductFixture::class, as: 'product'),
+    ]
+    public function testGroupCreatedLaterIsFound(): void
+    {
+        $price = $this->tierPriceFactory->create();
+        $price->setSku(DataFixtureStorageManager::getStorage()->get('product')->getSku())
+            ->setPrice(5.0)
+            ->setPriceType(TierPriceInterface::PRICE_TYPE_FIXED)
+            ->setWebsiteId(0)
+            ->setCustomerGroup('created later')
+            ->setQuantity(2);
+        $this->assertCount(1, $this->model->update([$price]));
+
+        $group = Bootstrap::getObjectManager()->get(CustomerGroupFixture::class)->apply(['code' => 'Created Later']);
+
+        $this->assertSame([], $this->model->update([$price]));
+        Bootstrap::getObjectManager()->get(CustomerGroupFixture::class)->revert($group);
+    }
 }

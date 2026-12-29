@@ -10,14 +10,13 @@ namespace Magento\Catalog\Test\Unit\Model\Product\Price;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Magento\Catalog\Api\Data\TierPriceInterface;
 use Magento\Catalog\Api\Data\TierPriceInterfaceFactory;
+use Magento\Catalog\Model\Product\Price\CustomerGroupIds;
 use Magento\Catalog\Model\Product\Price\TierPrice;
 use Magento\Catalog\Model\Product\Price\TierPriceFactory;
 use Magento\Catalog\Model\Product\Price\TierPricePersistence;
 use Magento\Customer\Api\Data\GroupInterface;
-use Magento\Customer\Api\Data\GroupSearchResultsInterface;
 use Magento\Customer\Api\GroupRepositoryInterface;
 use Magento\Framework\Api\FilterBuilder;
-use Magento\Framework\Api\SearchCriteria;
 use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\Exception\NoSuchEntityException;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -51,6 +50,11 @@ class TierPriceFactoryTest extends TestCase
     private $filterBuilder;
 
     /**
+     * @var CustomerGroupIds|MockObject
+     */
+    private $customerGroupIds;
+
+    /**
      * @var TierPriceFactory
      */
     private $model;
@@ -67,13 +71,15 @@ class TierPriceFactoryTest extends TestCase
         $this->customerGroupRepository = $this->createMock(GroupRepositoryInterface::class);
         $this->searchCriteriaBuilder = $this->createMock(SearchCriteriaBuilder::class);
         $this->filterBuilder = $this->createMock(FilterBuilder::class);
+        $this->customerGroupIds = $this->createMock(CustomerGroupIds::class);
 
         $this->model = new TierPriceFactory(
             $this->tierPriceFactory,
             $this->tierPricePersistence,
             $this->customerGroupRepository,
             $this->searchCriteriaBuilder,
-            $this->filterBuilder
+            $this->filterBuilder,
+            $this->customerGroupIds
         );
     }
 
@@ -169,22 +175,16 @@ class TierPriceFactoryTest extends TestCase
     }
 
     /**
+     * The repository is not asked: it loads the tax class of every group
+     *
      * @return void
      */
     private function prepareGroups(): void
     {
-        $groups = [];
-        foreach ([1 => 'General', 2 => 'Großhandel'] as $id => $code) {
-            $group = $this->createMock(GroupInterface::class);
-            $group->method('getId')->willReturn($id);
-            $group->method('getCode')->willReturn($code);
-            $groups[] = $group;
-        }
-        $result = $this->createMock(GroupSearchResultsInterface::class);
-        $result->method('getItems')->willReturn($groups);
-        $this->searchCriteriaBuilder->method('create')->willReturn($this->createMock(SearchCriteria::class));
-        $this->customerGroupRepository->method('getList')->willReturn($result);
-        $this->tierPricePersistence->method('getEntityLinkField')->willReturn('entity_id');
+        $this->customerGroupRepository->expects($this->never())->method('getList');
+        $this->customerGroupIds->method('getByCode')->willReturnCallback(
+            static fn (string $code): ?int => mb_strtolower($code) === 'großhandel' ? 2 : null
+        );
     }
 
     /**

@@ -12,6 +12,7 @@ use Magento\Catalog\Model\Product\Type\AbstractType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Magento\Catalog\Api\Data\TierPriceInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Catalog\Model\Product\Price\CustomerGroupIds;
 use Magento\Catalog\Model\Product\Price\Validation\InvalidSkuProcessor;
 use Magento\Catalog\Model\Product\Price\Validation\Result;
 use Magento\Catalog\Model\Product\Price\Validation\TierPriceValidator;
@@ -111,7 +112,7 @@ class TierPriceValidatorTest extends TestCase
                 'validationResult' => $this->validationResult,
                 'invalidSkuProcessor' => $this->invalidSkuProcessor,
                 'productRepository' => $this->productRepository,
-                'resourceConnection' => $this->resourceConnectionMock,
+                'customerGroupIds' => new CustomerGroupIds($this->resourceConnectionMock),
                 'storeManager' => $this->storeManager
             ]
         );
@@ -131,8 +132,8 @@ class TierPriceValidatorTest extends TestCase
             ->method('from')
             ->with('customer_group', ['customer_group_id', 'customer_group_code'])
             ->willReturnSelf();
-        $select->expects($this->never())->method('where');
-        $this->adapterInterface->method('fetchPairs')->willReturn([0 => 'NOT LOGGED IN', 1 => 'Test_Group']);
+        $select->method('order')->willReturnSelf();
+        $this->adapterInterface->expects($this->once())->method('fetchPairs')->willReturn([0 => 'NOT LOGGED IN', 1 => 'Test_Group']);
         $this->adapterInterface->expects($this->once())
             ->method('select')
             ->willReturn($select);
