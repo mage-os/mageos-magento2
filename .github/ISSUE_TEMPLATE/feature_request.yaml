@@ -1,14 +1,13 @@
 name: Feature request
-description: Report to https://github.com/magento/community-features
-labels: ['feature request']
+description: Suggest a new feature or an improvement for Mage-OS
+labels: ['enhancement']
 body:
   - type: markdown
     attributes:
       value: |
-        Important: This repository is intended only for Mage-OS Magento 2 Technical Issues.
-        Enter Feature Requests at https://github.com/magento/community-features.
-        Project stakeholders monitor and manage requests.
-        Feature requests entered using this form may be moved to the forum.
+        Mage-OS maintainers and contributors review feature requests in this repository.
+        Larger changes, such as a new module or a change to how Mage-OS works, are discussed as an
+        [RFC](https://github.com/mage-os/mageos-magento2/issues?q=label%3ARFC) first.
   - type: textarea
     attributes:
       label: Description
@@ -28,7 +27,7 @@ body:
     attributes:
       label: Benefits
       description: |
-        How do you think this feature would improve Mage-OS Magento?
+        How do you think this feature would improve Mage-OS?
   - type: textarea
     attributes:
       label: Additional information

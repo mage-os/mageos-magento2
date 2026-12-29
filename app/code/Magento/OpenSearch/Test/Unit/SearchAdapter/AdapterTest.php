@@ -103,17 +103,18 @@ class AdapterTest extends TestCase
     /**
      * @param $exception
      * @param $throws
+     * @param string $message
      * @return void
      * @throws ClientException
      * @throws \PHPUnit\Framework\MockObject\Exception
      */
     #[DataProvider('exceptionDataProvider')]
-    public function testQuery($exception, $throws): void
+    public function testQuery($exception, $throws, string $message = 'error'): void
     {
         $request = $this->createMock(RequestInterface::class);
         $query = ['query'];
         $client = $this->createMock(SearchClient::class);
-        $client->expects($this->once())->method('query')->willThrowException(new $exception('error'));
+        $client->expects($this->once())->method('query')->willThrowException(new $exception($message));
         $this->connectionManager->expects($this->once())->method('getConnection')->willReturn($client);
         $this->mapper->expects($this->once())->method('buildQuery')->with($request)->willReturn($query);
 
@@ -133,7 +134,18 @@ class AdapterTest extends TestCase
             ],
             'bad_request_exception' => [
                 'exception' => BadRequest400Exception::class,
-                'throws' => EmptyRequestDataException::class
+                'throws' => EmptyRequestDataException::class,
+                'message' => '{"error":{"type":"search_phase_execution_exception"},"status":400}'
+            ],
+            'too_many_requests' => [
+                'exception' => BadRequest400Exception::class,
+                'throws' => ClientException::class,
+                'message' => '{"error":{"type":"circuit_breaking_exception"},"status":429}'
+            ],
+            'too_many_requests_as_plain_text' => [
+                'exception' => BadRequest400Exception::class,
+                'throws' => ClientException::class,
+                'message' => '429 Too Many Requests'
             ],
             'client_exception' => [
                 'exception' => \Exception::class,

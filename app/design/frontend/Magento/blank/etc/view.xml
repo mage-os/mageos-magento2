@@ -251,6 +251,7 @@
         <var name="product_zoom_image_size">370</var>           <!-- New Product image size used for zooming -->
 
         <var name="product_image_white_borders">1</var>
+        <var name="product_list_eager_images_count">1</var>     <!-- First images of product list without lazy loading -->
     </vars>
     <vars module="Magento_Bundle">
         <var name="product_summary_image_size">58</var>         <!-- New Product image size used for summary block-->

@@ -93,6 +93,33 @@ class HandleOutOfRangePageTest extends TestCase
         ];
     }
 
+    /**
+     * @param string $fullActionName
+     * @param string $blockName
+     * @return void
+     */
+    #[DataProvider('mainListingDataProvider')]
+    public function testSkipsListingThatFailedToLoad(string $fullActionName, string $blockName): void
+    {
+        $this->setListing($fullActionName, $blockName);
+        $this->block->method('getLayer')->willReturn($this->createCategoryLayer(Category::DM_PRODUCT));
+        $this->block->method('getData')->willReturnMap([['has_error', null, true]]);
+        $this->outOfRangePage->expects($this->never())->method('handle');
+
+        $this->assertSame('<div></div>', $this->plugin->afterToHtml($this->block, '<div></div>'));
+    }
+
+    /**
+     * @return array
+     */
+    public static function mainListingDataProvider(): array
+    {
+        return [
+            'category page' => ['catalog_category_view', 'category.products.list'],
+            'search results page' => ['catalogsearch_result_index', 'search_result_list'],
+        ];
+    }
+
     public function testSkipsCategoryShowingStaticBlockOnly(): void
     {
         $this->setListing('catalog_category_view', 'category.products.list');
