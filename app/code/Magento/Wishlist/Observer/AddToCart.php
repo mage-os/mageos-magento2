@@ -98,7 +98,7 @@ class AddToCart implements ObserverInterface
             $this->checkoutSession->setSingleWishlistId(null);
         }
 
-        if ($request->getParam('wishlist_next') && count($urls)) {
+        if ($request->getParam('wishlist_next') && $urls) {
             $url = array_shift($urls);
             $message = array_shift($messages);
 
