@@ -12,4 +12,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Run setup:di:compile
-        uses: mage-os/github-actions/setup-di-compile@main
+        uses: mage-os/github-actions/setup-di-compile@v2.0.0
