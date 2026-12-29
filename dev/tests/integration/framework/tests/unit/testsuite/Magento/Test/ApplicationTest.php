@@ -333,8 +333,11 @@ class ApplicationTest extends \PHPUnit\Framework\TestCase
             ->method('execute')
             ->with($this->stringContains('setup:uninstall'), $this->isArray())
             ->willReturnCallback(
-                function () use ($staleClass) {
+                function () use ($staleClass, $driver) {
                     $this->assertFileDoesNotExist($staleClass, 'setup:uninstall must not run on stale generated code');
+                    // Like the real setup:uninstall, generate the class again from cached configuration
+                    $driver->createDirectory(dirname($staleClass));
+                    $driver->filePutContents($staleClass, '<?php');
                     return '';
                 }
             );
