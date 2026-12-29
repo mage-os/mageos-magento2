@@ -197,7 +197,10 @@ class TriggerCleanerTest extends TestCase
             ->method('dropTrigger')
             ->with('trg_catalog_category_entity_int_after_insert');
 
+        $connectionMock->method('getTables')->willReturn(['mview_state']);
+
         $this->resource->method('getConnection')->willReturn($connectionMock);
+        $this->resource->method('getTablePrefix')->willReturn('');
         $this->resource->method('getTriggerName')
             ->willReturnCallback(fn ($table, $time, $event) => 'trg_' . $table . '_' . $time . '_' . $event);
 

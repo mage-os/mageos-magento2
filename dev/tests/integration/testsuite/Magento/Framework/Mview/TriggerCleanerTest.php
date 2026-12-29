@@ -243,6 +243,62 @@ class TriggerCleanerTest extends TestCase
     }
 
     /**
+     * Another installation can share the database with its own table prefix: only the own leftover trigger is removed.
+     *
+     * @param string $ownPrefix
+     * @param string $otherPrefix
+     */
+    #[DataProvider('sharedDatabaseProvider')]
+    public function testKeepsMviewTriggersOfOtherInstallation(string $ownPrefix, string $otherPrefix): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $connection = $this->resource->getConnection();
+        $tables = ['shop_mview_state', 'shop_test_entity', 'test_entity'];
+        $ownResource = $objectManager->create(
+            ResourceConnection::class,
+            ['tablePrefix' => $this->resource->getTablePrefix() . $ownPrefix]
+        );
+        $cleaner = $objectManager->create(TriggerCleaner::class, ['resource' => $ownResource]);
+
+        try {
+            foreach ($tables as $table) {
+                $connection->createTable(
+                    $connection->newTable($this->resource->getTableName($table))
+                        ->addColumn('entity_id', Table::TYPE_INTEGER)
+                );
+            }
+            foreach ([$ownPrefix, $otherPrefix] as $prefix) {
+                $this->createTrigger(
+                    $this->getMviewTriggerNames($prefix . 'test_entity')[Trigger::EVENT_INSERT],
+                    $prefix . 'test_entity',
+                    Trigger::EVENT_INSERT,
+                    'INSERT INTO `' . $prefix . 'removed_view_cl` (`entity_id`) VALUES (1);'
+                );
+            }
+
+            $cleaner->removeTriggers();
+
+            $this->assertEmpty($this->getDbTriggerNames($ownPrefix . 'test_entity'));
+            $this->assertCount(1, $this->getDbTriggerNames($otherPrefix . 'test_entity'));
+        } finally {
+            foreach ($tables as $table) {
+                $connection->dropTable($this->resource->getTableName($table));
+            }
+        }
+    }
+
+    /**
+     * @return array
+     */
+    public static function sharedDatabaseProvider(): array
+    {
+        return [
+            'other installation has a longer prefix' => ['', 'shop_'],
+            'other installation has a shorter prefix' => ['shop_', ''],
+        ];
+    }
+
+    /**
      * A trigger that mview did not create is kept, also on a table an enabled view subscribes to.
      */
     #[DataFixture(ScheduleMode::class, ['indexer' => 'catalogrule_rule'])]

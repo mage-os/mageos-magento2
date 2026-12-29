@@ -95,7 +95,7 @@ class TriggerCleaner
         // Remove any remaining triggers from db that are not linked to a view
         $remainingTriggers = array_diff_key($this->DbTriggers, $this->processedTriggers);
         foreach ($remainingTriggers as $trigger) {
-            if ($this->isMviewTrigger($trigger)) {
+            if ($this->isMviewTrigger($trigger) && $this->isOwnTable($trigger['EVENT_OBJECT_TABLE'])) {
                 $this->resource->getConnection()->dropTrigger($trigger['TRIGGER_NAME']);
             }
         }
@@ -197,5 +197,29 @@ class TriggerCleaner
         }
 
         return false;
+    }
+
+    /**
+     * Check that the table belongs to this installation, as others can share the database with their own table prefix
+     *
+     * @param string $tableName
+     * @return bool
+     */
+    private function isOwnTable(string $tableName): bool
+    {
+        $ownPrefix = $this->resource->getTablePrefix();
+        if (!str_starts_with($tableName, $ownPrefix)) {
+            return false;
+        }
+
+        // The own prefix can be empty or the start of another one, so look for an installation with a longer match
+        foreach ($this->resource->getConnection()->getTables('%mview\\_state') as $stateTable) {
+            $prefix = substr($stateTable, 0, -strlen('mview_state'));
+            if (strlen($prefix) > strlen($ownPrefix) && str_starts_with($tableName, $prefix)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
