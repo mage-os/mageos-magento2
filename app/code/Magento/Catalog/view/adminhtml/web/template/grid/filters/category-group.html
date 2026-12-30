@@ -1,0 +1,18 @@
+<!--
+/**
+ * Copyright © Mage-OS. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<div class="admin__action-multiselect-menu-inner" visible="current.visible"
+     data-bind="event: {keydown: root.onBranchKey, keyup: root.onBranchKey}">
+    <button type="button" class="action-tertiary" click="root.selectBranch.bind(root, current, true)"
+            attr="'aria-label': $t('Select all in %1').replace('%1', current.label)">
+        <span translate="'Select all'"></span>
+    </button>
+    <button type="button" class="action-tertiary" click="root.selectBranch.bind(root, current, false)"
+            attr="'aria-label': $t('Clear all in %1').replace('%1', current.label)">
+        <span translate="'Clear all'"></span>
+    </button>
+</div>
+<!-- ko template: {name: 'ui/grid/filters/elements/ui-select-optgroup', data: $data} --><!-- /ko -->
