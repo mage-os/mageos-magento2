@@ -11,6 +11,7 @@ use Magento\CatalogUrlRewrite\Model\CategoryUrlRewriteGenerator;
 use Magento\CatalogUrlRewrite\Model\UrlRewriteBunchReplacer;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Store\Model\ScopeInterface;
+use Magento\Store\Model\Store;
 use Magento\UrlRewrite\Model\UrlPersistInterface;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\CatalogUrlRewrite\Model\Map\DatabaseMapPool;
@@ -106,10 +107,15 @@ class CategoryProcessUrlRewriteMovingObserver implements ObserverInterface
             $catRewritesEnabled = $this->isCategoryRewritesEnabled();
 
             $category->setData('save_rewrites_history', $saveRewritesHistory);
-            $categoryUrlRewriteResult = $this->categoryUrlRewriteGenerator->generate($category, true);
+
+            // The category tree is shared by all store views, and the rewrites are deleted in all of them below.
+            // Generate them for all store views as well, whichever one the category was moved in.
+            $globalCategory = clone $category;
+            $globalCategory->setStoreId(Store::DEFAULT_STORE_ID);
+            $categoryUrlRewriteResult = $this->categoryUrlRewriteGenerator->generate($globalCategory, true);
 
             if ($catRewritesEnabled) {
-                $productUrlRewriteResult = $this->urlRewriteHandler->generateProductUrlRewrites($category);
+                $productUrlRewriteResult = $this->urlRewriteHandler->generateProductUrlRewrites($globalCategory);
             }
 
             $this->urlRewriteHandler->deleteCategoryRewritesForChildren($category);
