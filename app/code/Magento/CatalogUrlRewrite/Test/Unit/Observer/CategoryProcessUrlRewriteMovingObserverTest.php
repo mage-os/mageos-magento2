@@ -10,6 +10,7 @@ namespace Magento\CatalogUrlRewrite\Test\Unit\Observer;
 use Magento\Catalog\Model\Category;
 use Magento\Catalog\Model\ResourceModel\Category as CategoryResource;
 use Magento\CatalogUrlRewrite\Block\UrlKeyRenderer;
+use Magento\CatalogUrlRewrite\Model\CategoryUrlPathGenerator;
 use Magento\CatalogUrlRewrite\Model\CategoryUrlRewriteGenerator;
 use Magento\CatalogUrlRewrite\Model\Map\DatabaseMapPool;
 use Magento\CatalogUrlRewrite\Model\Map\DataCategoryUrlRewriteDatabaseMap;
@@ -77,6 +78,10 @@ class CategoryProcessUrlRewriteMovingObserverTest extends TestCase
         $urlRewriteMock = $this->createMock(UrlRewriteBunchReplacer::class);
         $this->databaseMapPoolMock = $this->createMock(DatabaseMapPool::class);
 
+        $categoryUrlPathGeneratorMock = $this->createMock(CategoryUrlPathGenerator::class);
+        $categoryUrlPathGeneratorMock->method('executeWithParentUrlPathCache')
+            ->willReturnCallback(static fn (callable $callback) => $callback());
+
         $this->observer = new CategoryProcessUrlRewriteMovingObserver(
             $this->categoryUrlRewriteGeneratorMock,
             $this->urlPersistMock,
@@ -87,7 +92,8 @@ class CategoryProcessUrlRewriteMovingObserverTest extends TestCase
             [
                 DataCategoryUrlRewriteDatabaseMap::class,
                 DataProductUrlRewriteDatabaseMap::class
-            ]
+            ],
+            $categoryUrlPathGeneratorMock
         );
     }
 

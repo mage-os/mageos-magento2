@@ -47,6 +47,13 @@ class CategoryUrlPathGenerator
     protected $categoryRepository;
 
     /**
+     * Parent url paths by store and category, null while they are not cached
+     *
+     * @var string[]|null
+     */
+    private ?array $parentUrlPaths = null;
+
+    /**
      * @param \Magento\Store\Model\StoreManagerInterface $storeManager
      * @param \Magento\Framework\App\Config\ScopeConfigInterface $scopeConfig
      * @param CategoryRepositoryInterface $categoryRepository
@@ -59,6 +66,25 @@ class CategoryUrlPathGenerator
         $this->storeManager = $storeManager;
         $this->scopeConfig = $scopeConfig;
         $this->categoryRepository = $categoryRepository;
+    }
+
+    /**
+     * Read the url keys of each category's parents only once per store while the callback runs
+     *
+     * The callback must not save or move categories.
+     *
+     * @param callable $callback
+     * @return mixed
+     */
+    public function executeWithParentUrlPathCache(callable $callback): mixed
+    {
+        $previous = $this->parentUrlPaths;
+        $this->parentUrlPaths ??= [];
+        try {
+            return $callback();
+        } finally {
+            $this->parentUrlPaths = $previous;
+        }
     }
 
     /**
@@ -99,7 +125,7 @@ class CategoryUrlPathGenerator
     {
         $path = $category->getUrlPath();
         if ($path !== null && !$category->dataHasChangedFor('url_key') && !$category->dataHasChangedFor('parent_id')) {
-            $parentPath = $this->generateParentUrlPathFromUrlKeys($category);
+            $parentPath = $this->getParentUrlPathFromUrlKeys($category);
             if (strlen($parentPath) && str_contains($path, $parentPath) !== false) {
                 return true;
             }
@@ -178,6 +204,22 @@ class CategoryUrlPathGenerator
     {
         $urlKey = $category->getUrlKey();
         return $category->formatUrlKey($urlKey === '' || $urlKey === null ? $category->getName() : $urlKey);
+    }
+
+    /**
+     * Get the parent url path based on custom scoped url keys, from the cache if it is enabled
+     *
+     * @param CategoryInterface $category
+     * @return string
+     */
+    private function getParentUrlPathFromUrlKeys(CategoryInterface $category): string
+    {
+        if ($this->parentUrlPaths === null) {
+            return $this->generateParentUrlPathFromUrlKeys($category);
+        }
+        $cacheKey = implode('|', [$category->getStoreId(), $category->getId(), $category->getPath()]);
+
+        return $this->parentUrlPaths[$cacheKey] ??= $this->generateParentUrlPathFromUrlKeys($category);
     }
 
     /**
