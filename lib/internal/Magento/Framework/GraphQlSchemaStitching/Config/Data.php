@@ -16,9 +16,10 @@ use Magento\Framework\Serialize\Serializer\Signed;
 use Magento\Framework\Serialize\SerializerInterface;
 
 /**
- * Merged GraphQL schema, cached in signed igbinary format when the extension is loaded
+ * Merged GraphQL schema, served from OPcache where possible and otherwise decoded from the config cache
  *
- * Every GraphQL request that reaches PHP decodes the whole schema, which takes several times longer from JSON.
+ * Every GraphQL request that reaches PHP needs the whole schema. The cache entry uses the igbinary format when the
+ * extension is loaded, because decoding it from JSON takes several times longer.
  * Unlike JSON, igbinary can instantiate objects, so the cache entry is signed and checked before it is unserialized.
  */
 class Data extends \Magento\Framework\Config\Data
@@ -29,6 +30,16 @@ class Data extends \Magento\Framework\Config\Data
     private const IGBINARY_CACHE_ID_SUFFIX = '_igbinary_signed';
 
     /**
+     * Marks the entry that names the current schema. It has the same tags as the schema, so both are cleaned together.
+     */
+    private const HASH_CACHE_ID_SUFFIX = '_hash';
+
+    /**
+     * @var ReaderInterface
+     */
+    private ReaderInterface $schemaReader;
+
+    /**
      * @var CacheInterface
      */
     private CacheInterface $schemaCache;
@@ -37,6 +48,16 @@ class Data extends \Magento\Framework\Config\Data
      * @var string
      */
     private string $schemaCacheId;
+
+    /**
+     * @var SerializerInterface
+     */
+    private SerializerInterface $schemaSerializer;
+
+    /**
+     * @var CompiledSchema
+     */
+    private CompiledSchema $compiledSchema;
 
     /**
      * @var bool
@@ -51,6 +72,7 @@ class Data extends \Magento\Framework\Config\Data
      * @param array|null $cacheTags
      * @param Igbinary|null $igbinary
      * @param DeploymentConfig|null $deploymentConfig
+     * @param CompiledSchema|null $compiledSchema
      */
     public function __construct(
         ReaderInterface $reader,
@@ -59,7 +81,8 @@ class Data extends \Magento\Framework\Config\Data
         ?SerializerInterface $serializer = null,
         ?array $cacheTags = null,
         ?Igbinary $igbinary = null,
-        ?DeploymentConfig $deploymentConfig = null
+        ?DeploymentConfig $deploymentConfig = null,
+        ?CompiledSchema $compiledSchema = null
     ) {
         if ($serializer === null) {
             $igbinary ??= ObjectManager::getInstance()->get(Igbinary::class);
@@ -72,9 +95,12 @@ class Data extends \Magento\Framework\Config\Data
                 $this->signed = true;
             }
         }
+        $this->schemaReader = $reader;
         $this->schemaCache = $cache;
         $this->schemaCacheId = $cacheId;
-        parent::__construct($reader, $cache, $cacheId, $serializer, $cacheTags);
+        $this->schemaSerializer = $serializer ?? ObjectManager::getInstance()->get(SerializerInterface::class);
+        $this->compiledSchema = $compiledSchema ?? ObjectManager::getInstance()->get(CompiledSchema::class);
+        parent::__construct($reader, $cache, $cacheId, $this->schemaSerializer, $cacheTags);
     }
 
     /**
@@ -85,13 +111,67 @@ class Data extends \Magento\Framework\Config\Data
     protected function initData()
     {
         try {
-            parent::initData();
+            $this->loadSchema();
         } catch (\InvalidArgumentException $e) {
             if (!$this->signed) {
                 throw $e;
             }
             $this->schemaCache->remove($this->schemaCacheId);
-            parent::initData();
+            $this->loadSchema();
         }
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function reset()
+    {
+        $this->schemaCache->remove($this->schemaCacheId . self::HASH_CACHE_ID_SUFFIX);
+        parent::reset();
+    }
+
+    /**
+     * Load the schema from OPcache, or from the config cache when this server hasn't compiled it
+     *
+     * @return void
+     */
+    private function loadSchema(): void
+    {
+        if (!$this->compiledSchema->isAvailable()) {
+            parent::initData();
+            return;
+        }
+
+        $hash = $this->schemaCache->load($this->schemaCacheId . self::HASH_CACHE_ID_SUFFIX);
+        $schema = is_string($hash) ? $this->compiledSchema->load($hash) : null;
+        if ($schema === null) {
+            $schema = $this->loadFromCache($hash);
+        }
+        $this->merge($schema);
+    }
+
+    /**
+     * Load the schema like the parent class does and compile it for the next requests
+     *
+     * @param string|bool $knownHash
+     * @return array
+     */
+    private function loadFromCache($knownHash): array
+    {
+        $serializedSchema = $this->schemaCache->load($this->schemaCacheId);
+        if ($serializedSchema === false) {
+            $schema = $this->schemaReader->read();
+            $serializedSchema = $this->schemaSerializer->serialize($schema);
+            $this->schemaCache->save($serializedSchema, $this->schemaCacheId, $this->cacheTags);
+        } else {
+            $schema = $this->schemaSerializer->unserialize($serializedSchema);
+        }
+
+        $hash = hash('sha256', $serializedSchema);
+        if ($hash !== $knownHash) {
+            $this->schemaCache->save($hash, $this->schemaCacheId . self::HASH_CACHE_ID_SUFFIX, $this->cacheTags);
+        }
+        $this->compiledSchema->save($hash, $schema);
+        return $schema;
     }
 }

@@ -43,6 +43,14 @@ $_helper = $block->getData('outputHelper');
      * Position for actions regarding image size changing in vde if needed
      */
     $pos = $block->getPositioned();
+    /**
+     * How many images are loaded without lazy loading: the argument of the block, then the theme (view.xml), then one.
+     * Any image of the first row can be the largest one on the screen, and only the theme knows how long the row is.
+     */
+    $eagerImages = $block->getData('eager_images_count')
+        ?? $block->getVar('product_list_eager_images_count', 'Magento_Catalog');
+    $eagerImages = is_numeric($eagerImages) ? (int) $eagerImages : 1;
+    $imageNumber = 0;
     ?>
     <div class="products wrapper <?= /* @noEscape */ $viewMode ?> products-<?= /* @noEscape */ $viewMode ?>">
         <ol class="products list items product-items">
@@ -53,7 +61,12 @@ $_helper = $block->getData('outputHelper');
                      id="product-item-info_<?= /* @noEscape */ $_product->getId() ?>"
                      data-container="product-<?= /* @noEscape */ $viewMode ?>">
                     <?php
-                    $productImage = $block->getImage($_product, $imageDisplayArea);
+                    $imageAttributes = $imageNumber < $eagerImages ? ['loading' => 'eager'] : [];
+                    if ($imageAttributes && $imageNumber === 0) {
+                        $imageAttributes['fetchpriority'] = 'high';
+                    }
+                    $imageNumber++;
+                    $productImage = $block->getImage($_product, $imageDisplayArea, $imageAttributes);
                     if ($pos != null) {
                         $position = 'left:' . $productImage->getWidth() . 'px;'
                             . 'top:' . $productImage->getHeight() . 'px;';
