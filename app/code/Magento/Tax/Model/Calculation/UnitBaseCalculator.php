@@ -136,7 +136,6 @@ class UnitBaseCalculator extends AbstractCalculator
 
         $applyTaxAfterDiscount = $this->config->applyTaxAfterDiscount($this->storeId);
         $discountAmount = $item->getDiscountAmount();
-        $discountTaxCompensationAmount = 0;
 
         // Calculate $price
         $price = $this->calculationTool->round($item->getUnitPrice());
@@ -188,6 +187,8 @@ class UnitBaseCalculator extends AbstractCalculator
 
         $rowTax = $unitTax * $quantity;
         $priceInclTax = $price + $unitTaxBeforeDiscount;
+        $rowTotal = $price * $quantity;
+        $discountTaxCompensationAmount = $this->getExcessDiscountCompensation($item, $rowTotal, $rowTax);
 
         return $this->taxDetailsItemDataObjectFactory->create()
             ->setCode($item->getCode())
@@ -195,7 +196,7 @@ class UnitBaseCalculator extends AbstractCalculator
             ->setRowTax($rowTax)
             ->setPrice($price)
             ->setPriceInclTax($priceInclTax)
-            ->setRowTotal($price * $quantity)
+            ->setRowTotal($rowTotal)
             ->setRowTotalInclTax($priceInclTax * $quantity)
             ->setDiscountTaxCompensationAmount($discountTaxCompensationAmount)
             ->setAssociatedItemCode($item->getAssociatedItemCode())
