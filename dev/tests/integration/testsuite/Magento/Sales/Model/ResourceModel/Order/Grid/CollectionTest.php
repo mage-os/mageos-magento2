@@ -78,7 +78,8 @@ class CollectionTest extends TestCase
         );
         $expectedSelect = "SELECT `main_table`.* FROM `sales_order_grid` AS `main_table` " .
             "WHERE (((`main_table`.`created_at` = '{$convertedDate}')))";
+        $quote = $collection->getConnection()->getQuoteIdentifierSymbol();
 
-        $this->assertEquals($expectedSelect, $collection->getSelectSql(true));
+        $this->assertEquals(str_replace('`', $quote, $expectedSelect), $collection->getSelectSql(true));
     }
 }

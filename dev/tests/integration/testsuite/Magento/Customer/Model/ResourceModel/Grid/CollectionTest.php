@@ -86,7 +86,8 @@ class CollectionTest extends TestCase
             'created_at',
             ['qteq' => $filterDate->format('Y-m-d H:i:s')]
         );
-        $expectedSelect = "WHERE (((`main_table`.`created_at` = '{$convertedDate}')))";
+        $expectedSelect = 'WHERE (((' . $collection->getConnection()->quoteIdentifier('main_table.created_at')
+            . " = '{$convertedDate}')))";
 
         $this->assertStringContainsString($expectedSelect, $collection->getSelectSql(true));
     }
