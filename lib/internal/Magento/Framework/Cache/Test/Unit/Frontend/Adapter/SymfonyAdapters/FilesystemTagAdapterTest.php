@@ -571,4 +571,37 @@ PHP;
 
         $this->assertCount(2 * $perWorker, $this->adapter->getIdsMatchingTags(['EAV']));
     }
+
+    /**
+     * A purge must wait for an in-place rewrite instead of reading the truncated file.
+     */
+    public function testReaderWaitsForTagUpdate(): void
+    {
+        $this->adapter->onSave('previous', ['EAV']);
+        $writer = <<<'PHP'
+$file = fopen($argv[1], 'c+');
+flock($file, LOCK_EX);
+ftruncate($file, 0);
+fwrite(STDOUT, "locked\n");
+usleep(200000);
+fwrite($file, "previous\nadded\n");
+fclose($file);
+PHP;
+        // Hold the writer's lock in another process so the synchronous reader can wait for it.
+        // phpcs:ignore Magento2.Security.InsecureFunction
+        $process = proc_open(
+            [PHP_BINARY, '-r', $writer, '--', $this->tempDir . '/tags/EAV'],
+            [1 => ['pipe', 'w']],
+            $pipes
+        );
+        self::assertIsResource($process);
+        try {
+            self::assertSame("locked\n", fgets($pipes[1]));
+            self::assertSame(['previous', 'added'], $this->adapter->getIdsMatchingTags(['EAV']));
+        } finally {
+            fclose($pipes[1]);
+            // phpcs:ignore Magento2.Security.InsecureFunction
+            proc_close($process);
+        }
+    }
 }
