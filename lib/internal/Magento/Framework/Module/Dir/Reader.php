@@ -20,6 +20,11 @@ use Magento\Framework\Module\ModuleListInterface;
 class Reader
 {
     /**
+     * Directory for classes that moved into a module and kept their name, with a subdirectory per old module
+     */
+    private const MOVED_CLASSES_DIR = 'BackwardCompatibility';
+
+    /**
      * Module directories that were set explicitly
      *
      * @var array
@@ -161,6 +166,34 @@ class Reader
                 $actionName = str_replace('/', '\\', str_replace($actionDir, '', $actionFile->getPathname()));
                 $action = $namespace . "\\" . Dir::MODULE_CONTROLLER_DIR . substr($actionName, 0, -4);
                 $actions[strtolower($action)] = $action;
+            }
+        }
+        return $actions + $this->getMovedActionFiles();
+    }
+
+    /**
+     * Retrieve controllers that moved to another module and kept their class name
+     *
+     * They are in BackwardCompatibility/<old module>/Controller of the module that owns them now. The route of the
+     * old module finds them as before, but only while the new owner is enabled.
+     *
+     * @return array
+     */
+    private function getMovedActionFiles(): array
+    {
+        $actions = [];
+        foreach ($this->modulesList->getNames() as $moduleName) {
+            $movedDir = $this->getModuleDir('', $moduleName) . '/' . self::MOVED_CLASSES_DIR . '/';
+            $vendor = strstr($moduleName, '_', true);
+            foreach (glob($movedDir . '*/' . Dir::MODULE_CONTROLLER_DIR, GLOB_ONLYDIR) ?: [] as $actionDir) {
+                $files = new \RecursiveIteratorIterator(
+                    new \RecursiveDirectoryIterator($actionDir, \RecursiveDirectoryIterator::SKIP_DOTS)
+                );
+                foreach ($files as $file) {
+                    $path = substr($file->getPathname(), strlen($movedDir), -strlen('.php'));
+                    $action = $vendor . '\\' . str_replace('/', '\\', $path);
+                    $actions[strtolower($action)] = $action;
+                }
             }
         }
         return $actions;

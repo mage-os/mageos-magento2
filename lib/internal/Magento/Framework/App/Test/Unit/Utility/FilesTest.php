@@ -85,4 +85,18 @@ class FilesTest extends TestCase
         // Check that the result is cached (collectFiles() is called only once)
         $this->assertSame($expected, $actual);
     }
+
+    public function testClassFileExistsFindsClassThatKeepsNameOfOtherModule()
+    {
+        $registrar = $this->createMock(ComponentRegistrar::class);
+        $registrar->method('getPaths')->willReturnMap([
+            [ComponentRegistrar::MODULE, [dirname(__DIR__, 4) . '/Module/Test/Unit/Dir/_files/Owner']],
+            [ComponentRegistrar::LIBRARY, []],
+        ]);
+        $files = (new ObjectManager($this))->getObject(Files::class, ['componentRegistrar' => $registrar]);
+
+        $this->assertTrue($files->classFileExists('Test\\Old\\Controller\\Adminhtml\\Index\\View'));
+        $this->assertFalse($files->classFileExists('Test\\Other\\Controller\\Adminhtml\\Index\\View'));
+        $this->assertFalse($files->classFileExists('View'));
+    }
 }

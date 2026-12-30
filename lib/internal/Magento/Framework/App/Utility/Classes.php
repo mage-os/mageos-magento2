@@ -191,13 +191,15 @@ class Classes
         $componentRegistrar = new ComponentRegistrar();
         $result = [];
         foreach ($componentRegistrar->getPaths(ComponentRegistrar::MODULE) as $moduleName => $modulePath) {
-            $pattern = '/^' . preg_quote($modulePath, '/') . '\/(' . $subTypePattern . '\/.+)\.php$/';
+            // Classes in BackwardCompatibility/<module>/ keep the name of that module
+            $pattern = '/^' . preg_quote($modulePath, '/') . '\/(?:BackwardCompatibility\/(?<moved>\w+)\/)?+'
+                . '(?<class>' . $subTypePattern . '\/.+)\.php$/';
             foreach (Files::init()->getFiles([$modulePath], '*.php') as $file) {
-                if ($file && preg_match($pattern, $file)) {
-                    $partialFileName = substr($file, strlen($modulePath ?? '') + 1);
-                    $partialFileName = substr($partialFileName, 0, strlen($partialFileName) - strlen('.php'));
-                    $partialClassName = str_replace('/', '\\', $partialFileName);
-                    $className = str_replace('_', '\\', $moduleName) . '\\' . $partialClassName;
+                if ($file && preg_match($pattern, $file, $matches)) {
+                    $namespace = $matches['moved']
+                        ? strstr($moduleName, '_', true) . '\\' . $matches['moved']
+                        : str_replace('_', '\\', $moduleName);
+                    $className = $namespace . '\\' . str_replace('/', '\\', $matches['class']);
                     $result[$className] = $moduleName;
                 }
             }

@@ -307,7 +307,9 @@ class RouteMapper
      */
     private function getModuleActionsMapping(string $module, string $routerId, array $files): array
     {
-        $subdirectoryPattern = str_replace('\\', DIRECTORY_SEPARATOR, $module);
+        [$vendor, $moduleName] = explode('\\', $module);
+        // Controllers that moved to another module are in its BackwardCompatibility directory
+        $subdirectoryPattern = $vendor . '/(?:(?<owner>\w+)/BackwardCompatibility/)?' . $moduleName;
         $subdirectoryPattern .= DIRECTORY_SEPARATOR . 'Controller/';
         if (array_search($routerId, [Area::AREA_ADMINHTML, Area::AREA_ADMIN], true) !== false) {
             $subdirectoryPattern .= ucfirst(Area::AREA_ADMINHTML) . DIRECTORY_SEPARATOR;
@@ -328,7 +330,9 @@ class RouteMapper
                 if (!isset($moduleActionsMapping[$controllerName][$actionName])) {
                     $moduleActionsMapping[$controllerName][$actionName] = [];
                 }
-                $moduleActionsMapping[$controllerName][$actionName][] = $module;
+                $moduleActionsMapping[$controllerName][$actionName][] = $matches['owner']
+                    ? $vendor . '\\' . $matches['owner']
+                    : $module;
             }
         }
 
