@@ -7,6 +7,7 @@ namespace Magento\TaxImportExport\Model\Rate;
 
 use Magento\Directory\Model\Region\IsoCode;
 use Magento\Framework\App\ObjectManager;
+use Magento\Tax\Model\ProductPriceCache;
 
 /**
  * Tax Rate CSV Import Handler
@@ -52,6 +53,9 @@ class CsvImportHandler
      */
     private IsoCode $isoCode;
 
+    /** @var ProductPriceCache */
+    private ProductPriceCache $priceCache;
+
     /**
      * @param \Magento\Store\Model\ResourceModel\Store\Collection $storeCollection
      * @param \Magento\Directory\Model\ResourceModel\Region\Collection $regionCollection
@@ -59,6 +63,7 @@ class CsvImportHandler
      * @param \Magento\Tax\Model\Calculation\RateFactory $taxRateFactory
      * @param \Magento\Framework\File\Csv $csvProcessor
      * @param IsoCode|null $isoCode
+     * @param ProductPriceCache|null $priceCache
      */
     public function __construct(
         \Magento\Store\Model\ResourceModel\Store\Collection $storeCollection,
@@ -66,7 +71,8 @@ class CsvImportHandler
         \Magento\Directory\Model\CountryFactory $countryFactory,
         \Magento\Tax\Model\Calculation\RateFactory $taxRateFactory,
         \Magento\Framework\File\Csv $csvProcessor,
-        ?IsoCode $isoCode = null
+        ?IsoCode $isoCode = null,
+        ?ProductPriceCache $priceCache = null
     ) {
         // prevent admin store from loading
         $this->_publicStores = $storeCollection->setLoadDefault(false);
@@ -75,6 +81,7 @@ class CsvImportHandler
         $this->_taxRateFactory = $taxRateFactory;
         $this->csvProcessor = $csvProcessor;
         $this->isoCode = $isoCode ?? ObjectManager::getInstance()->get(IsoCode::class);
+        $this->priceCache = $priceCache ?? ObjectManager::getInstance()->get(ProductPriceCache::class);
     }
 
     /**
@@ -117,14 +124,14 @@ class CsvImportHandler
         $ratesData = $this->_filterRateData($ratesRawData, $invalidFields, $validFields);
         // store cache array is used to quickly retrieve store ID when handling locale-specific tax rate titles
         $storesCache = $this->_composeStoreCache($validFields);
-        $regionsCache = [];
-        foreach ($ratesData as $rowIndex => $dataRow) {
-            // skip headers
-            if ($rowIndex == 0) {
-                continue;
+        $this->priceCache->batch(function () use ($ratesData, $storesCache) {
+            $regionsCache = [];
+            foreach ($ratesData as $rowIndex => $dataRow) {
+                if ($rowIndex != 0) {
+                    $regionsCache = $this->_importRate($dataRow, $regionsCache, $storesCache);
+                }
             }
-            $regionsCache = $this->_importRate($dataRow, $regionsCache, $storesCache);
-        }
+        });
     }
 
     /**

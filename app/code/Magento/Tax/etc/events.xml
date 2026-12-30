@@ -12,4 +12,10 @@
     <event name="catalog_product_option_price_configuration_after">
         <observer name="tax" instance="Magento\Tax\Observer\GetPriceConfigurationObserver"/>
     </event>
+    <event name="tax_settings_change_after">
+        <observer name="tax_clean_product_prices" instance="Magento\Tax\Observer\CleanProductPrices"/>
+    </event>
+    <event name="admin_system_config_changed_section_tax">
+        <observer name="tax_clean_product_prices" instance="Magento\Tax\Observer\CleanProductPrices"/>
+    </event>
 </config>

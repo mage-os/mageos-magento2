@@ -16,6 +16,7 @@ use Magento\Framework\File\Csv;
 use Magento\Store\Model\ResourceModel\Store\Collection as StoreCollection;
 use Magento\Tax\Model\Calculation\Rate;
 use Magento\Tax\Model\Calculation\RateFactory;
+use Magento\Tax\Model\ProductPriceCache;
 use Magento\TaxImportExport\Model\Rate\CsvImportHandler;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -67,7 +68,9 @@ class CsvImportHandlerTest extends TestCase
             $rate->expects(self::once())->method('save');
             $rateFactory->expects(self::once())->method('create')->willReturn($rate);
         }
-        $handler = new CsvImportHandler($stores, $regions, $countryFactory, $rateFactory, $csv, new IsoCode());
+        $cache = $this->createMock(ProductPriceCache::class);
+        $cache->expects(self::once())->method('batch')->willReturnCallback(static fn (callable $run) => $run());
+        $handler = new CsvImportHandler($stores, $regions, $countryFactory, $rateFactory, $csv, new IsoCode(), $cache);
         $handler->importFromCsvFile(['tmp_name' => 'rates.csv']);
     }
 
