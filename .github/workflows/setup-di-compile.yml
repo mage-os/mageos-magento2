@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Run setup:di:compile
-        uses: mage-os/github-actions/setup-di-compile@v2.0.0
+        uses: mage-os/infrastructure/actions/setup-di-compile@main
 
       # The compiler also succeeds when it writes configuration that PHP can't load
       - name: Load the compiled configuration

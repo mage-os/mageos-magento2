@@ -11,7 +11,7 @@ on:
 jobs:
   call-workflow:
     name: calling full integration test suite
-    uses: mage-os/github-actions/.github/workflows/full-integration-tests.yaml@main
+    uses: mage-os/infrastructure/.github/workflows/full-integration-tests.yml@main
     secrets: inherit
     with:
       repository: ${{ github.repository }}
