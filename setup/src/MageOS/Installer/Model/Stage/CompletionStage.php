@@ -117,7 +117,14 @@ class CompletionStage extends AbstractStage
                 'blank' => 'Blank',
                 default => ucfirst($theme->theme)
             };
-            $output->writeln(sprintf('  <comment>ℹ️  %s theme has been installed</comment>', $themeName));
+            if ($context->isThemeInstalled()) {
+                $output->writeln(sprintf('  <comment>ℹ️  %s theme has been installed</comment>', $themeName));
+            } else {
+                $output->writeln(sprintf(
+                    '  <comment>⚠️  %s theme was not installed. The store uses the Luma theme.</comment>',
+                    $themeName
+                ));
+            }
             $output->writeln('');
         }
 

@@ -117,10 +117,10 @@ class PostInstallConfigStage extends AbstractStage
             $this->modeConfigurer->setMode($env->mageMode, BP, $output);
         }
 
-        // Apply selected theme to store view
+        // Apply selected theme to store view, unless its installation failed
         $theme = $context->getTheme();
         $db = $context->getDatabase();
-        if ($theme && $db) {
+        if ($theme && $db && $context->isThemeInstalled()) {
             $this->themeConfigurer->apply($theme, $db, BP, $output);
         }
 
