@@ -1,0 +1,34 @@
+name: Module Dependencies
+
+on:
+  pull_request:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  module-dependencies:
+    name: Check module dependencies in composer.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: "8.4"
+          extensions: bcmath, ctype, curl, dom, gd, iconv, intl, mbstring, openssl, pdo_mysql, simplexml, soap, sockets, sodium, xsl, zip
+          tools: composer:v2
+          coverage: none
+
+      - name: Install Composer packages
+        run: composer install --no-interaction --no-progress
+
+      - name: Run the dependency tests
+        working-directory: dev/tests/static
+        run: ../../../vendor/bin/phpunit -c phpunit.xml.dist --no-extensions --filter 'DependencyTest' testsuite/Magento/Test/Integrity

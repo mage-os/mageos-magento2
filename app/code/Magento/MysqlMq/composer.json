@@ -8,6 +8,7 @@
         "magento/framework": "*",
         "magento/framework-message-queue": "*",
         "magento/magento-composer-installer": "*",
+        "magento/module-message-queue": "*",
         "magento/module-store": "*",
         "php": "~8.3.0||~8.4.0||~8.5.0"
     },

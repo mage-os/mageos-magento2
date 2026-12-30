@@ -24,9 +24,12 @@ vendor/bin/phpcs --standard=Magento2 --severity=5 --warning-severity=8 --error-s
 
 # DI compile, as CI runs it
 bin/magento module:enable --all && bin/magento setup:di:compile
+
+# Module dependencies in composer.json, as CI runs it
+cd dev/tests/static && ../../../vendor/bin/phpunit -c phpunit.xml.dist --no-extensions --filter 'DependencyTest' testsuite/Magento/Test/Integrity
 ```
 
-- Run only the touched modules' suites. CI runs phpcs on changed files, unit/integration tests for Nx-affected modules, DI compile, and Sansec eComscan. Nothing runs phpmd, PHPStan, MFTF, API-functional or JS tests.
+- Run only the touched modules' suites. CI runs phpcs on changed files, unit/integration tests for Nx-affected modules, DI compile, the module dependency tests, and Sansec eComscan. Nothing runs the other static tests, phpmd, PHPStan, MFTF, API-functional or JS tests.
 - Integration runs reinstall Magento each time (`TESTS_CLEANUP=enabled`). To iterate, copy `phpunit.xml.dist` to gitignored `phpunit.xml` and disable it. Ignore the `TestModule*` copies the bootstrap puts in `app/code/Magento/`.
 - The installer suite and `Magento\Test\Integrity\ComposerTest` already fail on `main`; compare before blaming your change.
 
