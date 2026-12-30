@@ -50,13 +50,17 @@ class Config
 
     /**
      * Metadata name prefix of meta tags declared with http-equiv, followed by the http-equiv value
+     *
+     * It starts with a NUL character, which XML cannot contain, so it never equals a declared name.
      */
-    public const META_HTTP_EQUIV_PREFIX = 'http-equiv:';
+    public const META_HTTP_EQUIV_PREFIX = "\0http-equiv:";
 
     /**
      * Metadata name prefix of meta tags declared with property, followed by the property value
+     *
+     * It starts with a NUL character, which XML cannot contain, so it never equals a declared name.
      */
-    public const META_PROPERTY_PREFIX = 'property:';
+    public const META_PROPERTY_PREFIX = "\0property:";
 
     /**
      * Constant body attribute class
