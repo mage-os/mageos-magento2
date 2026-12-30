@@ -1,6 +1,6 @@
 <?php
 /**
- * Copyright 2026 Mage-OS Association
+ * Copyright 2026 Adobe
  * All Rights Reserved.
  */
 declare(strict_types=1);
@@ -21,9 +21,24 @@ use PHPUnit\Framework\TestCase;
 
 class SearchCriteriaBuilderTest extends TestCase
 {
-    private ObjectFactory&Stub $objectFactory;
+    /**
+     * @var ObjectFactory&Stub
+     */
+    private $objectFactory;
+
+    /**
+     * @var FilterGroupBuilder
+     */
     private FilterGroupBuilder $filterGroupBuilder;
+
+    /**
+     * @var SortOrderBuilder
+     */
     private SortOrderBuilder $sortOrderBuilder;
+
+    /**
+     * @var SearchCriteriaBuilder
+     */
     private SearchCriteriaBuilder $builder;
 
     protected function setUp(): void
@@ -44,7 +59,7 @@ class SearchCriteriaBuilderTest extends TestCase
         );
     }
 
-    public function testCreateWithoutSortOrderDoesNotAddEmptySortOrder(): void
+    public function testCreateWithoutSortOrderKeepsEmptySortOrderEntry(): void
     {
         $filter = new Filter(['field' => 'search_term', 'value' => 'yellow']);
         $this->builder->addFilter($filter);
@@ -52,7 +67,11 @@ class SearchCriteriaBuilderTest extends TestCase
         $criteria = $this->builder->create();
 
         self::assertInstanceOf(SearchCriteria::class, $criteria);
-        self::assertNull($criteria->getSortOrders());
+        $sortOrders = $criteria->getSortOrders();
+        self::assertIsArray($sortOrders);
+        self::assertCount(1, $sortOrders);
+        self::assertNull($sortOrders[0]->getField());
+        self::assertNull($sortOrders[0]->getDirection());
         self::assertCount(1, $criteria->getFilterGroups());
     }
 

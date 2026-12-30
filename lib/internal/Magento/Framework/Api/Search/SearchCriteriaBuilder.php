@@ -61,9 +61,7 @@ class SearchCriteriaBuilder extends AbstractSimpleObjectBuilder
                 ->create();
         }
         $this->filters = [];
-        if ($this->sortOrderBuilder->getData()) {
-            $this->data[SearchCriteria::SORT_ORDERS] = [$this->sortOrderBuilder->create()];
-        }
+        $this->data[SearchCriteria::SORT_ORDERS] = [$this->sortOrderBuilder->create()];
         return parent::create();
     }
 

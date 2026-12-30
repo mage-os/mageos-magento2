@@ -189,6 +189,9 @@ class Builder implements ResetAfterRequestInterface
             } else {
                 $direction = $sort;
             }
+            if (!$sortField || !$direction) {
+                continue;
+            }
             $sortData[] = [
                 'field' => $sortField,
                 'direction' => $direction,
