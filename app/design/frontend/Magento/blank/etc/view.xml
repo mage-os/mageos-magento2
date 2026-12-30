@@ -72,7 +72,11 @@
                 <width>140</width>
                 <height>140</height>
             </image>
-            <image id="product_page_image_large" type="image"/>
+            <image id="product_page_image_large" type="image">
+                <width>3840</width>
+                <height>3840</height>
+                <frame>false</frame>
+            </image>
             <image id="product_page_image_medium" type="image">
                 <width>700</width>
                 <height>700</height>
@@ -81,7 +85,11 @@
                 <width>90</width>
                 <height>90</height>
             </image>
-            <image id="product_swatch_image_large" type="image"/>
+            <image id="product_swatch_image_large" type="image">
+                <width>3840</width>
+                <height>3840</height>
+                <frame>false</frame>
+            </image>
             <image id="product_swatch_image_medium" type="image">
                 <width>240</width>
                 <height>300</height>
