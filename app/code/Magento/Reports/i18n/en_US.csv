@@ -225,4 +225,11 @@ Report,Report
 Description,Description
 undefined,undefined
 Never,Never
+"Sales Rank","Sales Rank"
+"Sales Rank (%1 days)","Sales Rank (%1 days)"
+"%1% of the best seller’s units","%1% of the best seller’s units"
+"%1 sold","%1 sold"
+"Product Grid","Product Grid"
+"Sales Rank Period (Days)","Sales Rank Period (Days)"
+"The Sales Rank column in the product grid uses sales from this many days.","The Sales Rank column in the product grid uses sales from this many days."
 
