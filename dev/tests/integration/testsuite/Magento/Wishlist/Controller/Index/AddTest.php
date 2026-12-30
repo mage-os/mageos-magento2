@@ -266,14 +266,79 @@ class AddTest extends AbstractController
             MessageInterface::TYPE_ERROR
         );
 
-        // re-initialize the application to make a second request
+        $this->reinitializeApplication();
+        $this->login();
+        $this->assertSuccess(1, 1, $product->getName());
+    }
+
+    /**
+     * A guest who opened the wish list before login can add a product afterwards
+     *
+     * @magentoConfigFixture current_store customer/captcha/enable 0
+     * @magentoDataFixture Magento/Customer/_files/customer.php
+     * @magentoDataFixture Magento/Catalog/_files/product_simple.php
+     */
+    public function testAddToWishlistAfterOpeningWishlistBeforeLogin(): void
+    {
+        $this->prepareReferer();
+        $this->dispatch('wishlist/index/index');
+        $this->assertRedirect($this->stringContains('customer/account/login'));
+
+        $this->reinitializeApplication();
+        $this->login();
+
+        $this->reinitializeApplication();
+        $this->prepareReferer();
+        $product = $this->productRepository->get('simple');
+        $this->performAddToWishListRequest(['product' => $product->getId()]);
+        $this->assertSuccess(1, 1, $product->getName());
+    }
+
+    /**
+     * A product that became unavailable before login does not replace the next product added
+     *
+     * @magentoConfigFixture current_store customer/captcha/enable 0
+     * @magentoDataFixture Magento/Customer/_files/customer.php
+     * @magentoDataFixture Magento/Catalog/_files/multiple_products.php
+     */
+    public function testAddToWishlistAfterUnavailableProductBeforeLogin(): void
+    {
+        $this->prepareReferer();
+        $this->performAddToWishListRequest(['product' => $this->productRepository->get('simple3')->getId()]);
+
+        $this->reinitializeApplication();
+        $this->login();
+        $expectedMessage = $this->escaper->escapeHtml("We can't specify a product.");
+        $this->assertSessionMessages($this->containsEqual((string)__($expectedMessage)), MessageInterface::TYPE_ERROR);
+
+        $this->reinitializeApplication();
+        $this->prepareReferer();
+        $product = $this->productRepository->get('simple1');
+        $this->performAddToWishListRequest(['product' => $product->getId()]);
+        $this->assertSuccess(1, 1, $product->getName());
+    }
+
+    /**
+     * Re-initialize the application to make another request in the same session
+     *
+     * @return void
+     */
+    private function reinitializeApplication(): void
+    {
         Bootstrap::getInstance()->getBootstrap()->getApplication()->reinitialize();
         $this->_objectManager = Bootstrap::getObjectManager();
         $this->customerSession = $this->_objectManager->get(Session::class);
         $this->_request = null;
         $this->_response = null;
+    }
 
-        // login
+    /**
+     * Log the fixture customer in
+     *
+     * @return void
+     */
+    private function login(): void
+    {
         $this->getRequest()->setMethod(HttpRequest::METHOD_POST);
         $this->getRequest()->setPostValue([
             'login' => [
@@ -283,7 +348,6 @@ class AddTest extends AbstractController
         ]);
         $this->dispatch('customer/account/loginPost');
         $this->assertTrue($this->customerSession->isLoggedIn());
-        $this->assertSuccess(1, 1, $product->getName());
     }
 
     /**

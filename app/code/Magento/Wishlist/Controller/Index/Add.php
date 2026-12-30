@@ -102,9 +102,7 @@ class Add extends \Magento\Wishlist\Controller\AbstractIndex implements HttpPost
         /** @var Redirect $resultRedirect */
         $resultRedirect = $this->resultFactory->create(ResultFactory::TYPE_REDIRECT);
         $session = $this->_customerSession;
-        $data = empty($session->getBeforeWishlistUrl())
-            ? $this->getRequest()->getParams()
-            : $session->getBeforeRequestParams();
+        $data = $this->getRequest()->getParams();
         if (!$this->formKeyValidator->validate($this->getRequest())) {
             return $resultRedirect->setPath('*/');
         }
