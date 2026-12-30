@@ -19,6 +19,8 @@ use Magento\Framework\Mview\View\Subscription;
  */
 class TriggerCleaner
 {
+    private const STATE_TABLE = 'mview_state';
+
     /**
      * @var CollectionFactory
      */
@@ -93,9 +95,13 @@ class TriggerCleaner
         }
 
         // Remove any remaining triggers from db that are not linked to a view
-        $remainingTriggers = array_diff_key($this->DbTriggers, $this->processedTriggers);
+        $remainingTriggers = array_filter(
+            array_diff_key($this->DbTriggers, $this->processedTriggers),
+            fn (array $trigger) => $this->isMviewTrigger($trigger)
+        );
+        $tablePrefixes = $remainingTriggers ? $this->getTablePrefixes() : [];
         foreach ($remainingTriggers as $trigger) {
-            if ($this->isMviewTrigger($trigger) && $this->isOwnTable($trigger['EVENT_OBJECT_TABLE'])) {
+            if ($this->isOwnTable($trigger['EVENT_OBJECT_TABLE'], $tablePrefixes)) {
                 $this->resource->getConnection()->dropTrigger($trigger['TRIGGER_NAME']);
             }
         }
@@ -200,26 +206,40 @@ class TriggerCleaner
     }
 
     /**
-     * Check that the table belongs to this installation, as others can share the database with their own table prefix
+     * Get the table prefixes of all installations that share the database, the longest first
+     *
+     * Every installation has its own mview_state table.
+     *
+     * @return string[]
+     */
+    private function getTablePrefixes(): array
+    {
+        $prefixes = array_map(
+            fn (string $stateTable) => substr($stateTable, 0, -strlen(self::STATE_TABLE)),
+            $this->resource->getConnection()->getTables('%' . str_replace('_', '\\_', self::STATE_TABLE))
+        );
+        usort($prefixes, fn (string $first, string $second) => strlen($second) <=> strlen($first));
+
+        return $prefixes;
+    }
+
+    /**
+     * Check whether the table belongs to this installation and not to another one in the same database
+     *
+     * The longest matching prefix decides, because every table name starts with an empty prefix.
      *
      * @param string $tableName
+     * @param string[] $tablePrefixes
      * @return bool
      */
-    private function isOwnTable(string $tableName): bool
+    private function isOwnTable(string $tableName, array $tablePrefixes): bool
     {
-        $ownPrefix = $this->resource->getTablePrefix();
-        if (!str_starts_with($tableName, $ownPrefix)) {
-            return false;
-        }
-
-        // The own prefix can be empty or the start of another one, so look for an installation with a longer match
-        foreach ($this->resource->getConnection()->getTables('%mview\\_state') as $stateTable) {
-            $prefix = substr($stateTable, 0, -strlen('mview_state'));
-            if (strlen($prefix) > strlen($ownPrefix) && str_starts_with($tableName, $prefix)) {
-                return false;
+        foreach ($tablePrefixes as $prefix) {
+            if (str_starts_with($tableName, $prefix)) {
+                return $prefix . self::STATE_TABLE === $this->resource->getTableName(self::STATE_TABLE);
             }
         }
 
-        return true;
+        return false;
     }
 }
