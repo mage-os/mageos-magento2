@@ -164,6 +164,12 @@ end
 return deleted
 LUA;
 
+    /** @var int Maximum number of ids cleaned in one transaction. */
+    private const CLEANUP_CHUNK_SIZE = 500;
+
+    /** @var int Maximum number of attempts for a single id that keeps being saved concurrently. */
+    private const CLEANUP_RETRIES = 3;
+
     /**
      * @var \Redis|\RedisCluster|PredisClient|OptimizedPredisClient
      */
@@ -275,6 +281,19 @@ LUA;
     private function reverseIndexKey(string $id): string
     {
         return self::REVERSE_INDEX_PREFIX . $this->namespace . $id;
+    }
+
+    /**
+     * Get the key under which Symfony stores the data of a cache id
+     *
+     * Symfony's AbstractAdapter appends ':' to non-empty namespaces.
+     *
+     * @param string $id
+     * @return string
+     */
+    private function getDataKey(string $id): string
+    {
+        return $this->namespace === '' ? $id : $this->namespace . ':' . $id;
     }
 
     /**
@@ -431,8 +450,10 @@ LUA;
                     $success = false;
                 }
 
-                // Remove the chunk's tag bookkeeping (tag-set members, all_ids, reverse index)
-                $this->cleanupIndicesForIds($chunk);
+                // Clean only entries whose data keys are still absent after deletion.
+                if (!$this->cleanupIndicesForIds($chunk, $sourceTags)) {
+                    $success = false;
+                }
 
                 // Commit each chunk separately (important for large operations)
                 if (method_exists($this->cachePool, 'commit')) {
@@ -440,89 +461,167 @@ LUA;
                 }
             }
 
-            if ($success) {
-                $this->removeIdsFromTagSets($sourceTags, $ids);
-            }
-
             return $success;
         }
 
         $success = $this->cachePool->deleteItems($ids);
 
-        // Remove all tag bookkeeping for the deleted ids. Deleting the data keys
-        // alone leaves their reverse index and tag-set memberships behind, which
-        // is the primary source of unbounded Redis growth on tag invalidation.
-        $this->cleanupIndicesForIds($ids);
-
-        // Sweep the ids from the tag sets they were discovered from: cleanupIndicesForIds()
-        // can only SREM memberships still recorded in each id's reverse index, so stale
-        // members (reverse index expired) would otherwise stay in these sets forever.
-        // Runs after (and only on) successful data deletion, so a failed delete never
-        // leaves live entries stripped of their memberships.
-        if ($success) {
-            $this->removeIdsFromTagSets($sourceTags, $ids);
-        }
+        // Even after a partial failure, remove bookkeeping for data keys that were
+        // deleted. Leave indices for live keys, including concurrent re-saves, intact.
+        $cleanupSuccess = $this->cleanupIndicesForIds($ids, $sourceTags);
 
         // Ensure changes are committed immediately (important for MFTF and tests)
         if (method_exists($this->cachePool, 'commit')) {
             $this->cachePool->commit();
         }
 
+        return $success && $cleanupSuccess;
+    }
+
+    /**
+     * Remove tag bookkeeping for ids whose data keys are still absent.
+     *
+     * The data keys are already deleted at this point, so a chunk that cannot be cleaned must
+     * not keep other ids in the indices. A chunk that conflicts with a concurrent save is
+     * split, which isolates the contended ids and lets the others make progress.
+     *
+     * @param array $ids
+     * @param array $sourceTags
+     * @return bool Whether all ids were cleaned or found to have live data keys
+     */
+    private function cleanupIndicesForIds(array $ids, array $sourceTags = []): bool
+    {
+        $success = true;
+        $attempts = [];
+        $chunks = array_chunk(array_map('strval', $ids), self::CLEANUP_CHUNK_SIZE);
+        while ($chunks) {
+            $conflictingIds = $this->cleanupIndicesForChunk(array_pop($chunks), $sourceTags, $success);
+            if (count($conflictingIds) > 1) {
+                array_push($chunks, ...array_chunk($conflictingIds, (int)ceil(count($conflictingIds) / 2)));
+            } elseif ($conflictingIds) {
+                $id = $conflictingIds[0];
+                $attempts[$id] = ($attempts[$id] ?? 0) + 1;
+                if ($attempts[$id] < self::CLEANUP_RETRIES) {
+                    $chunks[] = $conflictingIds;
+                } else {
+                    $success = false;
+                }
+            }
+        }
+
         return $success;
     }
 
     /**
-     * Remove all tag bookkeeping for the given ids
+     * Remove tag bookkeeping for one chunk of ids in an optimistic transaction.
      *
-     * For each id: remove its membership from every tag set it belonged to (discovered
-     * via the reverse index), remove it from all_ids, and delete the reverse index key.
-     * Individual Redis SET members cannot expire, so leaving them behind leaks memory
-     * without bound; this is the batch equivalent of onRemove().
+     * WATCH protects the Symfony data keys while their reverse indices are read and
+     * updated. If a concurrent save changes a watched key, EXEC aborts. Ids that are live
+     * again are left alone, because their indices belong to the new entry.
+     * This also works when Redis scripting is disabled.
      *
-     * Uses two pipelines (SMEMBERS, then SREM/DEL) so it works with both phpredis and
-     * Predis. It is not atomic: a concurrent onSave() for the same id may re-create the
-     * reverse index between the two passes, but that id self-heals on its next save.
-     *
-     * Processes ids in sub-chunks so a large invalidation (deleteByIds() passes up to
-     * REMOVE_CHUNK_SIZE ids at once) cannot buffer an unbounded pipeline: with many
-     * tags per entry the second pipeline is ids x (tags + 2) commands, so bounding ids
-     * caps both the client-side command buffer and the single-burst load on Redis.
-     *
-     * @param array $ids
-     * @return void
+     * @param string[] $ids
+     * @param array $sourceTags
+     * @param bool $success Set to false if Redis rejected a command
+     * @return string[] Ids to retry after a conflict
      */
-    private function cleanupIndicesForIds(array $ids): void
+    private function cleanupIndicesForChunk(array $ids, array $sourceTags, bool &$success): array
     {
-        if (empty($ids)) {
-            return;
-        }
-
-        foreach (array_chunk(array_values($ids), 1000) as $chunk) {
-            // First pass: read the tags associated with each id from its reverse index.
+        $dataKeys = array_map([$this, 'getDataKey'], $ids);
+        $watching = true;
+        try {
             $pipeline = $this->createPipeline();
-            foreach ($chunk as $id) {
+            $pipeline->watch(...$dataKeys);
+            foreach ($ids as $index => $id) {
+                $pipeline->exists($dataKeys[$index]);
                 $pipeline->smembers($this->reverseIndexKey($id));
             }
-            $tagLists = $this->executePipeline($pipeline);
-            if (!is_array($tagLists)) {
-                $tagLists = [];
+            $replies = $this->executePipeline($pipeline);
+
+            // Depending on its configuration, the client returns errors instead of throwing them
+            $watchReply = $replies[0] ?? false;
+            if ($watchReply !== true && (string)$watchReply !== 'OK') {
+                $success = false;
+                return [];
             }
 
-            // Second pass: drop each id from all_ids and every tag set it belonged to,
-            // then delete the reverse index itself.
-            $pipeline = $this->createPipeline();
-            foreach ($chunk as $i => $id) {
-                $pipeline->srem(self::ALL_IDS_SET, $id);
-                $tags = $tagLists[$i] ?? null;
-                if (is_array($tags)) {
-                    foreach ($tags as $tag) {
-                        $pipeline->srem($this->getTagKey($tag), $id);
-                    }
+            $deletedIds = [];
+            $idsByTag = [];
+            foreach ($ids as $index => $id) {
+                $exists = $replies[2 * $index + 1] ?? null;
+                $tags = $replies[2 * $index + 2] ?? null;
+                if (!is_int($exists) || !is_array($tags)) {
+                    // Keep the indices of this id: its state is unknown
+                    $success = false;
+                    continue;
                 }
-                $pipeline->del($this->reverseIndexKey($id));
+                if ($exists) {
+                    continue;
+                }
+                $deletedIds[] = $id;
+                foreach ($tags as $tag) {
+                    $idsByTag[$tag][] = $id;
+                }
             }
-            $this->executePipeline($pipeline);
+            if (!$deletedIds) {
+                return [];
+            }
+            // Also sweep the tags the ids were found by, in case a reverse index has expired
+            foreach ($sourceTags as $tag) {
+                $idsByTag[$tag] = $deletedIds;
+            }
+
+            $result = $this->removeFromIndices($deletedIds, $idsByTag);
+            $watching = false;
+        } finally {
+            if ($watching) {
+                $this->redis->unwatch();
+            }
         }
+
+        // Aborted by a change to a watched key: null with Predis, an empty array with phpredis
+        if ($result === null || $result === []) {
+            return $deletedIds;
+        }
+
+        if (!is_array($result) || $result !== array_filter($result, 'is_int')) {
+            $success = false;
+        }
+
+        return [];
+    }
+
+    /**
+     * Remove ids from the tag sets and all_ids, and delete their reverse indices, atomically.
+     *
+     * The transaction is queued in a plain pipeline instead of using the clients' own
+     * transaction support. Sent one by one, the commands would cost ids x (tags + 2) round
+     * trips. The clients' pipelined transactions stop reading at the first rejected command,
+     * so the next cache reads on the connection would receive the remaining replies.
+     *
+     * @param string[] $ids
+     * @param array $idsByTag Ids to remove, keyed by tag
+     * @return mixed Reply to EXEC
+     */
+    private function removeFromIndices(array $ids, array $idsByTag)
+    {
+        $isPredis = $this->isPredisClient();
+        $reverseIndexKeys = array_map([$this, 'reverseIndexKey'], $ids);
+
+        $pipeline = $this->createPipeline();
+        $isPredis ? $pipeline->multi() : $pipeline->rawCommand('MULTI');
+        foreach ($idsByTag as $tag => $tagIds) {
+            // PHP casts numeric string keys to int
+            $pipeline->srem($this->getTagKey((string)$tag), ...$tagIds);
+        }
+        $pipeline->srem(self::ALL_IDS_SET, ...$ids);
+        $pipeline->del($reverseIndexKeys);
+        $isPredis ? $pipeline->exec() : $pipeline->rawCommand('EXEC');
+        // EXEC already ended the WATCH; this resets the state phpredis keeps about it
+        $pipeline->unwatch();
+        $replies = $this->executePipeline($pipeline);
+
+        return is_array($replies) && count($replies) > 1 ? $replies[count($replies) - 2] : false;
     }
 
     /**
@@ -807,36 +906,6 @@ LUA;
         );
 
         return $result[0]; // Return deleted count (first element)
-    }
-
-    /**
-     * Remove the given ids from the given tags' sets
-     *
-     * Invalidation discovers ids from these tag sets, but cleanupIndicesForIds() can only
-     * SREM memberships still recorded in each id's reverse index. Ids whose reverse index
-     * already expired would otherwise stay in the source sets forever; SREMing the fetched
-     * ids from them directly makes every tag invalidation self-healing. Specific members
-     * are removed (not DEL of the whole set) so concurrently saved ids keep their membership.
-     *
-     * @param array $tags
-     * @param array $ids
-     * @return void
-     */
-    private function removeIdsFromTagSets(array $tags, array $ids): void
-    {
-        if (empty($tags) || empty($ids)) {
-            return;
-        }
-
-        $chunks = array_chunk(array_values($ids), 1000);
-
-        $pipeline = $this->createPipeline();
-        foreach ($tags as $tag) {
-            foreach ($chunks as $chunk) {
-                $pipeline->srem($this->getTagKey($tag), ...$chunk);
-            }
-        }
-        $this->executePipeline($pipeline);
     }
 
     /**

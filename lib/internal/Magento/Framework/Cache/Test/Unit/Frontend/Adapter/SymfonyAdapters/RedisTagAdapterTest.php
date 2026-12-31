@@ -13,6 +13,9 @@ use PHPUnit\Framework\TestCase;
 use Predis\Client as PredisClient;
 use Psr\Cache\CacheItemPoolInterface;
 
+require_once __DIR__ . '/RedisTagAdapterTestClient.php';
+require_once __DIR__ . '/RedisTagAdapterTestPipeline.php';
+
 /**
  * Unit test for RedisTagAdapter index maintenance / leak fixes.
  *
@@ -58,39 +61,109 @@ class RedisTagAdapterTest extends TestCase
         $this->setPrivate('luaHelper', null);
     }
 
-    /**
-     * deleteByIds() must remove every id from its tag sets, from all_ids, and delete the
-     * reverse index — not just SREM all_ids (which was the leak).
-     */
-    public function testDeleteByIdsCleansTagSetsAndReverseIndex(): void
+    public function testDeleteByIdsWatchesDataKeysBeforeCleaningIndices(): void
     {
-        $this->redis->sets['cache:id_tags:4e0_ID1'] = ['BLOCK_HTML', 'CAT_P'];
-        $this->redis->sets['cache:id_tags:4e0_ID2'] = ['MAGE'];
-
         $this->cachePoolMock->method('deleteItems')->willReturn(true);
 
         $this->adapter->deleteByIds(['ID1', 'ID2']);
 
-        // Reverse index was read to discover memberships
-        $this->assertCommand('smembers', ['cache:id_tags:4e0_ID1']);
-        $this->assertCommand('smembers', ['cache:id_tags:4e0_ID2']);
+        $this->assertCommand('watch', ['4e0_:ID1', '4e0_:ID2']);
+        $this->assertCommand('srem', ['cache:all_ids', 'ID1', 'ID2']);
+        $this->assertSame([], $this->redis->rawCommands);
+    }
 
-        // ID1 removed from all_ids + both of its tag sets, reverse index deleted
-        $this->assertCommand('srem', ['cache:all_ids', 'ID1']);
-        $this->assertCommand('srem', ['cache:tags:4e0_BLOCK_HTML', 'ID1']);
-        $this->assertCommand('srem', ['cache:tags:4e0_CAT_P', 'ID1']);
-        $this->assertCommand('del', ['cache:id_tags:4e0_ID1']);
+    /**
+     * Every directly sent command waits for its own reply, so the number of round trips may
+     * depend on the number of chunks only, never on the number of ids or tags.
+     */
+    public function testDeleteByIdsSendsIndexCleanupInPipelines(): void
+    {
+        $tags = array_map(static fn (int $i): string => 'TAG' . $i, range(1, 10));
+        $ids = array_map(static fn (int $i): string => 'ID' . $i, range(1, 1250));
+        foreach ($ids as $id) {
+            $this->redis->sets['cache:id_tags:4e0_' . $id] = $tags;
+        }
+        $this->cachePoolMock->method('deleteItems')->willReturn(true);
 
-        // ID2 removed from all_ids + its tag set, reverse index deleted
-        $this->assertCommand('srem', ['cache:all_ids', 'ID2']);
-        $this->assertCommand('srem', ['cache:tags:4e0_MAGE', 'ID2']);
-        $this->assertCommand('del', ['cache:id_tags:4e0_ID2']);
+        $this->assertTrue($this->adapter->deleteByIds($ids, ['TAG1', 'SOURCE']));
+
+        // Three chunks, each read in one pipeline and cleaned in another
+        $this->assertSame([], $this->redis->directCommands);
+        $this->assertSame(6, $this->redis->pipelineCount);
+        $lastChunk = array_slice($ids, 1000);
+        foreach ([...$tags, 'SOURCE'] as $tag) {
+            $this->assertCommand('srem', ['cache:tags:4e0_' . $tag, ...$lastChunk]);
+        }
+        $this->assertCommand('srem', ['cache:all_ids', ...$lastChunk]);
+        $this->assertCommand(
+            'del',
+            [array_map(static fn (string $id): string => 'cache:id_tags:4e0_' . $id, $lastChunk)]
+        );
+    }
+
+    /**
+     * PHP turns numeric string array keys into integers, which strict types then reject.
+     */
+    public function testDeleteByIdsHandlesNumericIdsAndTags(): void
+    {
+        $this->redis->sets['cache:id_tags:4e0_42'] = ['7'];
+        $this->cachePoolMock->method('deleteItems')->willReturn(true);
+
+        $this->assertTrue($this->adapter->deleteByIds(['42']));
+
+        $this->assertCommand('srem', ['cache:tags:4e0_7', '42']);
+        $this->assertCommand('srem', ['cache:all_ids', '42']);
+        $this->assertCommand('del', [['cache:id_tags:4e0_42']]);
     }
 
     public function testDeleteByIdsEmptyIsNoop(): void
     {
         $this->assertTrue($this->adapter->deleteByIds([]));
         $this->assertSame([], $this->redis->commands);
+        $this->assertSame([], $this->redis->rawCommands);
+    }
+
+    public function testDeleteByIdsUsesUnprefixedDataKeyWithoutNamespace(): void
+    {
+        $this->setPrivate('namespace', '');
+        $this->cachePoolMock->method('deleteItems')->willReturn(true);
+
+        $this->adapter->deleteByIds(['ID1']);
+
+        $this->assertCommand('watch', ['ID1']);
+    }
+
+    public function testDeleteByIdsReportsCleanupConflictAfterRetries(): void
+    {
+        $this->cachePoolMock->method('deleteItems')->willReturn(true);
+        $this->redis->contendedKeys = ['4e0_:ID1'];
+
+        $this->assertFalse($this->adapter->deleteByIds(['ID1']));
+        $this->assertCount(3, array_filter(
+            $this->redis->commands,
+            static fn (array $command): bool => $command[0] === 'watch'
+        ));
+    }
+
+    /**
+     * The data of all ids is already deleted when cleanup starts, so an id that conflicts on
+     * every attempt must not leave any other id behind, in its own chunk or in later ones.
+     */
+    public function testDeleteByIdsCleansAllOtherIdsDespitePermanentConflict(): void
+    {
+        $ids = array_map(static fn (int $i): string => 'ID' . $i, range(1, 1250));
+        $this->cachePoolMock->method('deleteItems')->willReturn(true);
+        $this->redis->contendedKeys = ['4e0_:ID5'];
+
+        $this->assertFalse($this->adapter->deleteByIds($ids));
+
+        $cleaned = [];
+        foreach ($this->redis->committed as [$method, $args]) {
+            if ($method === 'srem' && $args[0] === 'cache:all_ids') {
+                array_push($cleaned, ...array_slice($args, 1));
+            }
+        }
+        $this->assertEqualsCanonicalizing(array_values(array_diff($ids, ['ID5'])), $cleaned);
     }
 
     /**
@@ -143,7 +216,6 @@ class RedisTagAdapterTest extends TestCase
         $this->assertTrue($this->adapter->cleanMatchingAnyTags(['MAGE']));
 
         $this->assertCommand('srem', ['cache:tags:4e0_MAGE', 'LIVE', 'STALE']);
-        $this->assertCommand('del', ['cache:id_tags:4e0_STALE']);
     }
 
     /**
@@ -153,67 +225,7 @@ class RedisTagAdapterTest extends TestCase
      */
     private function createRedisDouble(): PredisClient
     {
-        return new class extends PredisClient {
-            /** @var array<int, array{0:string,1:array}> */
-            public array $commands = [];
-
-            /** @var array<string, array> key => members (SMEMBERS result) */
-            public array $sets = [];
-
-            // phpcs:ignore Magento2.Functions.DiscouragedFunction
-            public function __construct()
-            {
-                // Bypass Predis\Client construction; this double intercepts every call.
-            }
-
-            public function pipeline(...$args)
-            {
-                $parent = $this;
-
-                return new class ($parent) {
-                    /** @var object */
-                    private $parent;
-
-                    /** @var array<int, array{0:string,1:array}> */
-                    private array $queued = [];
-
-                    public function __construct($parent)
-                    {
-                        $this->parent = $parent;
-                    }
-
-                    public function execute(): array
-                    {
-                        $results = [];
-                        foreach ($this->queued as [$method, $args]) {
-                            $results[] = $method === 'smembers' ? ($this->parent->sets[$args[0]] ?? []) : true;
-                        }
-
-                        return $results;
-                    }
-
-                    public function __call($method, $arguments)
-                    {
-                        $method = strtolower($method);
-                        $this->queued[] = [$method, $arguments];
-                        $this->parent->commands[] = [$method, $arguments];
-
-                        return $this;
-                    }
-                };
-            }
-
-            public function __call($method, $arguments)
-            {
-                $method = strtolower($method);
-                $this->commands[] = [$method, $arguments];
-
-                return match ($method) {
-                    'smembers' => $this->sets[$arguments[0]] ?? [],
-                    default => true,
-                };
-            }
-        };
+        return new RedisTagAdapterTestClient();
     }
 
     private function setPrivate(string $property, $value): void
@@ -227,7 +239,7 @@ class RedisTagAdapterTest extends TestCase
         $this->assertContains(
             [$method, $args],
             $this->redis->commands,
-            sprintf('Expected command %s(%s) was not issued', $method, implode(', ', $args))
+            sprintf('Expected command %s(%s) was not issued', $method, json_encode($args))
         );
     }
 
