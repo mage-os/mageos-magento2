@@ -12,6 +12,7 @@ use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\Exception\NotFoundException;
 use Magento\Framework\MessageQueue\CallbackInvoker;
+use Magento\Framework\MessageQueue\ConnectionLostException;
 use Magento\Framework\MessageQueue\Consumer;
 use Magento\Framework\MessageQueue\Consumer\ConfigInterface;
 use Magento\Framework\MessageQueue\ConsumerConfigurationInterface;
@@ -246,8 +247,110 @@ class ConsumerTest extends TestCase
         $queue->expects($this->once())->method('reject')->with($envelope, false, $failure->getMessage());
         $queue->expects($this->never())->method('acknowledge');
         $connection->expects($this->once())->method('delete')->with('queue_lock', ['id = ?' => 7]);
+        $connection->expects($this->never())->method('rollBack');
 
         $this->consumer->process(1);
+    }
+
+    /**
+     * The transaction a failed handler left open ends before the queue stores the status of the message.
+     *
+     * @return void
+     */
+    public function testProcessRollsBackTransactionLeftOpenByHandler(): void
+    {
+        $level = 0;
+        $calls = [];
+        $queue = $this->prepareFailingHandler(static function () use (&$level): void {
+            $level = 2;
+            throw new \TypeError('Handler threw a TypeError');
+        });
+        $connection = $this->createMock(AdapterInterface::class);
+        $connection->method('getTransactionLevel')->willReturnCallback(static function () use (&$level): int {
+            return $level;
+        });
+        $connection->method('rollBack')->willReturnCallback(static function () use (&$level, &$calls): void {
+            $level--;
+            $calls[] = 'rollBack';
+        });
+        $this->resource->method('getConnection')->willReturn($connection);
+        $this->resource->expects($this->never())->method('closeConnection');
+        $queue->method('reject')->willReturnCallback(static function () use (&$calls): void {
+            $calls[] = 'reject';
+        });
+
+        $this->consumer->process(1);
+
+        $this->assertSame(['rollBack', 'rollBack', 'reject'], $calls);
+    }
+
+    /**
+     * A transaction that was open before the message arrived belongs to the caller.
+     *
+     * @return void
+     */
+    public function testProcessKeepsTransactionOfCaller(): void
+    {
+        $this->prepareFailingHandler(static function (): void {
+            throw new \TypeError('Handler threw a TypeError');
+        })->expects($this->once())->method('reject');
+        $connection = $this->createMock(AdapterInterface::class);
+        $connection->method('getTransactionLevel')->willReturn(1);
+        $connection->expects($this->never())->method('rollBack');
+        $this->resource->method('getConnection')->willReturn($connection);
+
+        $this->consumer->process(1);
+    }
+
+    /**
+     * A lost connection can't be rolled back. The message is still handled as before.
+     *
+     * @return void
+     */
+    public function testProcessDropsConnectionWhenRollBackFails(): void
+    {
+        $level = 0;
+        $queue = $this->prepareFailingHandler(static function () use (&$level): void {
+            $level = 1;
+            throw new ConnectionLostException('Connection lost');
+        });
+        $queue->expects($this->never())->method('reject');
+        $queue->expects($this->never())->method('acknowledge');
+        $connection = $this->createMock(AdapterInterface::class);
+        $connection->method('getTransactionLevel')->willReturnCallback(static function () use (&$level): int {
+            return $level;
+        });
+        $connection->method('rollBack')->willThrowException(new \PDOException('MySQL server has gone away'));
+        $this->resource->method('getConnection')->willReturn($connection);
+        $this->resource->expects($this->once())->method('closeConnection');
+        $this->logger->expects($this->once())->method('error')->with('MySQL server has gone away');
+
+        $this->consumer->process(1);
+    }
+
+    /**
+     * Prepare one message for an asynchronous topic with the given handler.
+     *
+     * @param \Closure $handler
+     * @return QueueInterface&MockObject
+     */
+    private function prepareFailingHandler(\Closure $handler): QueueInterface&MockObject
+    {
+        $topicName = 'topic.name';
+        $this->poisonPillRead->method('getLatestVersion')->willReturn('version-1');
+        $this->poisonPillCompare->method('isLatestVersion')->willReturn(true);
+        $queue = $this->createMock(QueueInterface::class);
+        $this->configuration->method('getQueue')->willReturn($queue);
+        $this->configuration->method('getConsumerName')->willReturn('consumer.name');
+        $this->configuration->method('getTopicNames')->willReturn([$topicName]);
+        $this->configuration->method('getHandlers')->willReturn([$handler]);
+        $this->communicationConfig->method('getTopic')->willReturn(['is_synchronous' => false]);
+        $this->messageEncoder->method('decode')->willReturn('bad');
+        $envelope = $this->createStub(EnvelopeInterface::class);
+        $envelope->method('getProperties')->willReturn(['topic_name' => $topicName]);
+        $envelope->method('getBody')->willReturn('"bad"');
+        $queue->method('dequeue')->willReturn($envelope);
+        return $queue;
     }
 
     /**
