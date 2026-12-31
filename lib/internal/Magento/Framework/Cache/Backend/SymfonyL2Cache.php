@@ -218,6 +218,18 @@ class SymfonyL2Cache extends AbstractBackend implements ExtendedBackendInterface
     }
 
     /**
+     * Clear the whole storage of both caches, as BackendWrapper does for a single one
+     *
+     * @return bool
+     */
+    public function clear(): bool
+    {
+        $localCleared = $this->local->getBackend()->clear();
+        $remoteCleared = $this->remote->getBackend()->clear();
+        return $localCleared && $remoteCleared;
+    }
+
+    /**
      * Calculate hash of data for synchronization
      *
      * @param string $data

@@ -10,7 +10,9 @@ namespace Magento\Framework\Cache\Test\Unit\Backend;
 use Magento\Framework\Cache\Backend\SymfonyL2Cache;
 use Magento\Framework\Cache\CacheConstants;
 use Magento\Framework\Cache\Exception\CacheException;
+use Magento\Framework\Cache\Frontend\Adapter\Symfony\BackendWrapper;
 use Magento\Framework\Cache\FrontendInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -387,6 +389,42 @@ class SymfonyL2CacheTest extends TestCase
         $result = $this->cache->clean($mode, $tags);
 
         $this->assertTrue($result);
+    }
+
+    /**
+     * "Flush Cache Storage" clears the backend of each frontend and needs both levels to be empty
+     *
+     * @param bool $localCleared
+     * @param bool $remoteCleared
+     * @param bool $expected
+     * @return void
+     */
+    #[DataProvider('clearDataProvider')]
+    public function testClearEmptiesTheStorageOfBothLevels(
+        bool $localCleared,
+        bool $remoteCleared,
+        bool $expected
+    ): void {
+        $localBackend = $this->createMock(BackendWrapper::class);
+        $localBackend->expects($this->once())->method('clear')->willReturn($localCleared);
+        $remoteBackend = $this->createMock(BackendWrapper::class);
+        $remoteBackend->expects($this->once())->method('clear')->willReturn($remoteCleared);
+        $this->localCacheMock->method('getBackend')->willReturn($localBackend);
+        $this->remoteCacheMock->method('getBackend')->willReturn($remoteBackend);
+
+        $this->assertSame($expected, (new SymfonyL2Cache($this->remoteCacheMock, $this->localCacheMock))->clear());
+    }
+
+    /**
+     * @return array
+     */
+    public static function clearDataProvider(): array
+    {
+        return [
+            'both cleared' => [true, true, true],
+            'local failed' => [false, true, false],
+            'remote failed' => [true, false, false],
+        ];
     }
 
     /**
