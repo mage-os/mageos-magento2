@@ -16,10 +16,15 @@ use Magento\Catalog\Test\Fixture\Product as ProductFixture;
 use Magento\Catalog\Model\Indexer\Product\Eav\Processor;
 use Magento\Catalog\Model\ResourceModel\Category\Collection as CategoryCollection;
 use Magento\Catalog\Model\ResourceModel\Eav\Attribute;
+use Magento\CatalogWidget\Model\Rule\Condition\Combine;
+use Magento\CatalogWidget\Model\Rule\Condition\Product as ProductCondition;
+use Magento\CatalogWidget\Model\Rule\Condition\Product\CategoryConditionProcessor;
+use Magento\Framework\App\CacheInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\LayoutInterface;
+use Magento\Store\Model\StoreManagerInterface;
 use Magento\TestFramework\Fixture\AppArea;
 use Magento\TestFramework\Fixture\Cache;
 use Magento\TestFramework\Fixture\DataFixture;
@@ -681,6 +686,8 @@ class ProductsListTest extends TestCase
         $rendered = $this->renderWidget();
         $this->assertNotNull($rendered->getProductCollection());
         $this->assertContains($productTag, $rendered->getIdentities());
+        $rootId = $this->objectManager->get(StoreManagerInterface::class)->getStore()->getRootCategoryId();
+        $this->assertContains(Product::CACHE_PRODUCT_CATEGORY_TAG . '_' . $rootId, $rendered->getIdentities());
 
         $cached = $this->renderWidget();
         $this->assertNull($cached->getProductCollection());
@@ -688,9 +695,104 @@ class ProductsListTest extends TestCase
     }
 
     /**
+     * Even an empty list must be purged when a product is assigned or comes back in stock.
+     */
+    #[
+        AppArea('frontend'),
+        Cache(AbstractBlock::CACHE_GROUP, true),
+        DataFixture(CategoryFixture::class, as: 'category'),
+    ]
+    public function testEmptyCategoryListKeepsMembershipTagOnCacheHit(): void
+    {
+        $id = $this->fixtures->get('category')->getId();
+        $tag = Product::CACHE_PRODUCT_CATEGORY_TAG . '_' . $id;
+        $condition = ',`1--1`:^[`type`:`Magento||CatalogWidget||Model||Rule||Condition||Product`,'
+            . '`attribute`:`category_ids`,`operator`:`==`,`value`:`' . $id . '`^]';
+
+        $first = $this->renderWidget($condition);
+        self::assertCount(0, $first->getProductCollection());
+        self::assertContains($tag, $first->getIdentities());
+        $rootId = $this->objectManager->get(StoreManagerInterface::class)->getStore()->getRootCategoryId();
+        self::assertNotContains(Product::CACHE_PRODUCT_CATEGORY_TAG . '_' . $rootId, $first->getIdentities());
+
+        $hit = $this->renderWidget($condition);
+        self::assertNull($hit->getProductCollection());
+        self::assertSame($first->getIdentities(), $hit->getIdentities());
+
+        $this->objectManager->get(CacheInterface::class)->clean([$tag]);
+        self::assertNotNull($this->renderWidget($condition)->getProductCollection());
+    }
+
+    /**
+     * Only a required positive category in the root group can safely narrow the tags.
+     *
+     * @param string $aggregator
+     * @param string $operator
+     * @param bool $nested
+     * @param int $categoryCount
+     * @param bool $useRoot
+     */
+    #[DataProvider('membershipConditions')]
+    public function testMembershipConditions(
+        string $aggregator,
+        string $operator,
+        bool $nested,
+        int $categoryCount,
+        bool $useRoot
+    ): void {
+        $group = ['type' => Combine::class, 'aggregator' => $aggregator, 'value' => '1'];
+        $conditions = [1 => $group];
+        if ($nested) {
+            $conditions['1--1'] = $group;
+        }
+        $ids = range(100, 99 + $categoryCount);
+        $category = [
+            'type' => ProductCondition::class,
+            'attribute' => 'category_ids',
+            'operator' => $operator,
+            'value' => $ids
+        ];
+        $conditions[$nested ? '1--1--1' : '1--1'] = $category;
+        $processor = $this->createMock(CategoryConditionProcessor::class);
+        $processor->expects(self::once())->method('process')->willReturn($category);
+        $widget = $this->objectManager->create(ProductsList::class, ['categoryConditionProcessor' => $processor]);
+        $widget->setData('conditions', $conditions);
+        $widget->createCollection();
+        $root = $this->objectManager->get(StoreManagerInterface::class)->getStore()->getRootCategoryId();
+        $ids = $useRoot ? [$root] : $ids;
+        $tags = array_map(static fn ($id) => Product::CACHE_PRODUCT_CATEGORY_TAG . '_' . $id, $ids);
+        self::assertSame(array_merge([Product::CACHE_TAG], $tags), $widget->getIdentities());
+    }
+
+    /**
+     * @return array
+     */
+    public static function membershipConditions(): array
+    {
+        return [
+            'anchor with children' => ['all', '==', false, 3, false],
+            'one of the categories' => ['all', '()', false, 2, false],
+            'negative' => ['all', '!=', false, 1, true],
+            'any group' => ['any', '==', false, 1, true],
+            'nested' => ['all', '==', true, 1, true],
+            'large anchor' => ['all', '==', false, 65, true]
+        ];
+    }
+
+    /**
+     * Workers on the old version read explicit cache keys as plain HTML.
+     */
+    public function testExplicitCacheKeyIsVersioned(): void
+    {
+        $this->block->setCacheKey('products_list_test');
+        self::assertNotSame(AbstractBlock::CUSTOM_CACHE_KEY_PREFIX . 'products_list_test', $this->block->getCacheKey());
+    }
+
+    /**
+     * @param string $condition
      * @return ProductsList
      */
-    private function renderWidget(): ProductsList
+    private function renderWidget(string $condition = ''): ProductsList
     {
         $block = $this->objectManager->get(LayoutInterface::class)->createBlock(
             ProductsList::class,
@@ -699,11 +801,14 @@ class ProductsListTest extends TestCase
                 'data' => [
                     'template' => 'Magento_CatalogWidget::product/widget/content/grid.phtml',
                     'conditions_encoded' => '^[`1`:^[`type`:`Magento||CatalogWidget||Model||Rule||Condition||Combine`,'
-                        . '`aggregator`:`all`,`value`:`1`,`new_child`:``^]^]'
+                        . '`aggregator`:`all`,`value`:`1`,`new_child`:``^]' . $condition . '^]'
                 ]
             ]
         );
-        $this->assertNotEmpty($block->toHtml());
+        $html = $block->toHtml();
+        if ($condition === '') {
+            $this->assertNotEmpty($html);
+        }
 
         return $block;
     }
