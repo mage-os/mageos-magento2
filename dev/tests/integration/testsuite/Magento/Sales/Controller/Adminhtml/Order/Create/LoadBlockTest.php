@@ -163,6 +163,67 @@ class LoadBlockTest extends AbstractBackendController
     }
 
     /**
+     * A form must not change the order of a form that was opened later in another tab, or show its blocks
+     *
+     * @return void
+     */
+    #[
+        DataFixture(ProductFixture::class, as: 'product'),
+        DataFixture(Customer::class, as: 'customer'),
+    ]
+    public function testRequestOfReplacedFormChangesNothing(): void
+    {
+        $this->session->setStoreId(1);
+        $token = $this->session->getFormToken();
+        $quoteId = $this->session->getQuote()->getId();
+        $params = $this->hydrateParams([
+            'as_js_varname' => null,
+            'order_form_token' => str_repeat('0', 32),
+        ]);
+        $post = [
+            'customer_id' => $this->fixtures->get('customer')->getId(),
+            'item' => [$this->fixtures->get('product')->getId() => ['qty' => 1]],
+        ];
+        $this->dispatchWitParams($params, $post);
+
+        $response = json_decode($this->getResponse()->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(['message'], array_keys($response));
+        $this->assertStringContainsString('another order form was opened in a different tab', $response['message']);
+        $this->assertNull($this->session->getCustomerId());
+        $this->assertSame($token, $this->session->getFormToken());
+        $this->assertEquals($quoteId, $this->session->getQuoteId());
+        $this->assertCount(0, $this->session->getQuote()->getAllItems());
+    }
+
+    /**
+     * Requests that change the order carry the form token. The product grid only reads, so it works in a replaced form.
+     *
+     * @return void
+     */
+    #[
+        DataFixture(Customer::class, as: 'customer'),
+    ]
+    public function testOnlyUrlsThatChangeTheOrderContainFormToken(): void
+    {
+        $token = $this->session->getFormToken();
+        $params = $this->hydrateParams([
+            'json' => null,
+            'as_js_varname' => null,
+            'block' => 'sidebar,search',
+            'order_form_token' => $token,
+        ]);
+        $this->dispatchWitParams(
+            $params,
+            $this->hydratePost(['customer_id' => $this->fixtures->get('customer')->getId()])
+        );
+
+        $body = str_replace(['\\u002F', '\\/'], '/', $this->getResponse()->getBody());
+        $this->assertStringContainsString('/addConfigured/order_form_token/' . $token . '/', $body);
+        $this->assertStringContainsString('/loadBlock/block/search_grid/', $body);
+        $this->assertDoesNotMatchRegularExpression('#/loadBlock/[^"\']*order_form_token#', $body);
+    }
+
+    /**
      * Test that JSON response with as_js_varname stores compressed data to prevent session bloat
      *
      * @return void

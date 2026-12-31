@@ -151,6 +151,24 @@ class Quote extends \Magento\Framework\Session\SessionManager
     }
 
     /**
+     * Get the token that identifies the order form this session belongs to
+     *
+     * All browser tabs share this session. Opening another order form clears it, so the next form gets a new token.
+     *
+     * @return string
+     */
+    public function getFormToken(): string
+    {
+        $token = $this->getData('form_token');
+        if (!$token) {
+            $token = bin2hex(random_bytes(16));
+            $this->storage->setData('form_token', $token);
+        }
+
+        return $token;
+    }
+
+    /**
      * Retrieve quote model object
      *
      * @return \Magento\Quote\Model\Quote

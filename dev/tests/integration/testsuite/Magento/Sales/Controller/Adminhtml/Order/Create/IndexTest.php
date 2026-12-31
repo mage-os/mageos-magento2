@@ -89,4 +89,23 @@ class IndexTest extends AbstractBackendController
             $this->getResponse()->getBody()
         );
     }
+
+    /**
+     * The save and load block controllers rely on this token to detect a form that another tab replaced
+     *
+     * @return void
+     */
+    public function testFormUrlsContainFormToken(): void
+    {
+        $this->getRequest()->setMethod(Http::METHOD_GET);
+        $this->dispatch('backend/sales/order_create/index');
+
+        $body = $this->getResponse()->getBody();
+        $token = $this->quoteSession->getFormToken();
+        $this->assertMatchesRegularExpression('#action="[^"]*/save/order_form_token/' . $token . '/#', $body);
+        $this->assertMatchesRegularExpression(
+            '#data-load-base-url="[^"]*/loadBlock/order_form_token/' . $token . '/#',
+            $body
+        );
+    }
 }

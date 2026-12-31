@@ -5,6 +5,8 @@
  */
 namespace Magento\Sales\Controller\Adminhtml\Order\Create;
 
+use Magento\Framework\Exception\LocalizedException;
+
 class AddConfigured extends \Magento\Sales\Controller\Adminhtml\Order\Create
 {
     /**
@@ -16,6 +18,14 @@ class AddConfigured extends \Magento\Sales\Controller\Adminhtml\Order\Create
     {
         $errorMessage = null;
         try {
+            if ($this->isFormReplaced()) {
+                throw new LocalizedException(
+                    __(
+                        'Your change was not saved because another order form was opened in a different tab. '
+                        . 'To place this order, start a new one from the Orders page.'
+                    )
+                );
+            }
             $this->_initSession()->_processData();
         } catch (\Exception $e) {
             $this->_reloadQuote();

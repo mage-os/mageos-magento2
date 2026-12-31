@@ -243,7 +243,7 @@ class Grid extends \Magento\Backend\Block\Widget\Grid\Extended
     {
         return $this->getUrl(
             'sales/*/loadBlock',
-            ['block' => 'search_grid', '_current' => true, 'collapse' => null]
+            ['block' => 'search_grid', '_current' => true, 'collapse' => null, 'order_form_token' => null]
         );
     }
 

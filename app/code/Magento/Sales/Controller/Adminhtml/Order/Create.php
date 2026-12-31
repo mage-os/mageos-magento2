@@ -150,6 +150,20 @@ abstract class Create extends \Magento\Backend\App\Action
     }
 
     /**
+     * Check whether another order form replaced the one that sent this request
+     *
+     * The session holds one order for all browser tabs. Requests without the token are not checked.
+     *
+     * @return bool
+     */
+    protected function isFormReplaced(): bool
+    {
+        $token = $this->getRequest()->getParam('order_form_token');
+
+        return $token !== null && $token !== $this->_getSession()->getFormToken();
+    }
+
+    /**
      * Processing request data
      *
      * @return $this

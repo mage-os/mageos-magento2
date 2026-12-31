@@ -36,4 +36,22 @@ class QuoteTest extends \PHPUnit\Framework\TestCase
             'Customer data was set to quote incorrectly.'
         );
     }
+
+    /**
+     * The token stays the same for one order form and changes when another one is opened
+     *
+     * @magentoAppIsolation enabled
+     */
+    public function testGetFormToken(): void
+    {
+        $session = \Magento\TestFramework\Helper\Bootstrap::getObjectManager()
+            ->get(\Magento\Backend\Model\Session\Quote::class);
+        $token = $session->getFormToken();
+
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $token);
+        $this->assertSame($token, $session->getFormToken());
+
+        $session->clearStorage();
+        $this->assertNotSame($token, $session->getFormToken());
+    }
 }
