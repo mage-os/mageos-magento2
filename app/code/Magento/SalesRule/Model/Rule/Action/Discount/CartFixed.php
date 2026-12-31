@@ -13,7 +13,6 @@ use Magento\SalesRule\Helper\CartFixedDiscount;
 use Magento\SalesRule\Model\DeltaPriceRound;
 use Magento\SalesRule\Model\Rule;
 use Magento\SalesRule\Model\Validator;
-use Magento\Quote\Model\Quote\Item;
 
 /**
  * Calculates discount for cart item if fixed discount applied on whole cart.
@@ -104,6 +103,11 @@ class CartFixed extends AbstractDiscount
         $cartRules = $quote->getCartFixedRules();
         if (!isset($cartRules[$rule->getId()])) {
             $cartRules[$rule->getId()] = $rule->getDiscountAmount();
+            // Every collection of totals starts here, and the discounts of the previous rules may be different now
+            $this->existingDiscountRuleCollector->setExistingRuleDiscount(
+                (int) $rule->getId(),
+                $this->sumItemsDiscount($ruleTotals['affected_items'] ?? [])
+            );
         }
         $availableDiscountAmount = (float) $cartRules[$rule->getId()];
         $discountType = self::$discountType . $rule->getId();
@@ -210,15 +214,29 @@ class CartFixed extends AbstractDiscount
     private function getItemsTotalDiscount(int $ruleId, array $affectedItems): float
     {
         if ($this->existingDiscountRuleCollector->getExistingRuleDiscount($ruleId) === null) {
-            $existingRuleDiscount = 0;
-            /** @var Item $ruleItem */
-            foreach ($affectedItems as $ruleItem) {
-                $existingRuleDiscount += $ruleItem->getBaseDiscountAmount();
-            }
-            $this->existingDiscountRuleCollector->setExistingRuleDiscount($ruleId, $existingRuleDiscount);
+            $this->existingDiscountRuleCollector->setExistingRuleDiscount(
+                $ruleId,
+                $this->sumItemsDiscount($affectedItems)
+            );
         }
 
         return $this->existingDiscountRuleCollector->getExistingRuleDiscount($ruleId);
+    }
+
+    /**
+     * Sum discounts that the items already have
+     *
+     * @param AbstractItem[] $items
+     * @return float
+     */
+    private function sumItemsDiscount(array $items): float
+    {
+        $discount = 0.0;
+        foreach ($items as $item) {
+            $discount += (float) $item->getBaseDiscountAmount();
+        }
+
+        return $discount;
     }
 
     /**

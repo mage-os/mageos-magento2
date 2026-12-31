@@ -88,7 +88,9 @@ class HttpVerbValidator implements HttpRequestValidatorInterface
     private function getQuery(Http $request): string
     {
         if ($request->getMethod() !== 'QUERY') {
-            return (string)$request->getParam('query', '');
+            $query = $request->getParam('query', '');
+
+            return is_string($query) ? $query : '';
         }
 
         try {

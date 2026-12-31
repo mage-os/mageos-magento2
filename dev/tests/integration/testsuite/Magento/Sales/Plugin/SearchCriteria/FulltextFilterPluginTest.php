@@ -43,10 +43,10 @@ class FulltextFilterPluginTest extends TestCase
 
         $sql = $collection->getSelectSql(true);
 
-        $this->assertStringContainsString("`main_table`.`increment_id` LIKE '%Will%'", $sql);
-        $this->assertStringContainsString("`main_table`.`billing_name` LIKE '%Will%'", $sql);
-        $this->assertStringContainsString("`main_table`.`shipping_name` LIKE '%Will%'", $sql);
-        $this->assertStringContainsString("`main_table`.`customer_email` LIKE '%Will%'", $sql);
+        foreach (['increment_id', 'billing_name', 'shipping_name', 'customer_email'] as $column) {
+            $name = $collection->getConnection()->quoteIdentifier('main_table.' . $column);
+            $this->assertStringContainsString($name . " LIKE '%Will%'", $sql);
+        }
 
         $this->assertStringNotContainsString('MATCH(', $sql);
         $this->assertStringNotContainsString('AGAINST(', $sql);

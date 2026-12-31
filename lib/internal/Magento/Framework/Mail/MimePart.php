@@ -7,7 +7,12 @@ declare(strict_types=1);
 
 namespace Magento\Framework\Mail;
 
+use GuzzleHttp\Psr7\CachingStream;
+use GuzzleHttp\Psr7\FnStream;
+use GuzzleHttp\Psr7\StreamWrapper;
+use GuzzleHttp\Psr7\Utils;
 use Magento\Framework\Mail\Exception\InvalidArgumentException;
+use Psr\Http\Message\StreamInterface;
 use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\Part\TextPart;
 
@@ -25,6 +30,21 @@ class MimePart implements MimePartInterface
      * @var TextPart | DataPart
      */
     private $mimePart;
+
+    /**
+     * @var string
+     */
+    private $fileName = '';
+
+    /**
+     * @var bool
+     */
+    private $isStream = false;
+
+    /**
+     * @var resource|null
+     */
+    private $stream;
 
     /**
      * MimePart constructor
@@ -62,6 +82,11 @@ class MimePart implements MimePartInterface
         ?string $language = null,
         ?bool $isStream = null
     ) {
+        if (is_resource($content)) {
+            $content = $this->getRewindableStream($content);
+            $this->stream = $content;
+            $this->isStream = true;
+        }
         try {
             if ($type === MimeInterface::TYPE_HTML) {
                 $this->mimePart = new TextPart($content, $charset, 'html', $encoding);
@@ -92,6 +117,7 @@ class MimePart implements MimePartInterface
         if ($language) {
             $this->mimePart->getHeaders()->addTextHeader('Content-Language', $language);
         }
+        $this->fileName = $fileName ?? '';
     }
 
     /**
@@ -99,7 +125,7 @@ class MimePart implements MimePartInterface
      */
     public function getType(): string
     {
-        return $this->mimePart->getMediaSubtype();
+        return $this->mimePart->getMediaType() . '/' . $this->mimePart->getMediaSubtype();
     }
 
     /**
@@ -107,7 +133,7 @@ class MimePart implements MimePartInterface
      */
     public function getEncoding(): string
     {
-        return $this->mimePart->getHeaders()->getHeaderBody('Content-Transfer-Encoding');
+        return $this->mimePart->getPreparedHeaders()->getHeaderBody('Content-Transfer-Encoding');
     }
 
     /**
@@ -131,7 +157,9 @@ class MimePart implements MimePartInterface
      */
     public function getFileName(): string
     {
-        return $this->mimePart->getFileName() ?? '';
+        return $this->mimePart instanceof DataPart
+            ? $this->mimePart->getFilename() ?? ''
+            : $this->fileName;
     }
 
     /**
@@ -139,8 +167,7 @@ class MimePart implements MimePartInterface
      */
     public function getCharset(): string
     {
-        $contentTypeHeader = $this->mimePart->getHeaders()->get('Content-Type');
-        return $contentTypeHeader ? $contentTypeHeader->getCharset() : '';
+        return $this->mimePart->getPreparedHeaders()->getHeaderParameter('Content-Type', 'charset') ?? '';
     }
 
     /**
@@ -180,7 +207,7 @@ class MimePart implements MimePartInterface
      */
     public function isStream(): bool
     {
-        return is_resource($this->mimePart->getBody());
+        return $this->isStream;
     }
 
     /**
@@ -192,41 +219,34 @@ class MimePart implements MimePartInterface
             return null;
         }
 
-        try {
-            $stream = $this->mimePart->getBody();
-            switch ($this->getEncoding()) {
-                case MimeInterface::ENCODING_QUOTED_PRINTABLE:
-                    $filter = stream_filter_append(
-                        $stream,
-                        'convert.quoted-printable-encode',
-                        STREAM_FILTER_READ,
-                        [
-                            'line-length' => MimeInterface::LINE_LENGTH,
-                            'line-break-chars' => $endOfLine,
-                        ]
-                    );
-                    if (!is_resource($filter)) {
-                        throw new InvalidArgumentException('Failed to append quoted-printable filter');
-                    }
-                    break;
-                case MimeInterface::ENCODING_BASE64:
-                    $filter = stream_filter_append(
-                        $stream,
-                        'convert.base64-encode',
-                        STREAM_FILTER_READ,
-                        [
-                            'line-length' => MimeInterface::LINE_LENGTH,
-                            'line-break-chars' => $endOfLine,
-                        ]
-                    );
-                    if (!is_resource($filter)) {
-                        throw new InvalidArgumentException('Failed to append base64 filter');
-                    }
-                    break;
+        // A copy, because a filter on the original stream would also change the sent email
+        $stream = fopen('php://temp', 'r+');
+        // 8bit content is sent as it is
+        $convertLineEndings = $endOfLine !== "\r\n" && $this->getEncoding() !== MimeInterface::ENCODING_8BIT;
+        $carry = '';
+        $writeError = null;
+        foreach ($this->mimePart->bodyToIterable() as $chunk) {
+            if ($writeError !== null) {
+                // Symfony removes its encoding filter from the attachment after the last chunk
+                continue;
             }
-        } catch (\Exception $e) {
-            throw new InvalidArgumentException($e->getMessage());
+            if ($convertLineEndings) {
+                $chunk = $carry . $chunk;
+                // The line feed can be in the next chunk
+                $carry = str_ends_with($chunk, "\r") ? "\r" : '';
+                $chunk = str_replace("\r\n", $endOfLine, $carry === '' ? $chunk : substr($chunk, 0, -1));
+            }
+            try {
+                $this->writeToStream($stream, $chunk);
+            } catch (InvalidArgumentException $e) {
+                $writeError = $e;
+            }
         }
+        if ($writeError !== null) {
+            throw $writeError;
+        }
+        $this->writeToStream($stream, $carry);
+        rewind($stream);
 
         return $stream;
     }
@@ -236,15 +256,20 @@ class MimePart implements MimePartInterface
      */
     public function getContent($endOfLine = MimeInterface::LINE_END)
     {
-        try {
-            if ($this->isStream()) {
+        if ($this->isStream()) {
+            try {
                 return stream_get_contents($this->getEncodedStream($endOfLine));
+            } catch (\Exception $e) {
+                throw new InvalidArgumentException($e->getMessage());
             }
-        } catch (\Exception $e) {
-            throw new InvalidArgumentException($e->getMessage());
         }
 
-        return $this->mimePart->getBodyAsString();
+        $content = $this->mimePart->bodyToString();
+
+        // 8bit content is sent as it is
+        return $this->getEncoding() === MimeInterface::ENCODING_8BIT
+            ? $content
+            : str_replace("\r\n", $endOfLine, $content);
     }
 
     /**
@@ -252,12 +277,15 @@ class MimePart implements MimePartInterface
      */
     public function getRawContent(): string
     {
-        try {
-            if ($this->isStream()) {
-                return stream_get_contents($this->mimePart->getBody());
+        if (is_resource($this->stream)) {
+            // TextPart::getBody() returns an empty string for a stream that contains "0"
+            try {
+                rewind($this->stream);
+
+                return stream_get_contents($this->stream);
+            } catch (\Exception $e) {
+                throw new InvalidArgumentException($e->getMessage());
             }
-        } catch (\Exception $e) {
-            throw new InvalidArgumentException($e->getMessage());
         }
 
         return $this->mimePart->getBody();
@@ -276,7 +304,7 @@ class MimePart implements MimePartInterface
      */
     public function getHeaders($endOfLine = MimeInterface::LINE_END): string
     {
-        $headers = $this->mimePart->getHeaders();
+        $headers = $this->mimePart->getPreparedHeaders();
         $headersString = $headers->toString();
 
         return str_replace("\r\n", $endOfLine, $headersString);
@@ -290,5 +318,86 @@ class MimePart implements MimePartInterface
     public function getMimePart(): TextPart | DataPart
     {
         return $this->mimePart;
+    }
+
+    /**
+     * Get a stream that can be read more than once, so reading a getter does not empty the sent attachment
+     *
+     * @param resource $stream
+     * @return resource
+     * @throws InvalidArgumentException
+     */
+    private function getRewindableStream($stream)
+    {
+        try {
+            if (stream_get_meta_data($stream)['seekable'] && fseek($stream, 0, SEEK_CUR) === 0) {
+                return $stream;
+            }
+
+            // Detach instead of close, because the stream belongs to the caller
+            $source = Utils::streamFor($stream);
+            $source = FnStream::decorate($source, ['close' => [$source, 'detach']]);
+
+            // The source is read and cached on the first read, not here
+            return StreamWrapper::getResource(new CachingStream($source, $this->createCache()));
+        } catch (\Exception $e) {
+            throw new InvalidArgumentException($e->getMessage());
+        }
+    }
+
+    /**
+     * Create a cache that cannot be read anymore after a failed write, because the lost data is gone from the source
+     *
+     * @return StreamInterface
+     */
+    private function createCache(): StreamInterface
+    {
+        $cache = Utils::streamFor(fopen('php://temp', 'r+'));
+        $isComplete = true;
+
+        return FnStream::decorate($cache, [
+            'read' => static function ($length) use ($cache, &$isComplete) {
+                if (!$isComplete) {
+                    throw new InvalidArgumentException('The content of the stream is incomplete.');
+                }
+
+                return $cache->read($length);
+            },
+            // CachingStream does not check if all data is written
+            'write' => static function ($data) use ($cache, &$isComplete) {
+                $isComplete = false;
+                try {
+                    $written = $cache->write($data);
+                } catch (\Exception $e) {
+                    throw new InvalidArgumentException($e->getMessage());
+                }
+                if ($written !== strlen($data)) {
+                    throw new InvalidArgumentException('Unable to write the content to a temporary stream.');
+                }
+                $isComplete = true;
+
+                return $written;
+            },
+        ]);
+    }
+
+    /**
+     * Write all data to a stream, or fail
+     *
+     * @param resource $stream
+     * @param string $data
+     * @return void
+     * @throws InvalidArgumentException
+     */
+    private function writeToStream($stream, string $data): void
+    {
+        try {
+            $written = fwrite($stream, $data);
+        } catch (\Exception $e) {
+            throw new InvalidArgumentException($e->getMessage());
+        }
+        if ($written !== strlen($data)) {
+            throw new InvalidArgumentException('Unable to write the encoded content to a temporary stream.');
+        }
     }
 }

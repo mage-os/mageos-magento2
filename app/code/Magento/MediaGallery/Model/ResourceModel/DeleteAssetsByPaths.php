@@ -92,9 +92,11 @@ class DeleteAssetsByPaths implements DeleteAssetsByPathsInterface
 
         $assets = $connection->query($select)->fetchAll();
 
-        // Filter out assets with mixed case that doesn't match the paths
+        // Filter out assets with mixed case that doesn't match the paths, and of directories whose name only starts so
+        $directory = rtrim($path, '/') . '/';
         foreach ($assets as $asset) {
-            if (str_starts_with($asset[self::MEDIA_GALLERY_ASSET_PATH], $path)) {
+            $assetPath = $asset[self::MEDIA_GALLERY_ASSET_PATH];
+            if ($assetPath === $path || str_starts_with($assetPath, $directory)) {
                 $this->deleteAssetById((int)$asset[self::MEDIA_GALLERY_ASSET_ID]);
             }
         }

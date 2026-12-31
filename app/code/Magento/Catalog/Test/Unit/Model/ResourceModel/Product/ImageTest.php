@@ -96,12 +96,14 @@ class ImageTest extends TestCase
     {
         $selectMock = $this->createMock(Select::class);
         $selectMock->expects($this->once())
-            ->method('distinct')
-            ->willReturnSelf();
-        $selectMock->expects($this->once())
             ->method('from')
-            ->with(['images' => Gallery::GALLERY_TABLE], 'value as filepath')
-            ->willReturnSelf();
+            ->with(
+                ['images' => Gallery::GALLERY_TABLE],
+                [
+                    'filepath' => new \Zend_Db_Expr('MIN(images.value)'),
+                    'path_key' => new \Zend_Db_Expr('CAST(images.value AS BINARY)'),
+                ]
+            )->willReturnSelf();
         $selectMock->expects($this->atLeastOnce())
             ->method('joinInner')
             ->willReturnSelf();
@@ -111,6 +113,7 @@ class ImageTest extends TestCase
             ->willReturnSelf();
         $selectMock->expects($this->once())
             ->method('group')
+            ->with(new \Zend_Db_Expr('CAST(images.value AS BINARY)'))
             ->willReturnSelf();
 
         return $selectMock;
@@ -168,14 +171,14 @@ class ImageTest extends TestCase
                 function ($arg) use ($selectMock) {
                     if ($arg == 'columns') {
                         return $selectMock;
-                    } elseif ($arg == 'distinct') {
+                    } elseif ($arg == 'group') {
                         return $selectMock;
                     }
                 }
             );
         $selectMock->expects($this->once())
             ->method('columns')
-            ->with(new \Zend_Db_Expr('count(distinct value)'))
+            ->with(new \Zend_Db_Expr('count(distinct CAST(images.value AS BINARY))'))
             ->willReturnSelf();
 
         $this->connectionMock->expects($this->once())
@@ -237,10 +240,15 @@ class ImageTest extends TestCase
     #[DataProvider('dataProvider')]
     public function testGetUsedProductImages(int $imagesCount, int $batchSize): void
     {
-        $selectMock = $this->getUsedImagesSelectMock();
-        $this->connectionMock->expects($this->once())
+        $usedImagesSelectMock = $this->getUsedImagesSelectMock();
+        $selectMock = $this->createMock(Select::class);
+        $selectMock->expects($this->once())
+            ->method('from')
+            ->with(['images' => $usedImagesSelectMock], ['filepath', 'website_ids'])
+            ->willReturnSelf();
+        $this->connectionMock->expects($this->exactly(2))
             ->method('select')
-            ->willReturn($selectMock);
+            ->willReturnOnConsecutiveCalls($selectMock, $usedImagesSelectMock);
 
         $batchCount = (int)ceil($imagesCount / $batchSize);
         $fetchResultsCallback = $this->getFetchResultCallbackForBatches($imagesCount, $batchSize);
@@ -250,7 +258,7 @@ class ImageTest extends TestCase
         $this->generatorMock->expects($this->once())
             ->method('generate')
             ->with(
-                'value_id',
+                'path_key',
                 $selectMock,
                 $batchSize,
                 BatchIteratorInterface::NON_UNIQUE_FIELD_ITERATOR

@@ -206,6 +206,10 @@
         <index referenceId="RATING_OPTION_VOTE_OPTION_ID" indexType="btree">
             <column name="option_id"/>
         </index>
+        <index referenceId="RATING_OPTION_VOTE_ENTITY_PK_VALUE_RATING_ID" indexType="btree">
+            <column name="entity_pk_value"/>
+            <column name="rating_id"/>
+        </index>
     </table>
     <table name="rating_option_vote_aggregated" resource="default" engine="innodb" comment="Rating vote aggregated">
         <column xsi:type="int" name="primary_id" unsigned="false" nullable="false" identity="true"
@@ -238,6 +242,10 @@
         </index>
         <index referenceId="RATING_OPTION_VOTE_AGGREGATED_STORE_ID" indexType="btree">
             <column name="store_id"/>
+        </index>
+        <index referenceId="RATING_OPTION_VOTE_AGGREGATED_ENTITY_PK_VALUE_RATING_ID" indexType="btree">
+            <column name="entity_pk_value"/>
+            <column name="rating_id"/>
         </index>
     </table>
     <table name="rating_store" resource="default" engine="innodb" comment="Rating Store">

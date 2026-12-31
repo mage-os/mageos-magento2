@@ -13,33 +13,35 @@ namespace Magento\MysqlMq\Model;
  */
 class QueueManagement
 {
-    const MESSAGE_TOPIC = 'topic_name';
-    const MESSAGE_BODY = 'body';
-    const MESSAGE_ID = 'message_id';
-    const MESSAGE_STATUS = 'status';
-    const MESSAGE_UPDATED_AT = 'updated_at';
-    const MESSAGE_QUEUE_ID = 'queue_id';
-    const MESSAGE_QUEUE_NAME = 'queue_name';
-    const MESSAGE_QUEUE_RELATION_ID = 'relation_id';
-    const MESSAGE_NUMBER_OF_TRIALS = 'retries';
+    public const MESSAGE_TOPIC = 'topic_name';
+    public const MESSAGE_BODY = 'body';
+    public const MESSAGE_ID = 'message_id';
+    public const MESSAGE_STATUS = 'status';
+    public const MESSAGE_UPDATED_AT = 'updated_at';
+    public const MESSAGE_QUEUE_ID = 'queue_id';
+    public const MESSAGE_QUEUE_NAME = 'queue_name';
+    public const MESSAGE_QUEUE_RELATION_ID = 'relation_id';
+    public const MESSAGE_NUMBER_OF_TRIALS = 'retries';
 
-    const MESSAGE_STATUS_NEW = 2;
-    const MESSAGE_STATUS_IN_PROGRESS = 3;
-    const MESSAGE_STATUS_COMPLETE= 4;
-    const MESSAGE_STATUS_RETRY_REQUIRED = 5;
-    const MESSAGE_STATUS_ERROR = 6;
-    const MESSAGE_STATUS_TO_BE_DELETED = 7;
+    public const MESSAGE_STATUS_NEW = 2;
+    public const MESSAGE_STATUS_IN_PROGRESS = 3;
+    public const MESSAGE_STATUS_COMPLETE= 4;
+    public const MESSAGE_STATUS_RETRY_REQUIRED = 5;
+    public const MESSAGE_STATUS_ERROR = 6;
+    public const MESSAGE_STATUS_TO_BE_DELETED = 7;
 
     /**#@+
      * Cleanup configuration XML nodes
      */
-    const XML_PATH_SUCCESSFUL_MESSAGES_LIFETIME = 'system/mysqlmq/successful_messages_lifetime';
-    const XML_PATH_FAILED_MESSAGES_LIFETIME = 'system/mysqlmq/failed_messages_lifetime';
-    const XML_PATH_RETRY_IN_PROGRESS_AFTER = 'system/mysqlmq/retry_inprogress_after';
-    const XML_PATH_NEW_MESSAGES_LIFETIME = 'system/mysqlmq/new_messages_lifetime';
+    public const XML_PATH_SUCCESSFUL_MESSAGES_LIFETIME = 'system/mysqlmq/successful_messages_lifetime';
+    public const XML_PATH_FAILED_MESSAGES_LIFETIME = 'system/mysqlmq/failed_messages_lifetime';
+    public const XML_PATH_RETRY_IN_PROGRESS_AFTER = 'system/mysqlmq/retry_inprogress_after';
+    public const XML_PATH_NEW_MESSAGES_LIFETIME = 'system/mysqlmq/new_messages_lifetime';
     /**#@-*/
 
-    /**#@-*/
+    /**
+     * @var \Magento\MysqlMq\Model\ResourceModel\Queue
+     */
     private $messageResource;
 
     /**
@@ -53,15 +55,12 @@ class QueueManagement
     private $dateTime;
 
     /**
-     * @var \Magento\MysqlMq\Model\ResourceModel\MessageStatusCollectionFactory
-     */
-    private $messageStatusCollectionFactory;
-
-    /**
      * @param \Magento\MysqlMq\Model\ResourceModel\Queue $messageResource
      * @param \Magento\Framework\App\Config\ScopeConfigInterface $scopeConfig
      * @param \Magento\MysqlMq\Model\ResourceModel\MessageStatusCollectionFactory $messageStatusCollectionFactory
      * @param \Magento\Framework\Stdlib\DateTime\DateTime $dateTime
+     *
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function __construct(
         \Magento\MysqlMq\Model\ResourceModel\Queue $messageResource,
@@ -72,7 +71,6 @@ class QueueManagement
         $this->messageResource = $messageResource;
         $this->scopeConfig = $scopeConfig;
         $this->dateTime = $dateTime;
-        $this->messageStatusCollectionFactory = $messageStatusCollectionFactory;
     }
 
     /**
@@ -115,82 +113,35 @@ class QueueManagement
      */
     public function markMessagesForDelete()
     {
-        $collection = $this->messageStatusCollectionFactory->create()
-            ->addFieldToFilter(
-                'status',
-                ['in' => $this->getStatusesToClear()]
-            );
+        $now = $this->dateTime->gmtTimestamp();
+        $lifetimes = [
+            self::MESSAGE_STATUS_COMPLETE => $this->getCompletedMessageLifetime(),
+            self::MESSAGE_STATUS_ERROR => $this->getErrorMessageLifetime(),
+            self::MESSAGE_STATUS_NEW => $this->getNewMessageLifetime(),
+            self::MESSAGE_STATUS_IN_PROGRESS => $this->getInProgressRetryAfter(),
+        ];
 
-        /**
-         * Update messages if lifetime is expired
-         */
-        foreach ($collection as $messageStatus) {
-            $this->processMessagePerStatus($messageStatus);
+        foreach ($lifetimes as $status => $lifetime) {
+            /**
+             * Do not process messages if configuration has 0 lifetime configured.
+             */
+            if ($lifetime <= 0) {
+                continue;
+            }
+            $relationIds = $this->messageResource->getExpiredRelationIds($status, $now - $lifetime);
+            if ($status === self::MESSAGE_STATUS_IN_PROGRESS) {
+                foreach ($relationIds as $relationId) {
+                    $this->pushToQueueForRetry($relationId);
+                }
+            } else {
+                $this->messageResource->markForDelete($relationIds, $status);
+            }
         }
 
         /**
          * Delete all messages which has To BE DELETED status in all the queues
          */
         $this->messageResource->deleteMarkedMessages();
-    }
-
-    /**
-     * Based on message status, updated date and timeout for the status, move it to next state
-     *
-     * @param MessageStatus $messageStatus
-     * @return void
-     */
-    private function processMessagePerStatus($messageStatus)
-    {
-        $now = $this->dateTime->gmtTimestamp();
-
-        if ($messageStatus->getStatus() == self::MESSAGE_STATUS_COMPLETE
-            && strtotime($messageStatus->getUpdatedAt()) < ($now - $this->getCompletedMessageLifetime())) {
-            $messageStatus->setStatus(self::MESSAGE_STATUS_TO_BE_DELETED)
-                ->save();
-        } elseif ($messageStatus->getStatus() == self::MESSAGE_STATUS_ERROR
-            && strtotime($messageStatus->getUpdatedAt()) < ($now - $this->getErrorMessageLifetime())) {
-            $messageStatus->setStatus(self::MESSAGE_STATUS_TO_BE_DELETED)
-                ->save();
-        } elseif ($messageStatus->getStatus() == self::MESSAGE_STATUS_IN_PROGRESS
-            && strtotime($messageStatus->getUpdatedAt()) < ($now - $this->getInProgressRetryAfter())
-        ) {
-            $this->pushToQueueForRetry($messageStatus->getId());
-        } elseif ($messageStatus->getStatus() == self::MESSAGE_STATUS_NEW
-            && strtotime($messageStatus->getUpdatedAt()) < ($now - $this->getNewMessageLifetime())
-        ) {
-            $messageStatus->setStatus(self::MESSAGE_STATUS_TO_BE_DELETED)
-                ->save();
-        }
-    }
-
-    /**
-     * Compose a set of statuses to track for deletion based on configuration.
-     *
-     * @return array
-     */
-    private function getStatusesToClear()
-    {
-        /**
-         * Do not mark messages for deletion if configuration has 0 lifetime configured.
-         */
-        $statusesToDelete = [];
-        if ($this->getCompletedMessageLifetime() > 0) {
-            $statusesToDelete[] = self::MESSAGE_STATUS_COMPLETE;
-        }
-
-        if ($this->getErrorMessageLifetime() > 0) {
-            $statusesToDelete[] = self::MESSAGE_STATUS_ERROR;
-        }
-
-        if ($this->getNewMessageLifetime() > 0) {
-            $statusesToDelete[] = self::MESSAGE_STATUS_NEW;
-        }
-
-        if ($this->getInProgressRetryAfter() > 0) {
-            $statusesToDelete[] = self::MESSAGE_STATUS_IN_PROGRESS;
-        }
-        return $statusesToDelete;
     }
 
     /**

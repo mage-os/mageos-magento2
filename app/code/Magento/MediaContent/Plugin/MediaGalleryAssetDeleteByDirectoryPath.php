@@ -82,6 +82,9 @@ class MediaGalleryAssetDeleteByDirectoryPath
     /**
      * Get ids of media assets by directory path
      *
+     * The database compares paths without the letter case and takes "_" for any letter,
+     * so they are compared here again.
+     *
      * @param string $path
      * @return int[]
      */
@@ -92,8 +95,15 @@ class MediaGalleryAssetDeleteByDirectoryPath
         $galleryAssetTableName = $this->resourceConnection->getTableName(self::TABLE_MEDIA_GALLERY_ASSET);
 
         $select = $connection->select();
-        $select->from($galleryAssetTableName, ['id']);
-        $select->where('path LIKE ?', $path . '%');
-        return $connection->fetchCol($select);
+        $directory = rtrim($path, '/') . '/';
+        $select->from($galleryAssetTableName, ['id', 'path']);
+        $select->where('path LIKE ?', $directory . '%');
+
+        return array_keys(
+            array_filter(
+                $connection->fetchPairs($select),
+                static fn (string $assetPath): bool => str_starts_with($assetPath, $directory)
+            )
+        );
     }
 }
