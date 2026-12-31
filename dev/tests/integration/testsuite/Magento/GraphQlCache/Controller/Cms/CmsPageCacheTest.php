@@ -7,11 +7,16 @@ declare(strict_types=1);
 
 namespace Magento\GraphQlCache\Controller\Cms;
 
+use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Catalog\Test\Fixture\Product as ProductFixture;
 use Magento\Cms\Api\Data\PageInterface;
 use Magento\Cms\Model\GetPageByIdentifier;
 use Magento\Cms\Model\PageRepository;
+use Magento\Cms\Test\Fixture\Page as PageFixture;
 use Magento\Framework\App\Response\HttpInterface as HttpResponse;
 use Magento\GraphQlCache\Controller\AbstractGraphqlCacheTest;
+use Magento\TestFramework\Fixture\DataFixture;
+use Magento\TestFramework\Fixture\DataFixtureStorageManager;
 
 /**
  * Test caching works for CMS pages
@@ -120,5 +125,32 @@ QUERY;
         // check to see that the first entity gets a MISS because it was invalidated
         $response = $this->dispatchGraphQlGETRequest(['query' => $queryCmsPage100]);
         $this->assertPageCacheMissWithTagsForCmsPage($pageId100, 'page100', $response);
+    }
+
+    /**
+     * A product shown by a widget is part of the cached response
+     */
+    #[DataFixture(ProductFixture::class, ['name' => 'Name before'], 'product')]
+    #[DataFixture(PageFixture::class, [
+        'identifier' => 'widget_page',
+        'content' => '{{widget type="Magento\\CatalogWidget\\Block\\Product\\ProductsList" products_count="5"'
+            . ' template="Magento_CatalogWidget::product/widget/content/grid.phtml"'
+            . ' conditions_encoded="^[`1`:^[`type`:`Magento||CatalogWidget||Model||Rule||Condition||Combine`,'
+            . '`aggregator`:`all`,`value`:`1`,`new_child`:``^]^]"}}'
+    ], 'page')]
+    public function testCmsPageShowsChangedProductOfWidget(): void
+    {
+        $fixtures = DataFixtureStorageManager::getStorage();
+        $query = ['query' => $this->buildQuery((string)$fixtures->get('page')->getId())];
+        $this->assertStringContainsString('Name before', $this->dispatchGraphQlGETRequest($query)->getContent());
+        $response = $this->dispatchGraphQlGETRequest($query);
+        $this->assertEquals('HIT', $response->getHeader('X-Magento-Cache-Debug')->getFieldValue());
+
+        $products = $this->objectManager->get(ProductRepositoryInterface::class);
+        $products->save($products->get($fixtures->get('product')->getSku(), true, 0, true)->setName('Name after'));
+
+        $response = $this->dispatchGraphQlGETRequest($query);
+        $this->assertEquals('MISS', $response->getHeader('X-Magento-Cache-Debug')->getFieldValue());
+        $this->assertStringContainsString('Name after', $response->getContent());
     }
 }

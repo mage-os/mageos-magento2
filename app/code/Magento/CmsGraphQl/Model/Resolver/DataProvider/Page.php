@@ -10,6 +10,7 @@ namespace Magento\CmsGraphQl\Model\Resolver\DataProvider;
 use Magento\Cms\Api\Data\PageInterface;
 use Magento\Cms\Api\GetPageByIdentifierInterface;
 use Magento\Cms\Api\PageRepositoryInterface;
+use Magento\CmsGraphQl\Model\Resolver\BlockTagCollector;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Variable\Model\Variable\CacheTagCollector;
@@ -22,6 +23,9 @@ class Page
 {
     /** @var CacheTagCollector */
     private CacheTagCollector $cacheTagCollector;
+
+    /** @var BlockTagCollector */
+    private BlockTagCollector $blockTagCollector;
 
     /**
      * @var GetPageByIdentifierInterface
@@ -43,14 +47,17 @@ class Page
      * @param FilterEmulate $widgetFilter
      * @param GetPageByIdentifierInterface $getPageByIdentifier
      * @param CacheTagCollector|null $cacheTagCollector
+     * @param BlockTagCollector|null $blockTagCollector
      */
     public function __construct(
         PageRepositoryInterface $pageRepository,
         FilterEmulate $widgetFilter,
         GetPageByIdentifierInterface $getPageByIdentifier,
-        ?CacheTagCollector $cacheTagCollector = null
+        ?CacheTagCollector $cacheTagCollector = null,
+        ?BlockTagCollector $blockTagCollector = null
     ) {
         $this->cacheTagCollector = $cacheTagCollector ?? ObjectManager::getInstance()->get(CacheTagCollector::class);
+        $this->blockTagCollector = $blockTagCollector ?? ObjectManager::getInstance()->get(BlockTagCollector::class);
 
         $this->pageRepository = $pageRepository;
         $this->widgetFilter = $widgetFilter;
@@ -99,8 +106,10 @@ class Page
             throw new NoSuchEntityException();
         }
 
-        [$renderedContent, $variableTags] = $this->cacheTagCollector->collect(
-            fn () => $this->widgetFilter->filter($page->getContent())
+        [[$renderedContent, $blockTags], $variableTags] = $this->cacheTagCollector->collect(
+            fn () => $this->blockTagCollector->collect(
+                fn () => $this->widgetFilter->filter($page->getContent())
+            )
         );
 
         $pageData = [
@@ -117,6 +126,9 @@ class Page
         ];
         if ($variableTags) {
             $pageData['_variable_tags'] = $variableTags;
+        }
+        if ($blockTags) {
+            $pageData['_block_tags'] = $blockTags;
         }
         return $pageData;
     }

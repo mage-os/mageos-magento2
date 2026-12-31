@@ -9,6 +9,7 @@ namespace Magento\CmsGraphQl\Model\Resolver\DataProvider;
 
 use Magento\Cms\Api\BlockRepositoryInterface;
 use Magento\Cms\Api\Data\BlockInterface;
+use Magento\CmsGraphQl\Model\Resolver\BlockTagCollector;
 use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Exception\NoSuchEntityException;
@@ -23,6 +24,9 @@ class Block
 {
     /** @var CacheTagCollector */
     private CacheTagCollector $cacheTagCollector;
+
+    /** @var BlockTagCollector */
+    private BlockTagCollector $blockTagCollector;
 
     /**
      * @var BlockRepositoryInterface
@@ -44,14 +48,17 @@ class Block
      * @param FilterEmulate $widgetFilter
      * @param SearchCriteriaBuilder $searchCriteriaBuilder
      * @param CacheTagCollector|null $cacheTagCollector
+     * @param BlockTagCollector|null $blockTagCollector
      */
     public function __construct(
         BlockRepositoryInterface $blockRepository,
         FilterEmulate $widgetFilter,
         SearchCriteriaBuilder $searchCriteriaBuilder,
-        ?CacheTagCollector $cacheTagCollector = null
+        ?CacheTagCollector $cacheTagCollector = null,
+        ?BlockTagCollector $blockTagCollector = null
     ) {
         $this->cacheTagCollector = $cacheTagCollector ?? ObjectManager::getInstance()->get(CacheTagCollector::class);
+        $this->blockTagCollector = $blockTagCollector ?? ObjectManager::getInstance()->get(BlockTagCollector::class);
         $this->blockRepository = $blockRepository;
         $this->widgetFilter = $widgetFilter;
         $this->searchCriteriaBuilder = $searchCriteriaBuilder;
@@ -112,8 +119,10 @@ class Block
         }
 
         $block = current($blockResults);
-        [$renderedContent, $variableTags] = $this->cacheTagCollector->collect(
-            fn () => $this->widgetFilter->filterDirective($block->getContent())
+        [[$renderedContent, $blockTags], $variableTags] = $this->cacheTagCollector->collect(
+            fn () => $this->blockTagCollector->collect(
+                fn () => $this->widgetFilter->filterDirective($block->getContent())
+            )
         );
         $blockData = [
             BlockInterface::BLOCK_ID => $block->getId(),
@@ -123,6 +132,9 @@ class Block
         ];
         if ($variableTags) {
             $blockData['_variable_tags'] = $variableTags;
+        }
+        if ($blockTags) {
+            $blockData['_block_tags'] = $blockTags;
         }
         return $blockData;
     }

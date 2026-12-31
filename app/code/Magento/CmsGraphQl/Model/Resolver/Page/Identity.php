@@ -32,7 +32,8 @@ class Identity implements IdentityInterface
         return [
             $this->cacheTag,
             sprintf('%s_%s', $this->cacheTag, $resolvedData[PageInterface::PAGE_ID]),
-            ...($resolvedData['_variable_tags'] ?? [])
+            ...($resolvedData['_variable_tags'] ?? []),
+            ...($resolvedData['_block_tags'] ?? [])
         ];
     }
 }

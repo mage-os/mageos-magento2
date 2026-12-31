@@ -32,7 +32,7 @@ class Identity implements IdentityInterface
             if (is_array($item) && !empty($item[BlockInterface::BLOCK_ID])) {
                 $ids[] = sprintf('%s_%s', $this->cacheTag, $item[BlockInterface::BLOCK_ID]);
                 $ids[] = sprintf('%s_%s', $this->cacheTag, $item[BlockInterface::IDENTIFIER]);
-                array_push($ids, ...($item['_variable_tags'] ?? []));
+                array_push($ids, ...($item['_variable_tags'] ?? []), ...($item['_block_tags'] ?? []));
             }
         }
 
