@@ -32,6 +32,16 @@ class ControllerCollector implements PolicyCollectorInterface
     }
 
     /**
+     * Check whether the current HTTP request is processed by an action that provides policies.
+     *
+     * @return bool
+     */
+    public function hasCurrentActionInstance(): bool
+    {
+        return $this->controller !== null;
+    }
+
+    /**
      * @inheritDoc
      */
     public function collect(array $defaultPolicies = []): array

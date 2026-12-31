@@ -9,6 +9,7 @@ namespace Magento\Csp\Model;
 
 use Magento\Csp\Api\CspRendererInterface;
 use Magento\Csp\Api\PolicyCollectorInterface;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\Response\HttpInterface as HttpResponse;
 
 /**
@@ -27,13 +28,23 @@ class CspRenderer implements CspRendererInterface
     private $collector;
 
     /**
+     * @var CachedPage
+     */
+    private CachedPage $cachedPage;
+
+    /**
      * @param PolicyRendererPool $rendererPool
      * @param PolicyCollectorInterface $collector
+     * @param CachedPage|null $cachedPage
      */
-    public function __construct(PolicyRendererPool $rendererPool, PolicyCollectorInterface $collector)
-    {
+    public function __construct(
+        PolicyRendererPool $rendererPool,
+        PolicyCollectorInterface $collector,
+        ?CachedPage $cachedPage = null
+    ) {
         $this->rendererPool = $rendererPool;
         $this->collector = $collector;
+        $this->cachedPage = $cachedPage ?? ObjectManager::getInstance()->get(CachedPage::class);
     }
 
     /**
@@ -41,7 +52,7 @@ class CspRenderer implements CspRendererInterface
      */
     public function render(HttpResponse $response): void
     {
-        $policies = $this->collector->collect();
+        $policies = $this->cachedPage->getPolicies() ?? $this->collector->collect();
         foreach ($policies as $policy) {
             $this->rendererPool->getRenderer($policy)->render($policy, $response);
         }
