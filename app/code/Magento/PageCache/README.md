@@ -28,19 +28,16 @@ Pages containing such blocks are not cached.
 
 A change to the whole shop normally deletes all cached pages, and the next 
 visitor of each page waits until it has been rebuilt. With soft refresh, visitors 
-get the previous page immediately and the same PHP process rebuilds it after the 
-response has been sent. It is off by default. To turn it on, add this to the 
-existing `cache` array in `app/etc/env.php`:
+get the previous page immediately while a new one is built in the background. It 
+is off by default. To turn it on, add this to the existing `cache` array in 
+`app/etc/env.php`:
 
 ```php
 'soft_refresh' => true,
 ```
 
-To turn it off again, remove the entry and flush the cache.
-
-Soft refresh needs built-in caching and PHP-FPM. Several web servers need the same 
-shared page cache that they already need for purging. If a requirement is missing, 
-nothing changes and the Admin asks for a refresh as usual.
+Soft refresh needs PHP-FPM. If a requirement is missing, the Admin asks for a 
+refresh as usual.
 
 These Admin changes refresh the pages without any further action:
 
@@ -55,9 +52,21 @@ All of them delete the pages, even while a soft refresh is running.
 
 * An outdated page is delivered for 5 minutes at most. After that, a visitor waits 
   for the new page.
-* Rebuilding starts 5 seconds after the last change. The other cache types are 
-  cleaned a second time by then, because a slow request can fill them with the 
-  previous content.
+* A slow request can fill the other cache types with the previous content after 
+  they have been cleaned. They are therefore cleaned a second time 5 seconds after 
+  the change, and pages built in the meantime are replaced.
+
+An extension can add its own Admin actions to the `actions` argument of 
+`Magento\PageCache\Observer\SoftRefreshAfterAdminSave`, or call 
+`Magento\PageCache\Model\Cache\SoftRefresh::refresh()` after its data has been 
+committed. Only do this for changes that can't affect prices, taxes, stock or access.
+
+### Built-in cache
+
+The PHP process that delivers an outdated page rebuilds it after the response has 
+been sent. Several web servers need the same shared page cache that they already 
+need for purging.
+
 * One process rebuilds a page, and up to four processes rebuild pages at the same 
   time. To change this number, set the `maxProcesses` argument of 
   `Magento\PageCache\Model\App\BackgroundRefresh`.
@@ -65,8 +74,34 @@ All of them delete the pages, even while a soft refresh is running.
   5 minutes.
 * In developer mode, the `X-Magento-Cache-Debug` header of an outdated page is 
   `STALE`.
+* To turn soft refresh off again, remove the entry and flush the cache.
 
-An extension can add its own Admin actions to the `actions` argument of 
-`Magento\PageCache\Observer\SoftRefreshAfterAdminSave`, or call 
-`Magento\PageCache\Model\Cache\SoftRefresh::refresh()` after its data has been 
-committed. Only do this for changes that can't affect prices, taxes, stock or access.
+### Varnish
+
+Varnish needs the `xkey` module, which is part of varnish-modules. The official 
+Docker images for Varnish 7.7 and 8.0 include it, the image for 6.0 doesn't.
+
+1. Turn on the setting.
+2. Generate the VCL for Varnish 6 or 7 again, in the Admin or with 
+   `bin/magento varnish:vcl:generate`. Use the file for Varnish 7 with Varnish 8.
+3. Load the VCL. Varnish refuses it with "Could not load VMOD xkey" if the module 
+   is missing, and keeps using the previous one.
+4. Flush the cache once. Pages that were cached with the previous VCL can't be 
+   refreshed softly.
+
+For your own VCL, add the contents of `etc/varnish-soft-refresh.vcl` after the 
+`purge` access list, and deliver outdated objects for 300 seconds at most.
+
+* All servers in `http_cache_hosts` have to confirm the change. Otherwise the Admin 
+  still asks for a refresh, and the reason is logged.
+* The grace period in the generated VCL is limited to 300 seconds. A shorter one 
+  is kept.
+* Varnish fetches each page once, but it doesn't limit how many different pages it 
+  fetches at the same time.
+* If the web server answers with an error, Varnish keeps the outdated page. If the 
+  web server is down, Varnish delivers it for longer than 5 minutes, as it does for 
+  other expired pages.
+* The Admin process stays busy for 5 seconds after the response to send the second 
+  purge.
+* To turn soft refresh off again, remove the entry, generate and load the VCL and 
+  flush the cache.

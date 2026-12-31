@@ -41,6 +41,7 @@ class BackgroundRefresh
      * @param LockManagerInterface $lockManager
      * @param SessionManagerInterface $session
      * @param SkipCookiesAfterResponse $cookies
+     * @param AfterResponse $afterResponse
      * @param LoggerInterface $logger
      * @param int $maxProcesses
      */
@@ -54,6 +55,7 @@ class BackgroundRefresh
         private readonly LockManagerInterface $lockManager,
         private readonly SessionManagerInterface $session,
         private readonly SkipCookiesAfterResponse $cookies,
+        private readonly AfterResponse $afterResponse,
         private readonly LoggerInterface $logger,
         private readonly int $maxProcesses = 4
     ) {
@@ -86,7 +88,7 @@ class BackgroundRefresh
             $this->logger->warning('An outdated page was not rebuilt: ' . $e->getMessage(), ['exception' => $e]);
             return;
         }
-        $this->runAfterResponse(fn () => $this->refresh($render));
+        $this->afterResponse->run(fn () => $this->refresh($render));
     }
 
     /**
@@ -171,22 +173,5 @@ class BackgroundRefresh
         while ($name = array_pop($this->locks)) {
             $this->lockManager->unlock($name);
         }
-    }
-
-    /**
-     * End the response for the visitor and continue with the callback.
-     *
-     * @param \Closure $callback
-     * @return void
-     */
-    protected function runAfterResponse(\Closure $callback): void
-    {
-        // phpcs:ignore Magento2.Functions.DiscouragedFunction
-        register_shutdown_function(static function () use ($callback): void {
-            // phpcs:ignore Magento2.Functions.DiscouragedFunction
-            ignore_user_abort(true);
-            fastcgi_finish_request();
-            $callback();
-        });
     }
 }

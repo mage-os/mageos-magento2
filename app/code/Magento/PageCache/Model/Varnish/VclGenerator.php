@@ -6,6 +6,7 @@
 
 namespace Magento\PageCache\Model\Varnish;
 
+use Magento\Framework\App\ObjectManager;
 use Magento\PageCache\Model\VclGeneratorInterface;
 use Magento\PageCache\Model\VclTemplateLocatorInterface;
 
@@ -16,6 +17,8 @@ use Magento\PageCache\Model\VclTemplateLocatorInterface;
  */
 class VclGenerator implements VclGeneratorInterface
 {
+    private const SOFT_REFRESH_PLACEHOLDER = '/* {{ soft_refresh }} */';
+
     /**
      * @var string|null
      */
@@ -52,6 +55,11 @@ class VclGenerator implements VclGeneratorInterface
     private $designExceptions;
 
     /**
+     * @var SoftRefreshVcl
+     */
+    private SoftRefreshVcl $softRefresh;
+
+    /**
      * VclGenerator constructor.
      *
      * @param VclTemplateLocatorInterface $vclTemplateLocator
@@ -61,6 +69,7 @@ class VclGenerator implements VclGeneratorInterface
      * @param int $gracePeriod
      * @param string $sslOffloadedHeader
      * @param array $designExceptions
+     * @param SoftRefreshVcl|null $softRefresh
      */
     public function __construct(
         VclTemplateLocatorInterface $vclTemplateLocator,
@@ -69,7 +78,8 @@ class VclGenerator implements VclGeneratorInterface
         $accessList,
         $gracePeriod,
         $sslOffloadedHeader,
-        $designExceptions = []
+        $designExceptions = [],
+        ?SoftRefreshVcl $softRefresh = null
     ) {
         $this->backendHost = $backendHost;
         $this->backendPort = $backendPort;
@@ -78,6 +88,7 @@ class VclGenerator implements VclGeneratorInterface
         $this->vclTemplateLocator = $vclTemplateLocator;
         $this->sslOffloadedHeader = $sslOffloadedHeader;
         $this->designExceptions = $designExceptions;
+        $this->softRefresh = $softRefresh ?? ObjectManager::getInstance()->get(SoftRefreshVcl::class);
     }
 
     /**
@@ -90,7 +101,14 @@ class VclGenerator implements VclGeneratorInterface
     public function generateVcl($version, $inputFile = null)
     {
         $template = $this->vclTemplateLocator->getTemplate($version, $inputFile);
-        return strtr($template, $this->getReplacements());
+        $replacements = $this->getReplacements();
+        if (str_contains($template, self::SOFT_REFRESH_PLACEHOLDER)) {
+            $replacements[self::SOFT_REFRESH_PLACEHOLDER] = $this->softRefresh->getVcl();
+            $replacements['/* {{ grace_period }} */'] = $this->softRefresh->limitGracePeriod(
+                (int)$this->getGracePeriod()
+            );
+        }
+        return strtr($template, $replacements);
     }
 
     /**

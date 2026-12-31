@@ -22,6 +22,11 @@ use Magento\PageCache\Model\Cache\Type;
 class PageGenerations
 {
     /**
+     * Setting in app/etc/env.php
+     */
+    public const CONFIG_PATH = 'cache/soft_refresh';
+
+    /**
      * Nobody receives a page that has been outdated for longer than this number of seconds
      */
     public const MAX_OUTDATED_SECONDS = 300;
@@ -30,14 +35,13 @@ class PageGenerations
     public const OUTDATED = 'outdated';
     public const EXPIRED = 'expired';
 
-    private const CONFIG_PATH = 'cache/soft_refresh';
     private const CACHE_ID = 'full_page_generations';
     private const LOCK_NAME = 'full_page_generations';
 
     /**
      * Requests that started before a change can write old content to other cache types after they were cleaned
      */
-    private const SETTLE_SECONDS = 5;
+    public const SETTLE_SECONDS = 5;
 
     /**
      * The entry has to outlive the pages. Cache backends accept 30 days at most.

@@ -17,6 +17,7 @@ use Magento\Framework\Serialize\Serializer\Json;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\PageCache\Model\Cache\Type;
 use Magento\PageCache\Model\Config;
+use Magento\PageCache\Model\Varnish\SoftRefreshVcl;
 use Magento\PageCache\Model\Varnish\VclGenerator;
 use Magento\PageCache\Model\Varnish\VclGeneratorFactory;
 use Magento\PageCache\Model\Varnish\VclTemplateLocator;
@@ -157,7 +158,8 @@ class ConfigTest extends TestCase
                 explode(',', '127.0.0.1,192.168.0.1,127.0.0.2'),
                 120,
                 'X_Forwarded_Proto: https',
-                [['regexp' => '(?i)pattern', 'value' => 'value_for_pattern']]
+                [['regexp' => '(?i)pattern', 'value' => 'value_for_pattern']],
+                $this->createStub(SoftRefreshVcl::class)
             ));
         $this->config = $objectManager->getObject(
             Config::class,

@@ -16,6 +16,7 @@ use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Framework\Registry;
 use Magento\Framework\Session\SessionManagerInterface;
+use Magento\PageCache\Model\App\AfterResponse;
 use Magento\PageCache\Model\App\BackgroundRefresh;
 use Magento\PageCache\Plugin\SkipCookiesAfterResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -97,25 +98,24 @@ class BackgroundRefreshTest extends TestCase
             return true;
         });
 
-        $this->refresh = $this->getMockBuilder(BackgroundRefresh::class)
-            ->setConstructorArgs([
-                $this->kernel,
-                $this->generations,
-                $this->request,
-                $this->response,
-                $context,
-                $this->createStub(Registry::class),
-                $lockManager,
-                $this->session,
-                $this->cookies,
-                $this->logger,
-                2,
-            ])
-            ->onlyMethods(['runAfterResponse'])
-            ->getMock();
-        $this->refresh->method('runAfterResponse')->willReturnCallback(function (\Closure $callback): void {
+        $afterResponse = $this->createMock(AfterResponse::class);
+        $afterResponse->method('run')->willReturnCallback(function (\Closure $callback): void {
             $this->callback = $callback;
         });
+        $this->refresh = new BackgroundRefresh(
+            $this->kernel,
+            $this->generations,
+            $this->request,
+            $this->response,
+            $context,
+            $this->createStub(Registry::class),
+            $lockManager,
+            $this->session,
+            $this->cookies,
+            $afterResponse,
+            $this->logger,
+            2
+        );
     }
 
     public function testRendersTheResultAfterTheResponse(): void
