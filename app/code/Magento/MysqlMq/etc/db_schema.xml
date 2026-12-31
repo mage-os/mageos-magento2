@@ -57,5 +57,10 @@
             <column name="status"/>
             <column name="updated_at"/>
         </index>
+        <index referenceId="QUEUE_MESSAGE_STATUS_QUEUE_ID_STATUS_UPDATED_AT" indexType="btree">
+            <column name="queue_id"/>
+            <column name="status"/>
+            <column name="updated_at"/>
+        </index>
     </table>
 </schema>

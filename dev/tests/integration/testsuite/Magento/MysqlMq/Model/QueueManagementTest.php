@@ -176,6 +176,39 @@ class QueueManagementTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * New messages and messages to retry are read together, the longest waiting first.
+     *
+     * @magentoDataFixture Magento/MysqlMq/_files/queues.php
+     */
+    public function testMessageReadingOrderAcrossStatuses()
+    {
+        $resource = $this->objectManager->get(\Magento\Framework\App\ResourceConnection::class);
+        $waiting = [
+            'third' => ['2026-01-01 00:00:03', QueueManagement::MESSAGE_STATUS_NEW],
+            'first' => ['2026-01-01 00:00:01', QueueManagement::MESSAGE_STATUS_NEW],
+            'fourth' => ['2026-01-01 00:00:04', QueueManagement::MESSAGE_STATUS_RETRY_REQUIRED],
+            'second' => ['2026-01-01 00:00:02', QueueManagement::MESSAGE_STATUS_RETRY_REQUIRED],
+        ];
+        foreach ($waiting as $body => [$updatedAt, $status]) {
+            $this->queueManagement->addMessageToQueues('topic1', $body, ['queue1']);
+            $connection = $resource->getConnection();
+            $messageId = $connection->fetchOne(
+                $connection->select()->from($resource->getTableName('queue_message'), ['MAX(id)'])
+            );
+            $connection->update(
+                $resource->getTableName('queue_message_status'),
+                ['updated_at' => $updatedAt, 'status' => $status],
+                ['message_id = ?' => $messageId]
+            );
+        }
+
+        $messages = $this->queueManagement->readMessages('queue1', 3);
+        $this->assertSame(['first', 'second', 'third'], array_column($messages, QueueManagement::MESSAGE_BODY));
+        $messages = $this->queueManagement->readMessages('queue1');
+        $this->assertSame(['fourth'], array_column($messages, QueueManagement::MESSAGE_BODY));
+    }
+
+    /**
      * @magentoDataFixture Magento/MysqlMq/_files/queues.php
      */
     public function testMessageRetry()

@@ -29,7 +29,8 @@
             "number_of_trials": true
         },
         "index": {
-            "QUEUE_MESSAGE_STATUS_STATUS_UPDATED_AT": true
+            "QUEUE_MESSAGE_STATUS_STATUS_UPDATED_AT": true,
+            "QUEUE_MESSAGE_STATUS_QUEUE_ID_STATUS_UPDATED_AT": true
         },
         "constraint": {
             "PRIMARY": true,
