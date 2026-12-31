@@ -13,6 +13,8 @@ use Magento\Framework\Filesystem;
 use Magento\Framework\Serialize\Serializer\Serialize;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\MemcachedAdapter;
 
 /**
  * Unit test for SymfonyAdapterProvider connection configuration
@@ -66,6 +68,44 @@ class SymfonyAdapterProviderTest extends TestCase
                 ['servers' => [['host' => 'cache-a', 'port' => 11311, 'weight' => 3], ['cache-b', 11211, 1]]],
                 [['cache-a', 11311, 3], ['cache-b', 11211, 1]]
             ]
+        ];
+    }
+
+    /**
+     * A shared store must not silently become files on each web node
+     *
+     * @param string $slowBackend
+     * @param string $expected
+     */
+    #[DataProvider('slowBackendDataProvider')]
+    public function testTwoLevelAdapterUsesConfiguredSlowBackend(string $slowBackend, string $expected): void
+    {
+        if ($expected === MemcachedAdapter::class && !MemcachedAdapter::isSupported()) {
+            self::markTestSkipped('The Memcached extension is not available.');
+        }
+        $files = ['cache_dir' => sys_get_temp_dir() . '/two_level_slow_backend'];
+        $adapter = $this->invokePrivateMethod('createTwoLevelAdapter', [
+            ['fast_backend_options' => $files, 'slow_backend' => $slowBackend, 'slow_backend_options' => $files],
+            'test',
+            600
+        ]);
+
+        $slow = (new \ReflectionProperty($adapter, 'tags'))->getValue($adapter);
+        self::assertInstanceOf($expected, $slow);
+        $chain = (new \ReflectionProperty($adapter, 'pool'))->getValue($adapter);
+        $levels = (new \ReflectionProperty($chain, 'adapters'))->getValue($chain);
+        self::assertSame($slow, end($levels));
+    }
+
+    /**
+     * @return array
+     */
+    public static function slowBackendDataProvider(): array
+    {
+        return [
+            'file' => ['file', FilesystemAdapter::class],
+            'memcached' => ['memcached', MemcachedAdapter::class],
+            'libmemcached' => ['Libmemcached', MemcachedAdapter::class],
         ];
     }
 

@@ -707,15 +707,15 @@ class SymfonyAdapterProvider implements ResetAfterRequestInterface
             $fast = $this->createFilesystemAdapter($fastOptions, $namespace . '_fast', $defaultLifetime);
         }
 
-        // Resolve Redis and Valkey the same way as a standalone frontend.
+        // Resolve the shared store the same way as a standalone frontend.
         $slowOptions = $options['slow_backend_options'] ?? [];
-        $slowType = strtolower($options['slow_backend'] ?? 'file');
-
-        if (($this->adapterTypeMap[$slowType] ?? null) === 'redis') {
-            $slow = $this->createRedisAdapter($slowOptions, $namespace . '_slow', $defaultLifetime);
-        } else {
-            $slow = $this->createFilesystemAdapter($slowOptions, $namespace . '_slow', $defaultLifetime);
-        }
+        $slowNamespace = $namespace . '_slow';
+        $slow = match ($this->adapterTypeMap[strtolower($options['slow_backend'] ?? 'file')] ?? 'filesystem') {
+            'redis' => $this->createRedisAdapter($slowOptions, $slowNamespace, $defaultLifetime),
+            'memcached' => $this->createMemcachedAdapter($slowOptions, $slowNamespace, $defaultLifetime),
+            'database' => $this->createDatabaseAdapter($slowOptions, $slowNamespace, $defaultLifetime),
+            default => $this->createFilesystemAdapter($slowOptions, $slowNamespace, $defaultLifetime),
+        };
 
         // A purge on another worker cannot evict versions held in this worker's fast cache.
         return new TagAwareAdapter(new ChainAdapter([$fast, $slow], $defaultLifetime ?? 0), $slow);
