@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
  */
 class AbstractActionTest extends TestCase
 {
-    /** @var array|null */
+    /** @var array|string|null */
     private $grouped;
 
     /** @var array|null */
@@ -40,8 +40,8 @@ class AbstractActionTest extends TestCase
 
         $action->call('getAllProducts', $this->createStore());
 
-        $this->assertSame('cp.entity_id', $this->grouped[0]);
-        $this->assertSame('IFNULL(cpvs.value, cpvd.value)', (string) $this->grouped[1]);
+        $this->assertSame('cp.entity_id', $this->grouped);
+        $this->assertSame('MAX(IFNULL(cpvs.value, cpvd.value))', (string) $this->columns['visibility']);
         $this->assertStringContainsString('COUNT(ccp.product_id) > 0', (string) $this->columns['position']);
         $this->assertStringContainsString('MIN(ccp.position)', (string) $this->columns['position']);
         $this->assertStringContainsString('COUNT(ccp.product_id) > 0', (string) $this->columns['is_parent']);

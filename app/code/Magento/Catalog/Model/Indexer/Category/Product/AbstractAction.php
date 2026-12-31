@@ -874,7 +874,7 @@ abstract class AbstractAction implements ResetAfterRequestInterface
                 $this->connection->getIfNullSql('cpvs.value', 'cpvd.value') . ' IN (?)',
                 $this->visibility->getVisibleInSiteIds()
             )->group(
-                ['cp.entity_id', new \Zend_Db_Expr($this->connection->getIfNullSql('cpvs.value', 'cpvd.value'))]
+                'cp.entity_id'
             )->columns(
                 [
                     'category_id' => new \Zend_Db_Expr($store->getRootCategoryId()),
@@ -887,7 +887,7 @@ abstract class AbstractAction implements ResetAfterRequestInterface
                     ),
                     'store_id' => new \Zend_Db_Expr($store->getId()),
                     'visibility' => new \Zend_Db_Expr(
-                        $this->connection->getIfNullSql('cpvs.value', 'cpvd.value')
+                        'MAX(' . $this->connection->getIfNullSql('cpvs.value', 'cpvd.value') . ')'
                     ),
                 ]
             );
