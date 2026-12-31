@@ -141,13 +141,15 @@ class SymfonyAdapterProvider implements ResetAfterRequestInterface
 
         // Create adapter based on resolved type with fallback to filesystem
         try {
+            if ($resolvedType === 'twolevel') {
+                return $this->createTwoLevelAdapter($backendOptions, $namespace, $defaultLifetime);
+            }
             $adapter = match ($resolvedType) {
                 'redis' => $this->createRedisAdapter($backendOptions, $namespace, $defaultLifetime),
                 'memcached' => $this->createMemcachedAdapter($backendOptions, $namespace, $defaultLifetime),
                 'filesystem' => $this->createFilesystemAdapter($backendOptions, $namespace, $defaultLifetime),
                 'database' => $this->createDatabaseAdapter($backendOptions, $namespace, $defaultLifetime),
                 'apcu' => $this->createApcuAdapter($namespace, $defaultLifetime),
-                'twolevel' => $this->createTwoLevelAdapter($backendOptions, $namespace, $defaultLifetime),
                 default => $this->createFilesystemAdapter($backendOptions, $namespace, $defaultLifetime),
             };
         } catch (\Exception $e) {
@@ -685,15 +687,13 @@ class SymfonyAdapterProvider implements ResetAfterRequestInterface
      * @param array $options
      * @param string $namespace
      * @param int|null $defaultLifetime
-     * @return AdapterInterface
+     * @return TagAwareAdapter
      */
     private function createTwoLevelAdapter(
         array $options,
         string $namespace,
         ?int $defaultLifetime
-    ): AdapterInterface {
-        $adapters = [];
-
+    ): TagAwareAdapter {
         // Fast cache (APCu or Filesystem) - cached extension check
         static $apcuAvailable = null;
         if ($apcuAvailable === null) {
@@ -701,22 +701,23 @@ class SymfonyAdapterProvider implements ResetAfterRequestInterface
         }
 
         if ($apcuAvailable) {
-            $adapters[] = $this->createApcuAdapter($namespace . '_fast', $defaultLifetime);
+            $fast = $this->createApcuAdapter($namespace . '_fast', $defaultLifetime);
         } else {
             $fastOptions = $options['fast_backend_options'] ?? [];
-            $adapters[] = $this->createFilesystemAdapter($fastOptions, $namespace . '_fast', $defaultLifetime);
+            $fast = $this->createFilesystemAdapter($fastOptions, $namespace . '_fast', $defaultLifetime);
         }
 
-        // Persistent cache (Redis or Filesystem) - optimized type check
+        // Resolve Redis and Valkey the same way as a standalone frontend.
         $slowOptions = $options['slow_backend_options'] ?? [];
         $slowType = strtolower($options['slow_backend'] ?? 'file');
 
-        if ($slowType === 'redis') {
-            $adapters[] = $this->createRedisAdapter($slowOptions, $namespace . '_slow', $defaultLifetime);
+        if (($this->adapterTypeMap[$slowType] ?? null) === 'redis') {
+            $slow = $this->createRedisAdapter($slowOptions, $namespace . '_slow', $defaultLifetime);
         } else {
-            $adapters[] = $this->createFilesystemAdapter($slowOptions, $namespace . '_slow', $defaultLifetime);
+            $slow = $this->createFilesystemAdapter($slowOptions, $namespace . '_slow', $defaultLifetime);
         }
 
-        return new ChainAdapter($adapters, $defaultLifetime ?? 0);
+        // A purge on another worker cannot evict versions held in this worker's fast cache.
+        return new TagAwareAdapter(new ChainAdapter([$fast, $slow], $defaultLifetime ?? 0), $slow);
     }
 }
