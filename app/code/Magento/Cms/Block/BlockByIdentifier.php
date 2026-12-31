@@ -151,6 +151,14 @@ class BlockByIdentifier extends AbstractBlock implements IdentityInterface
     }
 
     /**
+     * @inheritdoc
+     */
+    public function getCacheKeyInfo()
+    {
+        return [...parent::getCacheKeyInfo(), $this->getIdentifier(), $this->getCurrentStoreId()];
+    }
+
+    /**
      * Returns array of Block Identifiers used to determine Cache Tags
      *
      * This implementation supports different CMS blocks caching having the same identifier,

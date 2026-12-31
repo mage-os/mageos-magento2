@@ -106,6 +106,7 @@ class Block extends AbstractBlock implements \Magento\Framework\DataObject\Ident
     {
         $cacheKeyInfo = parent::getCacheKeyInfo();
         $cacheKeyInfo[] = $this->_storeManager->getStore()->getId();
+        $cacheKeyInfo[] = $this->getBlockId();
         return $cacheKeyInfo;
     }
 }
