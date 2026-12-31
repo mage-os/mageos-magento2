@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Magento\Framework\Search\Test\Unit\Request;
 
+use Magento\Framework\Api\SortOrder;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Search\Request;
 use Magento\Framework\Search\Request\Binder;
@@ -228,5 +229,54 @@ class BuilderTest extends TestCase
         $this->config->expects($this->once())->method('get')->with($requestName)->willReturn($data);
         $result = $this->requestBuilder->create();
         $this->assertInstanceOf(Request::class, $result);
+    }
+
+    /**
+     * @return void
+     */
+    public function testCreateSkipsEmptySortOrders(): void
+    {
+        $data = [
+            'dimensions' => [],
+            'queries' => [],
+            'filters' => [],
+            'from' => '0',
+            'size' => '10',
+            'query' => 'quick_search_container',
+            'index' => 'catalogsearch_fulltext',
+            'aggregations' => [],
+        ];
+        $this->requestBuilder->setRequestName('quick_search_container');
+        $this->requestBuilder->setSort([
+            new SortOrder([]),
+            new SortOrder(['field' => 'price']),
+            new SortOrder(['field' => 'relevance', 'direction' => SortOrder::SORT_DESC]),
+        ]);
+        $this->binder->expects($this->once())->method('bind')->willReturn($data);
+        $this->cleaner->expects($this->once())->method('clean')->willReturnCallback(
+            static fn (array $input): array => $input
+        );
+        $this->requestMapper->expects($this->once())->method('getRootQuery')->willReturn([]);
+        $this->requestMapper->expects($this->once())->method('getBuckets')->willReturn([]);
+        $this->objectManager
+            ->expects($this->exactly(2))
+            ->method('create')
+            ->with(
+                $this->logicalOr(Mapper::class, Request::class),
+                $this->callback(function (array $args): bool {
+                    if (array_key_exists('sort', $args)) {
+                        self::assertSame(
+                            [['field' => 'relevance', 'direction' => SortOrder::SORT_DESC]],
+                            $args['sort']
+                        );
+                    }
+                    return true;
+                })
+            )
+            ->willReturnOnConsecutiveCalls($this->requestMapper, $this->request);
+        $this->config->expects($this->once())->method('get')->with('quick_search_container')->willReturn($data);
+
+        $result = $this->requestBuilder->create();
+        self::assertInstanceOf(Request::class, $result);
     }
 }

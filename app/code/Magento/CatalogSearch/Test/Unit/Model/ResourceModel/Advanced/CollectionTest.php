@@ -22,8 +22,14 @@ use Magento\Eav\Model\Config;
 use Magento\Eav\Model\Entity\AbstractEntity;
 use Magento\Framework\Api\Filter;
 use Magento\Framework\Api\FilterBuilder;
+use Magento\Framework\Api\ObjectFactory;
+use Magento\Framework\Api\Search\FilterGroupBuilder;
 use Magento\Framework\Api\Search\SearchCriteriaBuilder;
 use Magento\Framework\Api\Search\SearchResultInterface;
+use Magento\Framework\Api\SortOrder;
+use Magento\Framework\Api\SortOrderBuilder;
+use Magento\Framework\App\ObjectManager as AppObjectManager;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\DB\Adapter\Pdo\Mysql;
 use Magento\Framework\DB\Select;
 use Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait;
@@ -149,6 +155,80 @@ class CollectionTest extends TestCase
     public function testLoadWithFilterNoFilters()
     {
         $this->advancedCollection->loadWithFilter();
+    }
+
+    /**
+     * Cloning the collection gives the copy its own search criteria builder so loading it first
+     * does not clear filters or alter sort orders on the original collection.
+     *
+     * @return void
+     */
+    public function testCloneGivesCopyOwnSearchCriteriaBuilder(): void
+    {
+        $objectFactory = $this->createStub(ObjectFactory::class);
+        $objectFactory->method('create')
+            ->willReturnCallback(static function (string $className, array $arguments = []) {
+                return new $className(...array_values($arguments));
+            });
+
+        $filterBuilder = new FilterBuilder($objectFactory);
+        $filterGroupBuilder = new FilterGroupBuilder($objectFactory, $filterBuilder);
+        $sortOrderBuilder = new SortOrderBuilder($objectFactory);
+        $builder = new SearchCriteriaBuilder($objectFactory, $filterGroupBuilder, $sortOrderBuilder);
+        $builder->addFilter(new Filter(['field' => 'name', 'value' => 'shirt']));
+        $builder->addSortOrder('name', SortOrder::SORT_ASC);
+
+        $property = new \ReflectionProperty(Collection::class, 'searchCriteriaBuilder');
+        $property->setValue($this->advancedCollection, $builder);
+
+        $copy = clone $this->advancedCollection;
+        $copyBuilder = $property->getValue($copy);
+        $originalBuilder = $property->getValue($this->advancedCollection);
+
+        $this->assertNotSame($originalBuilder, $copyBuilder);
+
+        $copyBuilder->addSortOrder('price', SortOrder::SORT_DESC);
+        $copyCriteria = $copyBuilder->create();
+        $this->assertCount(1, $copyCriteria->getFilterGroups());
+        $this->assertSame('price', $copyCriteria->getSortOrders()[0]->getField());
+
+        $originalCriteria = $originalBuilder->create();
+        $this->assertCount(1, $originalCriteria->getFilterGroups());
+        $this->assertSame('name', $originalCriteria->getFilterGroups()[0]->getFilters()[0]->getField());
+        $this->assertSame('shirt', $originalCriteria->getFilterGroups()[0]->getFilters()[0]->getValue());
+        $this->assertSame('name', $originalCriteria->getSortOrders()[0]->getField());
+    }
+
+    /**
+     * Lazy-loading the builder uses ObjectManager::create() instead of get() to respect shared="false".
+     *
+     * @return void
+     */
+    public function testGetSearchCriteriaBuilderUsesCreateNotGet(): void
+    {
+        $freshBuilder = $this->createMock(SearchCriteriaBuilder::class);
+        $objectManagerMock = $this->createMock(ObjectManagerInterface::class);
+        $objectManagerMock->expects($this->never())
+            ->method('get')
+            ->with(SearchCriteriaBuilder::class);
+        $objectManagerMock->expects($this->once())
+            ->method('create')
+            ->with(SearchCriteriaBuilder::class)
+            ->willReturn($freshBuilder);
+
+        $instanceProperty = new \ReflectionProperty(AppObjectManager::class, '_instance');
+        $previousInstance = $instanceProperty->getValue();
+        $instanceProperty->setValue(null, $objectManagerMock);
+
+        try {
+            $builderProperty = new \ReflectionProperty(Collection::class, 'searchCriteriaBuilder');
+            $builderProperty->setValue($this->advancedCollection, null);
+
+            $method = new \ReflectionMethod(Collection::class, 'getSearchCriteriaBuilder');
+            $this->assertSame($freshBuilder, $method->invoke($this->advancedCollection));
+        } finally {
+            $instanceProperty->setValue(null, $previousInstance);
+        }
     }
 
     /**
