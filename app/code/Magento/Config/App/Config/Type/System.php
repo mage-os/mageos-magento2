@@ -540,6 +540,8 @@ class System implements ConfigTypeInterface
             return false;
         };
         $dataCollector = function () use ($cleaner) {
+            // The cleaner runs after readData(), which would otherwise use the config.xml data from before the clean
+            $this->reader->reloadInitialConfig();
             /* Note: call to readData() needs to be inside lock to avoid race conditions such as multiple
                saves at the same time. */
             $newData = $this->readData();
