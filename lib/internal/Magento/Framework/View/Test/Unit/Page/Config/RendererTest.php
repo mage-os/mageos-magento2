@@ -182,7 +182,9 @@ class RendererTest extends TestCase
             'x_ua_compatible' => 'x_ua_compatible_value',
             'media_type' => 'media_type_value',
             'og:video:secure_url' => 'secure_url',
-            'msapplication-TileImage' => 'https://site.domain/ms-tile.jpg'
+            'msapplication-TileImage' => 'https://site.domain/ms-tile.jpg',
+            Config::META_HTTP_EQUIV_PREFIX . 'refresh' => '600',
+            Config::META_PROPERTY_PREFIX . 'fb:app_id' => '1234'
         ];
         $metadataValueCharset = 'newCharsetValue';
 
@@ -191,7 +193,9 @@ class RendererTest extends TestCase
             . '<meta http-equiv="Content-Type" content="content_type_value"/>' . "\n"
             . '<meta http-equiv="X-UA-Compatible" content="x_ua_compatible_value"/>' . "\n"
             . '<meta property="og:video:secure_url" content="secure_url"/>' . "\n"
-            . '<meta name="msapplication-TileImage" content="https://site.domain/ms-tile.jpg"/>' . "\n";
+            . '<meta name="msapplication-TileImage" content="https://site.domain/ms-tile.jpg"/>' . "\n"
+            . '<meta http-equiv="refresh" content="600"/>' . "\n"
+            . '<meta property="fb:app_id" content="1234"/>' . "\n";
 
         $this->stringMock
             ->method('upperCaseWords')
@@ -451,6 +455,41 @@ class RendererTest extends TestCase
                 '<link attr="value" href="no_route_url" />' . "\n"
                     . '<script type="text/javascript" src="url"></script>' . "\n"
                     . '<script type="text/javascript" src="url"></script>' . "\n"
+            ],
+            'declared script type' => [
+                ['type' => 'js', 'attributes' => 'type="module"', 'condition' => null],
+                ['type' => 'css', 'attributes' => '', 'condition' => null],
+                '<link rel="stylesheet" type="text/css" media="all" href="no_route_url" />' . "\n"
+                    . '<script type="module" src="url"></script>' . "\n"
+                    . '<script type="module" src="url"></script>' . "\n"
+            ],
+            'declared script type given as an array, upper case' => [
+                ['type' => 'js', 'attributes' => ['TYPE' => 'module'], 'condition' => null],
+                ['type' => 'css', 'attributes' => '', 'condition' => null],
+                '<link rel="stylesheet" type="text/css" media="all" href="no_route_url" />' . "\n"
+                    . '<script TYPE="module" src="url"></script>' . "\n"
+                    . '<script TYPE="module" src="url"></script>' . "\n"
+            ],
+            'attribute ending in type is not a script type' => [
+                ['type' => 'js', 'attributes' => 'data-type="module"', 'condition' => null],
+                ['type' => 'css', 'attributes' => '', 'condition' => null],
+                '<link rel="stylesheet" type="text/css" media="all" href="no_route_url" />' . "\n"
+                    . '<script type="text/javascript" data-type="module" src="url"></script>' . "\n"
+                    . '<script type="text/javascript" data-type="module" src="url"></script>' . "\n"
+            ],
+            'svg link is not a font' => [
+                ['type' => 'svg', 'attributes' => 'rel="icon" type="image/svg+xml"', 'condition' => null],
+                ['type' => 'css', 'attributes' => '', 'condition' => null],
+                '<link rel="stylesheet" type="text/css" media="all" href="no_route_url" />' . "\n"
+                    . '<link rel="icon" type="image/svg+xml" href="url" />' . "\n"
+                    . '<link rel="icon" type="image/svg+xml" href="url" />' . "\n"
+            ],
+            'woff2 is preloaded as a font' => [
+                ['type' => 'woff2', 'attributes' => '', 'condition' => null],
+                ['type' => 'css', 'attributes' => '', 'condition' => null],
+                '<link rel="stylesheet" type="text/css" media="all" href="no_route_url" />' . "\n"
+                    . '<link rel="preload" as="font" crossorigin="anonymous" href="url" />' . "\n"
+                    . '<link rel="preload" as="font" crossorigin="anonymous" href="url" />' . "\n"
             ],
             [
                 ['type' => 'non', 'attributes' => ['attr' => 'value'], 'condition' => null],

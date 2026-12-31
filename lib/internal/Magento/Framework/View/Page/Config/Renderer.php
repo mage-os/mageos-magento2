@@ -59,7 +59,6 @@ class Renderer implements RendererInterface
      */
     private const FONTS_TYPE = [
         'eot',
-        'svg',
         'ttf',
         'woff',
         'woff2',
@@ -255,6 +254,16 @@ class Renderer implements RendererInterface
             return '<meta property="' . $name . '" content="%content"/>' . "\n";
         }
 
+        if (strpos($name, Config::META_HTTP_EQUIV_PREFIX) === 0) {
+            $httpEquiv = substr($name, strlen(Config::META_HTTP_EQUIV_PREFIX));
+            return '<meta http-equiv="' . $httpEquiv . '" content="%content"/>' . "\n";
+        }
+
+        if (strpos($name, Config::META_PROPERTY_PREFIX) === 0) {
+            $property = substr($name, strlen(Config::META_PROPERTY_PREFIX));
+            return '<meta property="' . $property . '" content="%content"/>' . "\n";
+        }
+
         switch ($name) {
             case Config::META_CHARSET:
                 return '<meta charset="%content"/>' . "\n";
@@ -391,6 +400,9 @@ class Renderer implements RendererInterface
     protected function addDefaultAttributes($contentType, $attributes)
     {
         if ($contentType === 'js') {
+            if (preg_match('/(^|\s)type\s*=/i', (string)$attributes)) {
+                return $attributes;
+            }
             return ' type="text/javascript" ' . $attributes;
         }
 
