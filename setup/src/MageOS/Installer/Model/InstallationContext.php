@@ -51,6 +51,8 @@ class InstallationContext
     private ?SampleDataConfiguration $sampleData = null;
     /** @var ThemeConfiguration|null */
     private ?ThemeConfiguration $theme = null;
+    /** @var bool */
+    private bool $themeInstalled = false;
     /** @var CronConfiguration|null */
     private ?CronConfiguration $cron = null;
     /** @var EmailConfiguration|null */
@@ -285,6 +287,29 @@ class InstallationContext
     public function getTheme(): ?ThemeConfiguration
     {
         return $this->theme;
+    }
+
+    /**
+     * Set whether the selected theme was installed
+     *
+     * @param bool $installed
+     * @return void
+     */
+    public function setThemeInstalled(bool $installed): void
+    {
+        $this->themeInstalled = $installed;
+    }
+
+    /**
+     * Check if the selected theme was installed
+     *
+     * This is a result of the current run, not configuration, so it is not serialized.
+     *
+     * @return bool
+     */
+    public function isThemeInstalled(): bool
+    {
+        return $this->themeInstalled;
     }
 
     /**

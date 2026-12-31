@@ -82,7 +82,8 @@ class ThemeInstallationStage extends AbstractStage
         $baseDir = BP;
 
         // Install theme (pass sensitive=true so Hyva credentials are included)
-        $this->themeInstaller->install($baseDir, $theme->toArray(true), $output);
+        $installed = $this->themeInstaller->install($baseDir, $theme->toArray(true), $output);
+        $context->setThemeInstalled($installed);
 
         return StageResult::continue();
     }
