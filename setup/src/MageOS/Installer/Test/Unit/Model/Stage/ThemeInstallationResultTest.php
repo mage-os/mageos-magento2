@@ -22,6 +22,7 @@ use MageOS\Installer\Model\Stage\PostInstallConfigStage;
 use MageOS\Installer\Model\Stage\ThemeInstallationStage;
 use MageOS\Installer\Model\Theme\ThemeInstaller;
 use MageOS\Installer\Model\VO\DatabaseConfiguration;
+use MageOS\Installer\Model\VO\EnvironmentConfiguration;
 use MageOS\Installer\Model\VO\ThemeConfiguration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -68,7 +69,9 @@ class ThemeInstallationResultTest extends TestCase
     }
 
     /**
-     * A theme whose installation failed is not applied to the store.
+     * A theme whose installation failed is neither registered nor applied to the store.
+     *
+     * The registration comes first: production mode and `module:disable` need to know the modules of the theme.
      *
      * @param bool $installed
      * @return void
@@ -78,14 +81,27 @@ class ThemeInstallationResultTest extends TestCase
     {
         $context = $this->installTheme($installed);
         $context->setDatabase(DatabaseConfiguration::fromArray([]));
-        $themeConfigurer = $this->createMock(ThemeConfigurer::class);
-        $themeConfigurer->expects($installed ? $this->once() : $this->never())->method('apply');
+        $themeConfigurer = $this->createStub(ThemeConfigurer::class);
+        $calls = [];
+        $themeConfigurer->method('register')->willReturnCallback(static function () use (&$calls): void {
+            $calls[] = 'register';
+        });
+        $themeConfigurer->method('apply')->willReturnCallback(static function () use (&$calls): bool {
+            $calls[] = 'apply';
+            return true;
+        });
+        $modeConfigurer = $this->createStub(ModeConfigurer::class);
+        $modeConfigurer->method('setMode')->willReturnCallback(static function () use (&$calls): bool {
+            $calls[] = 'mode';
+            return true;
+        });
+        $context->setEnvironment(new EnvironmentConfiguration('production', 'production'));
         $stage = new PostInstallConfigStage(
             $this->createStub(CronConfig::class),
             $this->createStub(EmailConfig::class),
             $this->createStub(CronConfigurer::class),
             $this->createStub(EmailConfigurer::class),
-            $this->createStub(ModeConfigurer::class),
+            $modeConfigurer,
             $themeConfigurer,
             $this->createStub(IndexerConfigurer::class),
             $this->createStub(TwoFactorAuthConfigurer::class),
@@ -93,6 +109,8 @@ class ThemeInstallationResultTest extends TestCase
         );
 
         $stage->execute($context, new BufferedOutput());
+
+        self::assertSame($installed ? ['register', 'mode', 'apply'] : ['mode'], $calls);
     }
 
     /**

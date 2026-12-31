@@ -93,6 +93,13 @@ class PostInstallConfigStage extends AbstractStage
         $output->writeln('<fg=cyan>Post-Installation Configuration</>');
         $output->writeln('<fg=cyan>═══════════════════════════════════════════════════════</>');
 
+        // Register the installed theme first, so that the following commands work with the complete shop
+        $theme = $context->getTheme();
+        $db = $context->getDatabase();
+        if ($theme && $db && $context->isThemeInstalled()) {
+            $this->themeConfigurer->register($theme, $db, BP, $output);
+        }
+
         // Collect cron configuration
         $cronArray = $this->cronConfig->collect();
         $cronConfig = CronConfiguration::fromArray($cronArray);
@@ -118,8 +125,6 @@ class PostInstallConfigStage extends AbstractStage
         }
 
         // Apply selected theme to store view, unless its installation failed
-        $theme = $context->getTheme();
-        $db = $context->getDatabase();
         if ($theme && $db && $context->isThemeInstalled()) {
             $this->themeConfigurer->apply($theme, $db, BP, $output);
         }

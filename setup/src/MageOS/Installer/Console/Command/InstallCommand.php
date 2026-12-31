@@ -72,7 +72,7 @@ class InstallCommand extends Command
             new Model\Stage\ServiceConfigurationStage($this->context->envConfigWriter),
 
             // Sample data installation
-            new Model\Stage\SampleDataInstallationStage($this->getApplication()),
+            new Model\Stage\SampleDataInstallationStage($this->getApplication(), $this->context->processRunner),
 
             // Post-install configuration
             new Model\Stage\PostInstallConfigStage(
