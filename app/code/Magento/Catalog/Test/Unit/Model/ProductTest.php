@@ -893,6 +893,26 @@ class ProductTest extends TestCase
                 ['id' => 1, 'name' => 'value', 'category_ids' => [1]],
                 ['id' => 1, 'name' => 'value', 'category_ids' => [1]]
             ],
+            'only the new product end date changes' => [
+                ['cat_p_1', 'cat_p_new', 'rss_p_new'],
+                ['id' => 1, 'status' => Status::STATUS_ENABLED, 'news_to_date' => '2025-01-01'],
+                ['id' => 1, 'status' => Status::STATUS_ENABLED, 'news_to_date' => '2025-02-01']
+            ],
+            'a product with new dates is added to a website' => [
+                ['cat_p_1', 'cat_p_new', 'rss_p_new'],
+                ['id' => 1, 'status' => Status::STATUS_ENABLED, 'news_from_date' => '2025-01-01'],
+                [
+                    'id' => 1,
+                    'status' => Status::STATUS_ENABLED,
+                    'news_from_date' => '2025-01-01',
+                    'is_changed_websites' => true
+                ]
+            ],
+            'any other product is added to a website' => [
+                ['cat_p_1'],
+                ['id' => 1, 'status' => Status::STATUS_ENABLED],
+                ['id' => 1, 'status' => Status::STATUS_ENABLED, 'is_changed_websites' => true]
+            ],
             'new product' => self::getNewProductProviderData(),
             'new disabled product' => self::getNewDisabledProductProviderData(),
             'status and category change' => [
