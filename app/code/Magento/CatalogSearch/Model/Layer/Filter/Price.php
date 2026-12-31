@@ -273,7 +273,7 @@ class Price extends AbstractFilter
      */
     private function prepareData($key, $count, $isLast = false)
     {
-        [$from, $to] = explode('_', $key);
+        [$from, $to] = $this->limitToSelectedRange(...explode('_', $key));
         $label = $this->_renderRangeLabel($from, $to, $isLast);
         $value = $from . '-' . $to . $this->dataProvider->getAdditionalRequestData();
 
@@ -286,5 +286,27 @@ class Price extends AbstractFilter
         ];
 
         return $data;
+    }
+
+    /**
+     * Keep a range inside the one that is selected already
+     *
+     * The search engine rounds the limits of the ranges, so the first and the last one can start or end outside of it.
+     *
+     * @param string $from
+     * @param string $to
+     * @return string[]
+     */
+    private function limitToSelectedRange(string $from, string $to): array
+    {
+        [$selectedFrom, $selectedTo] = $this->dataProvider->getInterval() ?: ['', ''];
+        if ((float)$selectedFrom > (float)$from) {
+            $from = (string)$selectedFrom;
+        }
+        if (!empty($selectedTo) && (float)$selectedTo < (float)$to) {
+            $to = (string)$selectedTo;
+        }
+
+        return [$from, $to];
     }
 }

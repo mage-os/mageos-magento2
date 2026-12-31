@@ -47,6 +47,25 @@ class PriceFilterTest extends CategoryPriceFilterTest
      * @param array $config
      * @param array $products
      * @param array $expectation
+     * @param string $selectedRange
+     * @return void
+     */
+    #[DataProvider('getFiltersInsideSelectedRangeDataProvider')]
+    public function testGetFiltersInsideSelectedRange(
+        array $config,
+        array $products,
+        array $expectation,
+        string $selectedRange
+    ): void {
+        $this->navigationBlock->getRequest()->setParams($this->getRequestParams($selectedRange));
+        $this->testGetFilters($config, $products, $expectation);
+    }
+
+    /**
+     * @magentoDataFixture Magento/Catalog/_files/category_with_three_products.php
+     * @param array $config
+     * @param array $products
+     * @param array $expectation
      * @param string $filterValue
      * @return void
      */
