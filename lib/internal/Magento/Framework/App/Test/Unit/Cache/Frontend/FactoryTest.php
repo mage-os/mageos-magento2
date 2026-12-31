@@ -92,6 +92,47 @@ class FactoryTest extends TestCase
         );
     }
 
+    /**
+     * The legacy backend resolver wraps Memcached options when the extension is installed.
+     *
+     * @param array $config
+     * @param array $expected
+     */
+    #[DataProvider('memcachedOptionsProvider')]
+    public function testMemcachedOptionsReachSymfony(array $config, array $expected): void
+    {
+        $provider = $this->createMock(SymfonyAdapterProvider::class);
+        $provider->expects(self::once())->method('createAdapter')
+            ->with('memcached', self::callback(static function (array $options) use ($expected): bool {
+                return array_intersect_key($options, $expected) === $expected;
+            }))
+            ->willReturn(new NullAdapter());
+        $objectManager = $this->createStub(ObjectManagerInterface::class);
+        $objectManager->method('create')->willReturn($this->createStub(FrontendInterface::class));
+        $factory = new Factory(
+            $objectManager,
+            $this->createFilesystemMock(),
+            $this->createResourceConnectionMock(),
+            $provider
+        );
+        (new \ReflectionProperty(Factory::class, 'extensionCache'))->setValue($factory, ['memcached' => true]);
+        $factory->create(['backend' => 'memcached'] + $config);
+    }
+
+    /**
+     * @return array
+     */
+    public static function memcachedOptionsProvider(): array
+    {
+        $single = ['server' => 'remote-cache', 'port' => 11311];
+        $servers = ['servers' => [['cache-a', 11211], ['cache-b', 11212]]];
+        return [
+            'server and port' => [['backend_options' => $single], $single],
+            'servers' => [['backend_options' => $servers], $servers],
+            'legacy override' => [['backend_options' => $single, 'memcached' => $servers], $servers],
+        ];
+    }
+
     public function testCreateEnforcedOptions()
     {
         $model = $this->_buildModelForCreate(['backend' => FilesystemAdapter::class]);

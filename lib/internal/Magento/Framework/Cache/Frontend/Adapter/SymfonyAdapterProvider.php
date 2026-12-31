@@ -558,22 +558,9 @@ class SymfonyAdapterProvider implements ResetAfterRequestInterface
         string $namespace,
         ?int $defaultLifetime
     ): AdapterInterface {
-        // Build server list (optimized)
-        if (isset($options['servers'])) {
-            // Multiple servers - optimize with direct assignment
-            $servers = [];
-            foreach ($options['servers'] as $server) {
-                $servers[] = [$server[0] ?? '127.0.0.1', $server[1] ?? 11211];
-            }
-            // phpcs:ignore Magento2.Security.InsecureFunction,Magento2.Functions.DiscouragedFunction
-            $connectionKey = 'memcached:' . md5(serialize($servers));
-        } else {
-            // Single server - fast path
-            $host = $options['server'] ?? $options['host'] ?? '127.0.0.1';
-            $port = $options['port'] ?? 11211;
-            $servers = [[$host, $port]];
-            $connectionKey = sprintf('memcached:%s:%d', $host, $port);
-        }
+        $servers = $this->getMemcachedServers($options);
+        // phpcs:ignore Magento2.Security.InsecureFunction,Magento2.Functions.DiscouragedFunction
+        $connectionKey = 'memcached:' . md5(serialize($servers));
 
         // Check connection pool
         if (!isset($this->connectionPool[$connectionKey])) {
@@ -585,6 +572,29 @@ class SymfonyAdapterProvider implements ResetAfterRequestInterface
             $namespace,
             $defaultLifetime ?? 0
         );
+    }
+
+    /**
+     * Servers can be configured as [host, port, weight] or with these names as keys.
+     *
+     * @param array $options
+     * @return array
+     */
+    private function getMemcachedServers(array $options): array
+    {
+        $servers = [];
+        foreach ($options['servers'] ?? [$options] as $server) {
+            $entry = [
+                $server['server'] ?? $server['host'] ?? $server[0] ?? '127.0.0.1',
+                $server['port'] ?? $server[1] ?? 11211
+            ];
+            $weight = $server['weight'] ?? $server[2] ?? null;
+            if ($weight !== null) {
+                $entry[] = $weight;
+            }
+            $servers[] = $entry;
+        }
+        return $servers;
     }
 
     /**

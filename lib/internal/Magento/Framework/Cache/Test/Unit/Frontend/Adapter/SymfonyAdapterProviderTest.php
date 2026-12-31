@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Unit test for SymfonyAdapterProvider Redis connection configuration
+ * Unit test for SymfonyAdapterProvider connection configuration
  */
 class SymfonyAdapterProviderTest extends TestCase
 {
@@ -36,6 +36,37 @@ class SymfonyAdapterProviderTest extends TestCase
             $this->createStub(ResourceConnection::class),
             $this->createStub(Serialize::class)
         );
+    }
+
+    /**
+     * The previous Memcached backend reads named keys. They must not silently select localhost.
+     *
+     * @param array $options
+     * @param array $expected
+     */
+    #[DataProvider('memcachedServersDataProvider')]
+    public function testGetMemcachedServers(array $options, array $expected): void
+    {
+        self::assertSame($expected, $this->invokePrivateMethod('getMemcachedServers', [$options]));
+    }
+
+    /**
+     * @return array
+     */
+    public static function memcachedServersDataProvider(): array
+    {
+        $expected = [['cache-a', 11311], ['cache-b', 11211]];
+        return [
+            'default' => [[], [['127.0.0.1', 11211]]],
+            'server and port' => [['server' => 'cache-a', 'port' => 11311], [['cache-a', 11311]]],
+            'host' => [['host' => 'cache-a'], [['cache-a', 11211]]],
+            'positional' => [['servers' => [['cache-a', 11311], ['cache-b']]], $expected],
+            'named' => [['servers' => [['host' => 'cache-a', 'port' => 11311], ['host' => 'cache-b']]], $expected],
+            'weights' => [
+                ['servers' => [['host' => 'cache-a', 'port' => 11311, 'weight' => 3], ['cache-b', 11211, 1]]],
+                [['cache-a', 11311, 3], ['cache-b', 11211, 1]]
+            ]
+        ];
     }
 
     /**
