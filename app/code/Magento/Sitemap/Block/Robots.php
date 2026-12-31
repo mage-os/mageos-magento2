@@ -32,7 +32,8 @@ class Robots extends AbstractBlock implements IdentityInterface
 
     /**
      * @var SitemapHelper
-     * @deprecated
+     * @deprecated Sitemap configuration is now read through SitemapConfigReader.
+     * @see SitemapConfigReader::getEnableSubmissionRobots()
      */
     private $sitemapHelper;
 
@@ -135,8 +136,11 @@ class Robots extends AbstractBlock implements IdentityInterface
      */
     public function getIdentities()
     {
-        return [
-            Value::CACHE_TAG . '_' . $this->storeManager->getDefaultStoreView()->getId(),
-        ];
+        // Even stores with submission disabled can add a sitemap to this website's robots.txt.
+        $identities = [];
+        foreach ($this->storeManager->getWebsite()->getStoreIds() as $storeId) {
+            $identities[] = Value::CACHE_TAG . '_' . $storeId;
+        }
+        return $identities;
     }
 }
