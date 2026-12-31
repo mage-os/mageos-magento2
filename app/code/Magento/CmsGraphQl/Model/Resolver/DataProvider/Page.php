@@ -10,7 +10,9 @@ namespace Magento\CmsGraphQl\Model\Resolver\DataProvider;
 use Magento\Cms\Api\Data\PageInterface;
 use Magento\Cms\Api\GetPageByIdentifierInterface;
 use Magento\Cms\Api\PageRepositoryInterface;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Variable\Model\Variable\CacheTagCollector;
 use Magento\Widget\Model\Template\FilterEmulate;
 
 /**
@@ -18,6 +20,9 @@ use Magento\Widget\Model\Template\FilterEmulate;
  */
 class Page
 {
+    /** @var CacheTagCollector */
+    private CacheTagCollector $cacheTagCollector;
+
     /**
      * @var GetPageByIdentifierInterface
      */
@@ -37,12 +42,15 @@ class Page
      * @param PageRepositoryInterface $pageRepository
      * @param FilterEmulate $widgetFilter
      * @param GetPageByIdentifierInterface $getPageByIdentifier
+     * @param CacheTagCollector|null $cacheTagCollector
      */
     public function __construct(
         PageRepositoryInterface $pageRepository,
         FilterEmulate $widgetFilter,
-        GetPageByIdentifierInterface $getPageByIdentifier
+        GetPageByIdentifierInterface $getPageByIdentifier,
+        ?CacheTagCollector $cacheTagCollector = null
     ) {
+        $this->cacheTagCollector = $cacheTagCollector ?? ObjectManager::getInstance()->get(CacheTagCollector::class);
 
         $this->pageRepository = $pageRepository;
         $this->widgetFilter = $widgetFilter;
@@ -91,7 +99,9 @@ class Page
             throw new NoSuchEntityException();
         }
 
-        $renderedContent = $this->widgetFilter->filter($page->getContent());
+        [$renderedContent, $variableTags] = $this->cacheTagCollector->collect(
+            fn () => $this->widgetFilter->filter($page->getContent())
+        );
 
         $pageData = [
             'url_key' => $page->getIdentifier(),
@@ -105,6 +115,9 @@ class Page
             PageInterface::PAGE_ID => $page->getId(),
             PageInterface::IDENTIFIER => $page->getIdentifier(),
         ];
+        if ($variableTags) {
+            $pageData['_variable_tags'] = $variableTags;
+        }
         return $pageData;
     }
 }

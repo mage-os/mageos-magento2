@@ -20,6 +20,7 @@ use Magento\Framework\View\Element\Context;
 use Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Magento\Variable\Model\Variable\CacheTagCollector;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -168,7 +169,8 @@ class BlockByIdentifierTest extends TestCase
             $this->storeManagerMock,
             $this->filterProviderMock,
             $contextMock,
-            ['identifier' => $identifier]
+            ['identifier' => $identifier],
+            new CacheTagCollector()
         );
     }
 

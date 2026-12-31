@@ -8,6 +8,8 @@ namespace Magento\Variable\Model;
 use Magento\Framework\Model\AbstractModel;
 use Magento\Framework\Validator\HTML\WYSIWYGValidatorInterface;
 use Magento\Framework\App\ObjectManager;
+use Magento\Variable\Model\Variable\CacheIdentity;
+use Magento\Variable\Model\Variable\CacheTagCollector;
 
 /**
  * Custom variable model
@@ -43,6 +45,16 @@ class Variable extends AbstractModel
      */
     private $wysiwygValidator;
 
+    /** @var CacheTagCollector */
+    private CacheTagCollector $cacheTagCollector;
+
+    /**
+     * loadByCode() bypasses the normal afterLoad() snapshot.
+     *
+     * @var string|null
+     */
+    private ?string $loadedCode = null;
+
     /**
      * @param \Magento\Framework\Model\Context $context
      * @param \Magento\Framework\Registry $registry
@@ -51,6 +63,7 @@ class Variable extends AbstractModel
      * @param \Magento\Framework\Data\Collection\AbstractDb $resourceCollection
      * @param array $data
      * @param WYSIWYGValidatorInterface|null $wysiwygValidator
+     * @param CacheTagCollector|null $cacheTagCollector
      */
     public function __construct(
         \Magento\Framework\Model\Context $context,
@@ -59,8 +72,10 @@ class Variable extends AbstractModel
         \Magento\Variable\Model\ResourceModel\Variable $resource,
         ?\Magento\Framework\Data\Collection\AbstractDb $resourceCollection = null,
         array $data = [],
-        ?WYSIWYGValidatorInterface $wysiwygValidator = null
+        ?WYSIWYGValidatorInterface $wysiwygValidator = null,
+        ?CacheTagCollector $cacheTagCollector = null
     ) {
+        $this->cacheTagCollector = $cacheTagCollector ?? ObjectManager::getInstance()->get(CacheTagCollector::class);
         $this->_escaper = $escaper;
         parent::__construct($context, $registry, $resource, $resourceCollection, $data);
 
@@ -113,6 +128,8 @@ class Variable extends AbstractModel
     public function loadByCode($code)
     {
         $this->getResource()->loadByCode($this, $code);
+        $this->loadedCode = $this->getCode();
+        $this->cacheTagCollector->register($this);
         return $this;
     }
 
@@ -151,6 +168,40 @@ class Variable extends AbstractModel
             $this->wysiwygValidator->validate($html_field);
         }
         return $this;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function afterSave()
+    {
+        $previousCode = $this->loadedCode ?? $this->getStoredData()['code'] ?? null;
+        $this->invalidateAfterCommit(new CacheIdentity($this, $previousCode !== $this->getCode()));
+        $this->loadedCode = null;
+        return parent::afterSave();
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function afterDelete()
+    {
+        $this->invalidateAfterCommit(new CacheIdentity($this, deleted: true));
+        return parent::afterDelete();
+    }
+
+    /**
+     * Wait for the outermost transaction so another request cannot re-cache the old value.
+     *
+     * @param CacheIdentity $identity
+     * @return void
+     */
+    private function invalidateAfterCommit(CacheIdentity $identity): void
+    {
+        $this->_resource->addCommitCallback(function () use ($identity): void {
+            $this->_cacheManager->clean($identity->getIdentities());
+            $this->_eventManager->dispatch('clean_cache_by_tags', ['object' => $identity]);
+        });
     }
 
     /**

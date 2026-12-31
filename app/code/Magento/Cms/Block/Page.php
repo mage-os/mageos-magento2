@@ -5,7 +5,9 @@
  */
 namespace Magento\Cms\Block;
 
+use Magento\Framework\App\ObjectManager;
 use Magento\Store\Model\ScopeInterface;
+use Magento\Variable\Model\Variable\CacheTagCollector;
 
 /**
  * Cms page content block
@@ -16,6 +18,8 @@ use Magento\Store\Model\ScopeInterface;
 class Page extends \Magento\Framework\View\Element\AbstractBlock implements
     \Magento\Framework\DataObject\IdentityInterface
 {
+    use VariableCacheTrait;
+
     /**
      * @var \Magento\Cms\Model\Template\FilterProvider
      */
@@ -51,6 +55,7 @@ class Page extends \Magento\Framework\View\Element\AbstractBlock implements
      * @param \Magento\Cms\Model\PageFactory $pageFactory
      * @param \Magento\Framework\View\Page\Config $pageConfig
      * @param array $data
+     * @param CacheTagCollector|null $cacheTagCollector
      */
     public function __construct(
         \Magento\Framework\View\Element\Context $context,
@@ -59,8 +64,10 @@ class Page extends \Magento\Framework\View\Element\AbstractBlock implements
         \Magento\Store\Model\StoreManagerInterface $storeManager,
         \Magento\Cms\Model\PageFactory $pageFactory,
         \Magento\Framework\View\Page\Config $pageConfig,
-        array $data = []
+        array $data = [],
+        ?CacheTagCollector $cacheTagCollector = null
     ) {
+        $this->cacheTagCollector = $cacheTagCollector ?? ObjectManager::getInstance()->get(CacheTagCollector::class);
         parent::__construct($context, $data);
         // used singleton (instead factory) because there exist dependencies on \Magento\Cms\Helper\Page
         $this->_page = $page;
@@ -163,7 +170,9 @@ class Page extends \Magento\Framework\View\Element\AbstractBlock implements
      */
     protected function _toHtml()
     {
-        $html = $this->_filterProvider->getPageFilter()->filter($this->getPage()->getContent());
+        [$html, $this->variableTags] = $this->cacheTagCollector->collect(
+            fn () => $this->_filterProvider->getPageFilter()->filter($this->getPage()->getContent())
+        );
         return $html;
     }
 
@@ -174,6 +183,6 @@ class Page extends \Magento\Framework\View\Element\AbstractBlock implements
      */
     public function getIdentities()
     {
-        return [\Magento\Cms\Model\Page::CACHE_TAG . '_' . $this->getPage()->getId()];
+        return [\Magento\Cms\Model\Page::CACHE_TAG . '_' . $this->getPage()->getId(), ...($this->variableTags ?? [])];
     }
 }

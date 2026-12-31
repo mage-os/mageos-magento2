@@ -6,7 +6,9 @@
 
 namespace Magento\Cms\Block;
 
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\View\Element\AbstractBlock;
+use Magento\Variable\Model\Variable\CacheTagCollector;
 
 /**
  * Cms block content block
@@ -15,10 +17,12 @@ use Magento\Framework\View\Element\AbstractBlock;
  */
 class Block extends AbstractBlock implements \Magento\Framework\DataObject\IdentityInterface
 {
+    use VariableCacheTrait;
+
     /**
      * Prefix for cache key of CMS block
      */
-    const CACHE_KEY_PREFIX = 'CMS_BLOCK_';
+    public const CACHE_KEY_PREFIX = 'CMS_BLOCK_';
 
     /**
      * @var \Magento\Cms\Model\Template\FilterProvider
@@ -26,15 +30,11 @@ class Block extends AbstractBlock implements \Magento\Framework\DataObject\Ident
     protected $_filterProvider;
 
     /**
-     * Store manager
-     *
      * @var \Magento\Store\Model\StoreManagerInterface
      */
     protected $_storeManager;
 
     /**
-     * Block factory
-     *
      * @var \Magento\Cms\Model\BlockFactory
      */
     protected $_blockFactory;
@@ -47,14 +47,17 @@ class Block extends AbstractBlock implements \Magento\Framework\DataObject\Ident
      * @param \Magento\Store\Model\StoreManagerInterface $storeManager
      * @param \Magento\Cms\Model\BlockFactory $blockFactory
      * @param array $data
+     * @param CacheTagCollector|null $cacheTagCollector
      */
     public function __construct(
         \Magento\Framework\View\Element\Context $context,
         \Magento\Cms\Model\Template\FilterProvider $filterProvider,
         \Magento\Store\Model\StoreManagerInterface $storeManager,
         \Magento\Cms\Model\BlockFactory $blockFactory,
-        array $data = []
+        array $data = [],
+        ?CacheTagCollector $cacheTagCollector = null
     ) {
+        $this->cacheTagCollector = $cacheTagCollector ?? ObjectManager::getInstance()->get(CacheTagCollector::class);
         parent::__construct($context, $data);
         $this->_filterProvider = $filterProvider;
         $this->_storeManager = $storeManager;
@@ -76,7 +79,11 @@ class Block extends AbstractBlock implements \Magento\Framework\DataObject\Ident
             $block = $this->_blockFactory->create();
             $block->setStoreId($storeId)->load($blockId);
             if ($block->isActive()) {
-                $html = $this->_filterProvider->getBlockFilter()->setStoreId($storeId)->filter($block->getContent());
+                [$html, $this->variableTags] = $this->cacheTagCollector->collect(
+                    fn () => $this->_filterProvider->getBlockFilter()
+                        ->setStoreId($storeId)
+                        ->filter($block->getContent())
+                );
             }
         }
         return $html;
@@ -89,7 +96,7 @@ class Block extends AbstractBlock implements \Magento\Framework\DataObject\Ident
      */
     public function getIdentities()
     {
-        return [\Magento\Cms\Model\Block::CACHE_TAG . '_' . $this->getBlockId()];
+        return [\Magento\Cms\Model\Block::CACHE_TAG . '_' . $this->getBlockId(), ...($this->variableTags ?? [])];
     }
 
     /**

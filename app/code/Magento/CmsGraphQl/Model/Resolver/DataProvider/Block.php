@@ -10,8 +10,10 @@ namespace Magento\CmsGraphQl\Model\Resolver\DataProvider;
 use Magento\Cms\Api\BlockRepositoryInterface;
 use Magento\Cms\Api\Data\BlockInterface;
 use Magento\Framework\Api\SearchCriteriaBuilder;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Store\Model\Store;
+use Magento\Variable\Model\Variable\CacheTagCollector;
 use Magento\Widget\Model\Template\FilterEmulate;
 
 /**
@@ -19,6 +21,9 @@ use Magento\Widget\Model\Template\FilterEmulate;
  */
 class Block
 {
+    /** @var CacheTagCollector */
+    private CacheTagCollector $cacheTagCollector;
+
     /**
      * @var BlockRepositoryInterface
      */
@@ -38,12 +43,15 @@ class Block
      * @param BlockRepositoryInterface $blockRepository
      * @param FilterEmulate $widgetFilter
      * @param SearchCriteriaBuilder $searchCriteriaBuilder
+     * @param CacheTagCollector|null $cacheTagCollector
      */
     public function __construct(
         BlockRepositoryInterface $blockRepository,
         FilterEmulate $widgetFilter,
-        SearchCriteriaBuilder $searchCriteriaBuilder
+        SearchCriteriaBuilder $searchCriteriaBuilder,
+        ?CacheTagCollector $cacheTagCollector = null
     ) {
+        $this->cacheTagCollector = $cacheTagCollector ?? ObjectManager::getInstance()->get(CacheTagCollector::class);
         $this->blockRepository = $blockRepository;
         $this->widgetFilter = $widgetFilter;
         $this->searchCriteriaBuilder = $searchCriteriaBuilder;
@@ -104,12 +112,18 @@ class Block
         }
 
         $block = current($blockResults);
-        $renderedContent = $this->widgetFilter->filterDirective($block->getContent());
-        return [
+        [$renderedContent, $variableTags] = $this->cacheTagCollector->collect(
+            fn () => $this->widgetFilter->filterDirective($block->getContent())
+        );
+        $blockData = [
             BlockInterface::BLOCK_ID => $block->getId(),
             BlockInterface::IDENTIFIER => $block->getIdentifier(),
             BlockInterface::TITLE => $block->getTitle(),
             BlockInterface::CONTENT => $renderedContent,
         ];
+        if ($variableTags) {
+            $blockData['_variable_tags'] = $variableTags;
+        }
+        return $blockData;
     }
 }

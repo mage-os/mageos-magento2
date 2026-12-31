@@ -31,6 +31,10 @@ class BlockTest extends \PHPUnit\Framework\TestCase
         $this->assertStringContainsString('<a href="http://example.com/', $result);
         $this->assertStringContainsString('<p>Config value: "http://example.com/".</p>', $result);
         $this->assertStringContainsString('<p>Custom variable: "HTML Value".</p>', $result);
-        $this->assertSame($cmsBlock->getIdentities(), $block->getIdentities());
+        $variable = \Magento\TestFramework\Helper\Bootstrap::getObjectManager()->create(
+            \Magento\Variable\Model\Variable::class
+        )->loadByCode('variable_code');
+        $this->assertSame([], array_diff($cmsBlock->getIdentities(), $block->getIdentities()));
+        $this->assertContains('custom_var_' . $variable->getId(), $block->getIdentities());
     }
 }
