@@ -149,6 +149,13 @@ class CollectionTest extends TestCase
         $this->configMock = $this->getMockBuilder(Config::class)
             ->disableOriginalConstructor()
             ->getMock();
+        $this->configMock->method('getStates')
+            ->willReturn(['new' => 'New', 'processing' => 'Processing', 'canceled' => 'Canceled']);
+        $this->configMock->method('getStateStatuses')->willReturnCallback(
+            fn ($states, $addLabels) => $states === 'canceled' && $addLabels === false
+                ? ['canceled', 'canceled_by_customer', 'case_resolved']
+                : ['pending', 'processing', 'case_resolved']
+        );
         $this->orderFactoryMock = $this->getMockBuilder(OrderFactory::class)
             ->onlyMethods(['create'])
             ->disableOriginalConstructor()
@@ -416,6 +423,51 @@ class CollectionTest extends TestCase
             ->with($mainTable);
 
         $this->collection->calculateSales($isFilter);
+    }
+
+    /**
+     * The state tells that an order is canceled. The aggregated table has only the code of the status, and
+     * "case_resolved" is also the status of orders that are not canceled
+     *
+     * @return void
+     */
+    public function testAggregatedSalesAreWithoutTheStatusesOfOnlyCanceledOrders(): void
+    {
+        $this->assertSame(
+            [['main_table.order_status NOT IN(?)', ['canceled', 'canceled_by_customer']]],
+            $this->getConditionsOfSales(1)
+        );
+    }
+
+    /**
+     * @return void
+     */
+    public function testLiveSalesAreWithoutTheStateOfCanceledOrders(): void
+    {
+        $this->assertSame(
+            [['main_table.state NOT IN(?)', ['new', 'pending_payment', 'canceled']]],
+            $this->getConditionsOfSales(0)
+        );
+    }
+
+    /**
+     * @param int $useAggregatedData
+     * @return array
+     */
+    private function getConditionsOfSales(int $useAggregatedData): array
+    {
+        $conditions = [];
+        $this->selectMock->method('where')->willReturnCallback(
+            function ($condition, $value) use (&$conditions) {
+                $conditions[] = [$condition, $value];
+                return $this->selectMock;
+            }
+        );
+        $this->scopeConfigMock->method('getValue')->willReturn($useAggregatedData);
+        $this->storeManagerMock->method('getStore')->willReturn($this->createStub(Store::class));
+        $this->collection->calculateSales(1);
+
+        return $conditions;
     }
 
     /**

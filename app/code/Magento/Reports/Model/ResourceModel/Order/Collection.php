@@ -298,12 +298,7 @@ class Collection extends \Magento\Sales\Model\ResourceModel\Order\Collection
             $this->_getConditionSql('main_table.period', $this->getDateRange($range, $customStart, $customEnd))
         );
 
-        $statuses = $this->_orderConfig->getStateStatuses(\Magento\Sales\Model\Order::STATE_CANCELED);
-
-        if (empty($statuses)) {
-            $statuses = [0];
-        }
-        $this->addFieldToFilter('main_table.order_status', ['nin' => $statuses]);
+        $this->addFieldToFilter('main_table.order_status', ['nin' => $this->getOnlyCanceledStatuses()]);
 
         return $this;
     }
@@ -581,13 +576,7 @@ class Collection extends \Magento\Sales\Model\ResourceModel\Order\Collection
             ]
         );
 
-        $statuses = $this->_orderConfig->getStateStatuses(\Magento\Sales\Model\Order::STATE_CANCELED);
-
-        if (empty($statuses)) {
-            $statuses = [0];
-        }
-
-        $this->getSelect()->where('main_table.order_status NOT IN(?)', $statuses);
+        $this->getSelect()->where('main_table.order_status NOT IN(?)', $this->getOnlyCanceledStatuses());
 
         return $this;
     }
@@ -600,11 +589,6 @@ class Collection extends \Magento\Sales\Model\ResourceModel\Order\Collection
      */
     public function calculateSales($isFilter = 0)
     {
-        $statuses = $this->_orderConfig->getStateStatuses(\Magento\Sales\Model\Order::STATE_CANCELED);
-
-        if (empty($statuses)) {
-            $statuses = [0];
-        }
         $connection = $this->getConnection();
 
         if ($this->_scopeConfig->getValue(
@@ -629,7 +613,7 @@ class Collection extends \Magento\Sales\Model\ResourceModel\Order\Collection
                     ['eq' => $this->_storeManager->getStore(\Magento\Store\Model\Store::ADMIN_CODE)->getId()]
                 );
             }
-            $this->getSelect()->where('main_table.order_status NOT IN(?)', $statuses);
+            $this->getSelect()->where('main_table.order_status NOT IN(?)', $this->getOnlyCanceledStatuses());
         } else {
             $this->setMainTable('sales_order');
             $this->removeAllFieldsFromSelect();
@@ -643,14 +627,35 @@ class Collection extends \Magento\Sales\Model\ResourceModel\Order\Collection
             $this->getSelect()->columns(
                 ['lifetime' => "SUM({$expr})", 'average' => "AVG({$expr})"]
             )->where(
-                'main_table.status NOT IN(?)',
-                $statuses
-            )->where(
                 'main_table.state NOT IN(?)',
-                [\Magento\Sales\Model\Order::STATE_NEW, \Magento\Sales\Model\Order::STATE_PENDING_PAYMENT]
+                [
+                    \Magento\Sales\Model\Order::STATE_NEW,
+                    \Magento\Sales\Model\Order::STATE_PENDING_PAYMENT,
+                    \Magento\Sales\Model\Order::STATE_CANCELED,
+                ]
             );
         }
         return $this;
+    }
+
+    /**
+     * Get codes of the statuses that only canceled orders can have
+     *
+     * The aggregated tables have the status of the orders, but not their state. A status can be assigned to several
+     * states, and then it does not tell that an order is canceled.
+     *
+     * @return array
+     */
+    private function getOnlyCanceledStatuses(): array
+    {
+        $canceled = \Magento\Sales\Model\Order::STATE_CANCELED;
+        $otherStates = array_values(array_diff(array_keys($this->_orderConfig->getStates()), [$canceled]));
+        $statuses = array_diff(
+            $this->_orderConfig->getStateStatuses($canceled, false),
+            $this->_orderConfig->getStateStatuses($otherStates, false)
+        );
+
+        return $statuses ? array_values($statuses) : [0];
     }
 
     /**
