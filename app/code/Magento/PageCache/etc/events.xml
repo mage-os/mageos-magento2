@@ -37,7 +37,7 @@
         <observer name="flush_all_pagecache" instance="Magento\PageCache\Observer\InvalidateCache" />
     </event>
     <event name="controller_action_postdispatch_adminhtml_system_config_save">
-        <observer name="flush_all_pagecache" instance="Magento\PageCache\Observer\InvalidateCache" />
+        <observer name="flush_all_pagecache" instance="Magento\PageCache\Observer\InvalidateCacheOnConfigSave" />
     </event>
     <event name="controller_action_postdispatch_catalog_product_save">
         <observer name="flush_all_pagecache" instance="Magento\PageCache\Observer\FlushCacheByTags" />

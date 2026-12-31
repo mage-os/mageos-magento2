@@ -7,6 +7,11 @@ namespace Magento\Catalog\Observer;
 
 use Magento\Framework\App\Config\ReinitableConfigInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Store\Model\Store;
+use Magento\TestFramework\Fixture\AppArea;
+use Magento\TestFramework\Fixture\AppIsolation;
+use Magento\TestFramework\Fixture\DbIsolation;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class SwitchPriceAttributeScopeOnConfigChangeTest extends \PHPUnit\Framework\TestCase
 {
@@ -36,10 +41,13 @@ class SwitchPriceAttributeScopeOnConfigChangeTest extends \PHPUnit\Framework\Tes
     }
 
     /**
-     * @magentoDbIsolation enabled
-     * @magentoAppArea adminhtml
+     * A legacy event has no change list. A section save identifies the changed settings.
+     *
+     * @param array $eventData
+     * @param bool $expectedWebsiteScope
      */
-    public function testPriceAttributeHasScopeWebsite()
+    #[AppArea('adminhtml'), AppIsolation(true), DbIsolation(true), DataProvider('scopeChanges')]
+    public function testPriceAttributeScope(array $eventData, bool $expectedWebsiteScope): void
     {
         /** @var ReinitableConfigInterface $config */
         $config = $this->objectManager->get(
@@ -54,14 +62,27 @@ class SwitchPriceAttributeScopeOnConfigChangeTest extends \PHPUnit\Framework\Tes
         $eventManager = $this->objectManager->get(\Magento\Framework\Event\ManagerInterface::class);
         $eventManager->dispatch(
             "admin_system_config_changed_section_catalog",
-            ['website' => 0, 'store' => 0]
+            ['website' => 0, 'store' => 0] + $eventData
         );
         foreach (['price', 'cost', 'special_price'] as $attributeCode) {
             $attribute = $this->objectManager->get(\Magento\Eav\Model\Config::class)->getAttribute(
                 'catalog_product',
                 $attributeCode
             );
-            $this->assertTrue($attribute->isScopeWebsite());
+            $this->assertSame($expectedWebsiteScope, $attribute->isScopeWebsite());
         }
+    }
+
+    /**
+     * @return array
+     */
+    public static function scopeChanges(): array
+    {
+        return [
+            'legacy event' => [[], true],
+            'price scope changed' => [['changed_paths' => [Store::XML_PATH_PRICE_SCOPE]], true],
+            'unrelated field' => [['changed_paths' => ['catalog/frontend/grid_per_page']], false],
+            'no changes' => [['changed_paths' => []], false]
+        ];
     }
 }

@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace Magento\Framework\App\Test\Unit\Config;
 
 use Magento\Framework\App\Cache\TypeListInterface;
+use Magento\Framework\App\Config\ConfigSave;
+use Magento\Framework\App\Config\ReinitableConfigInterface;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Config\Value;
 use Magento\Framework\Event\ManagerInterface;
@@ -180,9 +182,69 @@ class ValueTest extends TestCase
     /**
      * @return void
      */
+    public function testSectionSaveReloadsConfigurationAfterBothTransactions(): void
+    {
+        $config = $this->createMock(ReinitableConfigInterface::class);
+        $config->expects($this->once())->method('reinit');
+        $this->cacheTypeListMock->expects($this->never())->method('invalidate');
+        ConfigSave::execute($config, function (): void {
+            $this->model->setValue('new value');
+            $this->model->afterSave();
+            $this->model->afterDelete();
+        });
+    }
+
+    /**
+     * A failed nested write cannot suppress invalidations from the rest of the request.
+     */
+    public function testFailureRestoresThePreviousReloadState(): void
+    {
+        $config = $this->createMock(ReinitableConfigInterface::class);
+        $config->expects($this->exactly(2))->method('reinit');
+        $this->cacheTypeListMock->expects($this->once())->method('invalidate')->with('config');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Write failed');
+        try {
+            ConfigSave::execute($config, function () use ($config): void {
+                try {
+                    ConfigSave::execute($config, static function (): void {
+                        throw new \RuntimeException('Write failed');
+                    });
+                } finally {
+                    self::assertTrue(ConfigSave::isReloadPending());
+                    $this->model->afterDelete();
+                }
+            });
+        } finally {
+            self::assertFalse(ConfigSave::isReloadPending());
+            $this->model->afterDelete();
+        }
+    }
+
+    /**
+     * @return void
+     */
     public function testAfterDelete(): void
     {
         $this->cacheTypeListMock->expects($this->once())->method('invalidate');
         $this->assertInstanceOf(get_class($this->model), $this->model->afterDelete());
+    }
+
+    /**
+     * A PHP error leaves the transaction open. A reload would cache values that are rolled back afterwards.
+     */
+    public function testErrorDoesNotReloadUncommittedValues(): void
+    {
+        $config = $this->createMock(ReinitableConfigInterface::class);
+        $config->expects(self::never())->method('reinit');
+        $this->expectException(\TypeError::class);
+        try {
+            ConfigSave::execute($config, static function (): void {
+                throw new \TypeError('Broken backend model');
+            });
+        } finally {
+            self::assertFalse(ConfigSave::isReloadPending());
+        }
     }
 }

@@ -13,11 +13,13 @@ use Magento\Framework\Exception\LocalizedException;
 /**
  * System Configuration Save Controller
  *
- * @author     Magento Core Team <core@magentocommerce.com>
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  */
 class Save extends AbstractConfig implements HttpPostActionInterface
 {
+    /** @var string[]|null */
+    private ?array $changedPaths = null;
+
     /**
      * Backend Config Model Factory
      *
@@ -220,6 +222,7 @@ class Save extends AbstractConfig implements HttpPostActionInterface
      */
     public function execute()
     {
+        $this->changedPaths = null;
         try {
             // custom save logic
             $configData = $this->getConfigData();
@@ -232,6 +235,8 @@ class Save extends AbstractConfig implements HttpPostActionInterface
                 ['configData' => $configData, 'request' => $this->getRequest()]
             );
             $this->messageManager->addSuccess(__('You saved the configuration.'));
+            $paths = $configModel->getData('changed_paths');
+            $this->changedPaths = is_array($paths) ? $paths : null;
         } catch (\Magento\Framework\Exception\LocalizedException $e) {
             $messages = explode("\n", $e->getMessage());
             foreach ($messages as $message) {
@@ -254,6 +259,16 @@ class Save extends AbstractConfig implements HttpPostActionInterface
                 '_nosid' => true
             ]
         );
+    }
+
+    /**
+     * Return the paths from the completed save, or null if the result is unknown.
+     *
+     * @return string[]|null
+     */
+    public function getChangedPaths(): ?array
+    {
+        return $this->changedPaths;
     }
 
     /**

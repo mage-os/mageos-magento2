@@ -42,6 +42,40 @@
             <argument name="cache" xsi:type="object">Magento\Framework\App\Cache\Type\Layout</argument>
         </arguments>
     </type>
+    <type name="Magento\Config\Model\ConfigCacheUpdater">
+        <arguments>
+            <argument name="independentPaths" xsi:type="array">
+                <item name="admin/dashboard/enable_charts" xsi:type="boolean">true</item>
+                <item name="admin/emails/forgot_email_identity" xsi:type="boolean">true</item>
+                <item name="admin/emails/forgot_email_template" xsi:type="boolean">true</item>
+                <item name="admin/emails/new_user_notification_template" xsi:type="boolean">true</item>
+                <item name="admin/emails/user_notification_template" xsi:type="boolean">true</item>
+                <item name="admin/grid/limit_total_number_of_products" xsi:type="boolean">true</item>
+                <item name="admin/grid/records_limit" xsi:type="boolean">true</item>
+                <item name="admin/security/admin_account_sharing" xsi:type="boolean">true</item>
+                <item name="admin/security/lockout_failures" xsi:type="boolean">true</item>
+                <item name="admin/security/lockout_threshold" xsi:type="boolean">true</item>
+                <item name="admin/security/max_number_password_reset_requests" xsi:type="boolean">true</item>
+                <item name="admin/security/min_time_between_password_reset_requests" xsi:type="boolean">true</item>
+                <item name="admin/security/minimum_password_length" xsi:type="boolean">true</item>
+                <item name="admin/security/password_is_forced" xsi:type="boolean">true</item>
+                <item name="admin/security/password_lifetime" xsi:type="boolean">true</item>
+                <item name="admin/security/password_reset_link_expiration_period" xsi:type="boolean">true</item>
+                <item name="admin/security/password_reset_protection_type" xsi:type="boolean">true</item>
+                <item name="admin/security/session_lifetime" xsi:type="boolean">true</item>
+                <item name="admin/security/use_case_sensitive_login" xsi:type="boolean">true</item>
+                <item name="admin/security/use_form_key" xsi:type="boolean">true</item>
+                <item name="admin/startup/menu_item_id" xsi:type="boolean">true</item>
+                <item name="payment/banktransfer/title" xsi:type="boolean">true</item>
+                <item name="payment/cashondelivery/title" xsi:type="boolean">true</item>
+                <item name="payment/checkmo/title" xsi:type="boolean">true</item>
+                <item name="payment/purchaseorder/title" xsi:type="boolean">true</item>
+                <item name="sitemap/generate/frequency" xsi:type="boolean">true</item>
+                <item name="sitemap/generate/time" xsi:type="boolean">true</item>
+                <item name="sitemap/search_engines/submission_robots" xsi:type="boolean">true</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Magento\Config\Model\Config\Structure\Element\Iterator\Group" shared="false" />
     <type name="Magento\Config\Model\Config\Structure\Element\Group\Proxy" shared="false" />
 
