@@ -12,6 +12,9 @@ use Magento\Catalog\Api\CategoryRepositoryInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\CategoryFactory;
 use Magento\Catalog\Model\ResourceModel\CategoryFactory as CategoryResourceFactory;
+use Magento\Catalog\Test\Fixture\Category as CategoryFixture;
+use Magento\Catalog\Test\Fixture\Product as ProductFixture;
+use Magento\CatalogUrlRewrite\Model\Category\ChildrenCategoriesProvider;
 use Magento\CatalogUrlRewrite\Model\Map\DataCategoryUrlRewriteDatabaseMap;
 use Magento\CatalogUrlRewrite\Model\Map\DataProductUrlRewriteDatabaseMap;
 use Magento\CatalogUrlRewrite\Model\ResourceModel\Category\Product;
@@ -19,6 +22,13 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Store\Api\StoreRepositoryInterface;
 use Magento\Store\Model\ScopeInterface;
+use Magento\Store\Test\Fixture\Store as StoreFixture;
+use Magento\TestFramework\Fixture\AppArea;
+use Magento\TestFramework\Fixture\AppIsolation;
+use Magento\TestFramework\Fixture\Config;
+use Magento\TestFramework\Fixture\DataFixture;
+use Magento\TestFramework\Fixture\DataFixtureStorageManager;
+use Magento\TestFramework\Fixture\DbIsolation;
 use Magento\TestFramework\Helper\Bootstrap;
 use Magento\UrlRewrite\Model\Exception\UrlAlreadyExistsException;
 use Magento\UrlRewrite\Model\OptionProvider;
@@ -381,6 +391,91 @@ class CategoryUrlRewriteTest extends TestCase
                 ? $this->assertEquals($urlKeySecondStore . $urlSuffix, $item->getRequestPath())
                 : $this->assertEquals($urlKeyFirstStore . $urlSuffix, $item->getRequestPath());
         }
+    }
+
+    /**
+     * Moving a category in the scope of one store view must keep the rewrites of the other store views
+     *
+     * Without database isolation, because the store fixture creates index tables.
+     *
+     * @return void
+     */
+    #[
+        AppArea('adminhtml'),
+        AppIsolation(true),
+        DbIsolation(false),
+        Config('catalog/seo/generate_category_product_rewrites', 1),
+        DataFixture(StoreFixture::class, as: 'second_store'),
+        DataFixture(CategoryFixture::class, ['url_key' => 'old-parent'], 'old_parent'),
+        DataFixture(CategoryFixture::class, ['url_key' => 'moved', 'parent_id' => '$old_parent.id$'], 'moved'),
+        DataFixture(CategoryFixture::class, ['url_key' => 'child', 'parent_id' => '$moved.id$'], 'child'),
+        DataFixture(ProductFixture::class, ['url_key' => 'item', 'category_ids' => ['$child.id$']], 'product'),
+    ]
+    public function testUrlRewritesPerStoreViewAfterMoveInStoreViewScope(): void
+    {
+        $fixtures = DataFixtureStorageManager::getStorage();
+        $movedId = (int)$fixtures->get('moved')->getId();
+        $childId = (int)$fixtures->get('child')->getId();
+        $productId = (int)$fixtures->get('product')->getId();
+        $defaultStoreId = (int)$this->storeRepository->get('default')->getId();
+        $secondStoreId = (int)$fixtures->get('second_store')->getId();
+
+        // The fixtures save the categories one by one, which leaves outdated child ids cached in this process.
+        $this->objectManager->get(ChildrenCategoriesProvider::class)->_resetState();
+        $this->categoryRepository->get($movedId, $secondStoreId)->move(2, null);
+
+        foreach ([$defaultStoreId, $secondStoreId] as $storeId) {
+            $this->assertEquals(
+                [
+                    'moved.html' => "catalog/category/view/id/$movedId",
+                    'moved/child.html' => "catalog/category/view/id/$childId",
+                ],
+                $this->getTargetPaths([$movedId, $childId], DataCategoryUrlRewriteDatabaseMap::ENTITY_TYPE, $storeId),
+                'Wrong category url rewrites in store ' . $storeId
+            );
+            $productPaths = $this->getTargetPaths(
+                [$productId],
+                DataProductUrlRewriteDatabaseMap::ENTITY_TYPE,
+                $storeId
+            );
+            $this->assertSame(
+                "catalog/product/view/id/$productId/category/$childId",
+                $productPaths['moved/child/item.html'] ?? null,
+                'Missing product url rewrite of the child category in store ' . $storeId
+            );
+        }
+
+        // The category fixtures are saved in the default store view, so only that one has old urls to redirect.
+        $this->assertEquals(
+            ['old-parent/moved.html' => 'moved.html', 'old-parent/moved/child.html' => 'moved/child.html'],
+            $this->getTargetPaths(
+                [$movedId, $childId],
+                DataCategoryUrlRewriteDatabaseMap::ENTITY_TYPE,
+                $defaultStoreId,
+                OptionProvider::PERMANENT
+            ),
+            'Wrong redirects from the old category urls'
+        );
+    }
+
+    /**
+     * Get the target paths of the url rewrites of entities in a store view, by request path
+     *
+     * @param int[] $entityIds
+     * @param string $entityType
+     * @param int $storeId
+     * @param int $redirectType
+     * @return string[]
+     */
+    private function getTargetPaths(array $entityIds, string $entityType, int $storeId, int $redirectType = 0): array
+    {
+        $collection = $this->urlRewriteCollectionFactory->create()
+            ->addFieldToFilter(UrlRewrite::ENTITY_ID, ['in' => $entityIds])
+            ->addFieldToFilter(UrlRewrite::ENTITY_TYPE, $entityType)
+            ->addFieldToFilter(UrlRewrite::STORE_ID, $storeId)
+            ->addFieldToFilter(UrlRewrite::REDIRECT_TYPE, $redirectType);
+
+        return array_column($collection->getData(), UrlRewrite::TARGET_PATH, UrlRewrite::REQUEST_PATH);
     }
 
     /**

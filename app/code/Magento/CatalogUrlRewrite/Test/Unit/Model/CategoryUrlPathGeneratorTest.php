@@ -293,4 +293,59 @@ class CategoryUrlPathGeneratorTest extends TestCase
 
         $this->assertEquals($result, $this->categoryUrlPathGenerator->getUrlKey($this->category));
     }
+
+    /**
+     * Parents are read once per store and category inside the callback, and on every call outside of it
+     *
+     * @return void
+     */
+    public function testParentUrlPathIsCachedOnlyWhileCallbackRuns(): void
+    {
+        $reads = 0;
+        $parent = $this->createPartialMock(Category::class, []);
+        $parent->setData(['id' => 3, 'url_key' => 'old']);
+        $categories = [];
+        foreach ([1, 2] as $storeId) {
+            $category = $this->createPartialMock(Category::class, ['getParentCategories', 'getStoreId']);
+            $category->setData(
+                ['id' => 4, 'parent_id' => 3, 'path' => '1/2/3/4', 'level' => 3, 'url_key' => 'child']
+            );
+            $category->setData('url_path', 'old/child');
+            $category->setOrigData();
+            $category->method('getStoreId')->willReturn($storeId);
+            $category->method('getParentCategories')->willReturnCallback(
+                static function () use (&$reads, $parent) {
+                    $reads++;
+                    return [$parent];
+                }
+            );
+            $categories[] = $category;
+        }
+        $getPaths = fn (): array => array_map(
+            fn (Category $category): string => $this->categoryUrlPathGenerator->getUrlPath($category),
+            [...$categories, ...$categories]
+        );
+
+        $paths = $this->categoryUrlPathGenerator->executeWithParentUrlPathCache($getPaths);
+        $this->assertSame(array_fill(0, 4, 'old/child'), $paths);
+        $this->assertSame(2, $reads, 'Parents must be read once per store inside the callback');
+
+        $getPaths();
+        $this->assertSame(6, $reads, 'Parents must be read on every call outside the callback');
+
+        try {
+            $this->categoryUrlPathGenerator->executeWithParentUrlPathCache(
+                static function () use ($getPaths): void {
+                    $getPaths();
+                    intdiv(1, 0);
+                }
+            );
+            $this->fail('An error in the callback must not be caught');
+        } catch (\DivisionByZeroError) {
+            // Expected, the assertions below check that the cache is gone.
+        }
+        $this->assertSame(8, $reads, 'A new callback must not reuse the parents of the previous one');
+        $getPaths();
+        $this->assertSame(12, $reads, 'An error must end the caching');
+    }
 }

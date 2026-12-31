@@ -8,7 +8,9 @@ declare(strict_types=1);
 namespace Magento\CatalogUrlRewrite\Test\Unit\Observer;
 
 use Magento\Catalog\Model\Category;
+use Magento\Catalog\Model\ResourceModel\Category as CategoryResource;
 use Magento\CatalogUrlRewrite\Block\UrlKeyRenderer;
+use Magento\CatalogUrlRewrite\Model\CategoryUrlPathGenerator;
 use Magento\CatalogUrlRewrite\Model\CategoryUrlRewriteGenerator;
 use Magento\CatalogUrlRewrite\Model\Map\DatabaseMapPool;
 use Magento\CatalogUrlRewrite\Model\Map\DataCategoryUrlRewriteDatabaseMap;
@@ -20,6 +22,7 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Event;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait;
+use Magento\Store\Model\Store;
 use Magento\UrlRewrite\Model\UrlPersistInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -75,6 +78,10 @@ class CategoryProcessUrlRewriteMovingObserverTest extends TestCase
         $urlRewriteMock = $this->createMock(UrlRewriteBunchReplacer::class);
         $this->databaseMapPoolMock = $this->createMock(DatabaseMapPool::class);
 
+        $categoryUrlPathGeneratorMock = $this->createMock(CategoryUrlPathGenerator::class);
+        $categoryUrlPathGeneratorMock->method('executeWithParentUrlPathCache')
+            ->willReturnCallback(static fn (callable $callback) => $callback());
+
         $this->observer = new CategoryProcessUrlRewriteMovingObserver(
             $this->categoryUrlRewriteGeneratorMock,
             $this->urlPersistMock,
@@ -85,7 +92,8 @@ class CategoryProcessUrlRewriteMovingObserverTest extends TestCase
             [
                 DataCategoryUrlRewriteDatabaseMap::class,
                 DataProductUrlRewriteDatabaseMap::class
-            ]
+            ],
+            $categoryUrlPathGeneratorMock
         );
     }
 
@@ -108,11 +116,13 @@ class CategoryProcessUrlRewriteMovingObserverTest extends TestCase
             [
                 'dataHasChangedFor',
                 'getEntityId',
+                'getResource',
                 'getStoreId',
                 'setData'
             ]
         );
 
+        $categoryMock->method('getResource')->willReturn($this->createMock(CategoryResource::class));
         $observerMock->expects($this->once())->method('getEvent')->willReturn($eventMock);
         $eventMock->expects($this->once())->method('getCategory')->willReturn($categoryMock);
         $categoryMock->expects($this->once())->method('dataHasChangedFor')->with('parent_id')
@@ -142,6 +152,39 @@ class CategoryProcessUrlRewriteMovingObserverTest extends TestCase
         $this->databaseMapPoolMock->expects($this->exactly(2))->method('resetMap')->willReturnSelf();
 
         $this->observer->execute($observerMock);
+    }
+
+    /**
+     * Rewrites are deleted in all store views, so they must be generated for all of them as well
+     *
+     * @return void
+     */
+    public function testRewritesAreGeneratedForAllStoreViewsWhenMovedInStoreViewScope()
+    {
+        $storeId = 2;
+        $eventMock = $this->createPartialMockWithReflection(Event::class, ['getCategory']);
+        $observerMock = $this->createMock(Observer::class);
+        $observerMock->method('getEvent')->willReturn($eventMock);
+        $categoryMock = $this->createPartialMock(Category::class, ['dataHasChangedFor', 'getResource']);
+        $categoryMock->method('dataHasChangedFor')->with('parent_id')->willReturn(true);
+        $categoryMock->method('getResource')->willReturn($this->createMock(CategoryResource::class));
+        $categoryMock->setData(['entity_id' => 3, 'store_id' => $storeId]);
+        $eventMock->method('getCategory')->willReturn($categoryMock);
+        $this->scopeConfigMock->method('isSetFlag')->willReturn(true);
+        $this->scopeConfigMock->method('getValue')->willReturn(true);
+
+        $isGlobalCategory = $this->callback(
+            static fn (Category $category): bool => $category->getStoreId() === Store::DEFAULT_STORE_ID
+                && $category->getData('save_rewrites_history') === true
+        );
+        $this->categoryUrlRewriteGeneratorMock->expects($this->once())->method('generate')
+            ->with($isGlobalCategory, true)->willReturn([]);
+        $this->urlRewriteHandlerMock->expects($this->once())->method('generateProductUrlRewrites')
+            ->with($isGlobalCategory)->willReturn([]);
+
+        $this->observer->execute($observerMock);
+
+        $this->assertSame($storeId, $categoryMock->getStoreId());
     }
 
     /**

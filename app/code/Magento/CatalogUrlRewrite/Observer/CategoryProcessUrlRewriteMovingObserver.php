@@ -7,10 +7,13 @@ namespace Magento\CatalogUrlRewrite\Observer;
 
 use Magento\Catalog\Model\Category;
 use Magento\CatalogUrlRewrite\Block\UrlKeyRenderer;
+use Magento\CatalogUrlRewrite\Model\CategoryUrlPathGenerator;
 use Magento\CatalogUrlRewrite\Model\CategoryUrlRewriteGenerator;
 use Magento\CatalogUrlRewrite\Model\UrlRewriteBunchReplacer;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\ObjectManager;
 use Magento\Store\Model\ScopeInterface;
+use Magento\Store\Model\Store;
 use Magento\UrlRewrite\Model\UrlPersistInterface;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\CatalogUrlRewrite\Model\Map\DatabaseMapPool;
@@ -58,6 +61,11 @@ class CategoryProcessUrlRewriteMovingObserver implements ObserverInterface
     private $dataUrlRewriteClassNames;
 
     /**
+     * @var CategoryUrlPathGenerator
+     */
+    private $categoryUrlPathGenerator;
+
+    /**
      * @param CategoryUrlRewriteGenerator $categoryUrlRewriteGenerator
      * @param UrlPersistInterface $urlPersist
      * @param ScopeConfigInterface $scopeConfig
@@ -65,6 +73,7 @@ class CategoryProcessUrlRewriteMovingObserver implements ObserverInterface
      * @param UrlRewriteBunchReplacer $urlRewriteBunchReplacer
      * @param \Magento\CatalogUrlRewrite\Model\Map\DatabaseMapPool $databaseMapPool
      * @param string[] $dataUrlRewriteClassNames
+     * @param CategoryUrlPathGenerator|null $categoryUrlPathGenerator
      */
     public function __construct(
         CategoryUrlRewriteGenerator $categoryUrlRewriteGenerator,
@@ -76,7 +85,8 @@ class CategoryProcessUrlRewriteMovingObserver implements ObserverInterface
         $dataUrlRewriteClassNames = [
             DataCategoryUrlRewriteDatabaseMap::class,
             DataProductUrlRewriteDatabaseMap::class
-        ]
+        ],
+        ?CategoryUrlPathGenerator $categoryUrlPathGenerator = null
     ) {
         $this->categoryUrlRewriteGenerator = $categoryUrlRewriteGenerator;
         $this->urlPersist = $urlPersist;
@@ -85,6 +95,8 @@ class CategoryProcessUrlRewriteMovingObserver implements ObserverInterface
         $this->urlRewriteBunchReplacer = $urlRewriteBunchReplacer;
         $this->databaseMapPool = $databaseMapPool;
         $this->dataUrlRewriteClassNames = $dataUrlRewriteClassNames;
+        $this->categoryUrlPathGenerator = $categoryUrlPathGenerator
+            ?? ObjectManager::getInstance()->get(CategoryUrlPathGenerator::class);
     }
 
     /**
@@ -106,11 +118,20 @@ class CategoryProcessUrlRewriteMovingObserver implements ObserverInterface
             $catRewritesEnabled = $this->isCategoryRewritesEnabled();
 
             $category->setData('save_rewrites_history', $saveRewritesHistory);
-            $categoryUrlRewriteResult = $this->categoryUrlRewriteGenerator->generate($category, true);
 
-            if ($catRewritesEnabled) {
-                $productUrlRewriteResult = $this->urlRewriteHandler->generateProductUrlRewrites($category);
-            }
+            // The category tree is shared by all store views, and the rewrites are deleted in all of them below.
+            // Generate them for all store views as well, whichever one the category was moved in.
+            $globalCategory = clone $category;
+            $globalCategory->setStoreId(Store::DEFAULT_STORE_ID);
+            [$categoryUrlRewriteResult, $productUrlRewriteResult] = $this->categoryUrlPathGenerator
+                ->executeWithParentUrlPathCache(
+                    fn () => [
+                        $this->categoryUrlRewriteGenerator->generate($globalCategory, true),
+                        $catRewritesEnabled
+                            ? $this->urlRewriteHandler->generateProductUrlRewrites($globalCategory)
+                            : [],
+                    ]
+                );
 
             $this->urlRewriteHandler->deleteCategoryRewritesForChildren($category);
             $this->urlRewriteBunchReplacer->doBunchReplace($categoryUrlRewriteResult);
