@@ -17,6 +17,7 @@ use Magento\Framework\Data\Tree\Node;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Store\Model\StoreManagerInterface;
+use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\Helper\Bootstrap;
 use Magento\Theme\Block\Html\Topmenu;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -61,6 +62,24 @@ class TopMenuTest extends TestCase
         $this->layout = $this->objectManager->get(LayoutInterface::class);
         $this->block = $this->layout->createBlock(Topmenu::class);
         $this->storeManager = $this->objectManager->get(StoreManagerInterface::class);
+    }
+
+    /**
+     * A block HTML hit skips getHtml(). Collect the same tags before and after the tree is built.
+     */
+    #[DataFixture('Magento/Catalog/_files/category.php')]
+    public function testMenuTagsAreIndependentOfTheCategoryTree(): void
+    {
+        $this->block->addIdentity('extension_menu');
+        $expected = [
+            'extension_menu',
+            Category::CACHE_TAG,
+            'cat_c_menu',
+            'cat_c_menu_' . $this->storeManager->getStore()->getId()
+        ];
+        self::assertSame($expected, $this->block->getIdentities());
+        self::assertStringContainsString('Category 1', $this->block->getHtml());
+        self::assertSame($expected, $this->block->getIdentities());
     }
 
     /**

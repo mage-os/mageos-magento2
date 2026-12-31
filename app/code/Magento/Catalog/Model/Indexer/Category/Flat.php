@@ -70,6 +70,8 @@ class Flat implements \Magento\Framework\Indexer\ActionInterface, \Magento\Frame
         }
         $action->reindex($ids);
         $this->getCacheContext()->registerEntities(\Magento\Catalog\Model\Category::CACHE_TAG, $ids);
+        // The top menu reads this index. It could have been cached again since the category was saved.
+        $this->getCacheContext()->registerTags([\Magento\Catalog\Model\Category::CACHE_TAG_MENU]);
     }
 
     /**
@@ -109,7 +111,8 @@ class Flat implements \Magento\Framework\Indexer\ActionInterface, \Magento\Frame
      * Get cache context
      *
      * @return \Magento\Framework\Indexer\CacheContext
-     * @deprecated 100.0.11
+     * @deprecated 100.0.11 Only creates the context for classes without constructor injection
+     * @see \Magento\Framework\Indexer\CacheContext
      * @since 100.0.11
      */
     protected function getCacheContext()

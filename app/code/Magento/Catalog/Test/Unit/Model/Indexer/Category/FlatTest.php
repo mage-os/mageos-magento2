@@ -130,6 +130,10 @@ class FlatTest extends TestCase
         $this->cacheContextMock->expects($this->once())
             ->method('registerEntities')
             ->with(Category::CACHE_TAG, $ids);
+        // The top menu reads this index, but does not carry the tags of its categories.
+        $this->cacheContextMock->expects($this->once())
+            ->method('registerTags')
+            ->with([Category::CACHE_TAG_MENU]);
 
         $this->model->execute($ids);
     }
@@ -156,6 +160,10 @@ class FlatTest extends TestCase
         $this->cacheContextMock->expects($this->once())
             ->method('registerEntities')
             ->with(Category::CACHE_TAG, $ids);
+        // The top menu reads this index, but does not carry the tags of its categories.
+        $this->cacheContextMock->expects($this->once())
+            ->method('registerTags')
+            ->with([Category::CACHE_TAG_MENU]);
 
         $this->model->execute($ids);
     }

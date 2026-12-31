@@ -113,18 +113,10 @@ class Topmenu
      */
     public function beforeGetIdentities(\Magento\Theme\Block\Html\Topmenu $subject)
     {
+        // Keep explicit category-wide cleans working without loading the tree on every block HTML hit.
         $subject->addIdentity(Category::CACHE_TAG);
-        $rootId = $this->storeManager->getStore()->getRootCategoryId();
-        $storeId = $this->storeManager->getStore()->getId();
-        /** @var \Magento\Catalog\Model\ResourceModel\Category\Collection $collection */
-        $collection = $this->getCategoryTree($storeId, $rootId);
-        $mapping = [$rootId => $subject->getMenu()];  // use nodes stack to avoid recursion
-        foreach ($collection as $category) {
-            if (!isset($mapping[$category->getParentId()])) {
-                continue;
-            }
-            $subject->addIdentity(Category::CACHE_TAG . '_' . $category->getId());
-        }
+        $subject->addIdentity(Category::CACHE_TAG_MENU);
+        $subject->addIdentity(Category::CACHE_TAG_MENU . '_' . $this->storeManager->getStore()->getId());
     }
 
     /**

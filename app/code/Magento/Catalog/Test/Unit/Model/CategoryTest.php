@@ -19,6 +19,7 @@ use Magento\CatalogUrlRewrite\Model\CategoryUrlPathGenerator;
 use Magento\Framework\Api\AttributeValue;
 use Magento\Framework\Api\AttributeValueFactory;
 use Magento\Framework\Api\MetadataObjectInterface;
+use Magento\Framework\App\CacheInterface;
 use Magento\Framework\Filter\FilterManager;
 use Magento\Framework\Indexer\IndexerInterface;
 use Magento\Framework\Indexer\IndexerRegistry;
@@ -604,17 +605,21 @@ class CategoryTest extends TestCase
 
     /**
      * @param array $change
-     * @param bool $isParentPurged
+     * @param string|null $menuTag
      * @return void
      */
     #[DataProvider('identitiesOfChangedCategoryDataProvider')]
-    public function testIdentitiesOfChangedCategoryIncludeParentsShownInMenu(array $change, bool $isParentPurged): void
+    public function testIdentitiesOfChangedCategory(array $change, ?string $menuTag): void
     {
         $this->category->setData([
             'path' => '1/2/3/4',
+            'parent_id' => 3,
+            'position' => 1,
+            'store_id' => 0,
             'name' => 'Bags',
             'url_key' => 'bags',
             'is_active' => '1',
+            'include_in_menu' => '1',
             'description' => 'All bags'
         ]);
         $this->category->setId(4);
@@ -624,7 +629,14 @@ class CategoryTest extends TestCase
         $identities = $this->category->getIdentities();
 
         $this->assertContains(Category::CACHE_TAG . '_4', $identities);
-        $this->assertSame($isParentPurged, in_array(Category::CACHE_TAG . '_3', $identities, true));
+        $this->assertSame($menuTag !== null, in_array(Category::CACHE_TAG . '_3', $identities, true));
+        if (isset($change['moved_category_id'])) {
+            $this->assertContains(Category::CACHE_TAG . '_5', $identities);
+        }
+        $this->assertSame(
+            $menuTag ? [$menuTag] : [],
+            array_values(array_filter($identities, static fn ($tag) => str_starts_with($tag, 'cat_c_menu')))
+        );
     }
 
     /**
@@ -633,12 +645,60 @@ class CategoryTest extends TestCase
     public static function identitiesOfChangedCategoryDataProvider(): array
     {
         return [
-            'nothing changed' => [[], false],
-            'description' => [['description' => 'New'], false],
-            'name' => [['name' => 'Backpacks'], true],
-            'name uses default value' => [['name' => null], true],
-            'url key' => [['url_key' => 'backpacks'], true],
+            'nothing changed' => [[], null],
+            'description' => [['description' => 'New'], null],
+            'image' => [['image' => 'new.png'], null],
+            'name' => [['name' => 'Backpacks'], 'cat_c_menu'],
+            'name uses default value' => [['name' => null, 'store_id' => 2], 'cat_c_menu_2'],
+            'url key' => [['url_key' => 'backpacks'], 'cat_c_menu'],
+            'url path' => [['url_path' => 'gear/backpacks'], 'cat_c_menu'],
+            'disabled' => [['is_active' => '0'], 'cat_c_menu'],
+            'excluded' => [['include_in_menu' => '0'], 'cat_c_menu'],
+            'position' => [['position' => 2, 'store_id' => 2], 'cat_c_menu'],
+            'parent' => [['parent_id' => 5], 'cat_c_menu'],
+            'move with the same position' => [
+                ['moved_category_id' => 4, 'affected_category_ids' => [4, 3, 5]],
+                'cat_c_menu'
+            ],
+        ];
+    }
+
+    /**
+     * A visitor can cache the previous navigation again until the save is committed and indexed.
+     *
+     * @param array $change
+     * @param bool $isCleaned
+     * @return void
+     */
+    #[DataProvider('navigationCachedDuringSaveDataProvider')]
+    public function testReindexCleansNavigationCachedDuringSave(array $change, bool $isCleaned): void
+    {
+        $cache = $this->createMock(CacheInterface::class);
+        $cache->expects($isCleaned ? $this->once() : $this->never())
+            ->method('clean')
+            ->with([Category::CACHE_TAG_MENU]);
+        (new \ReflectionProperty(Category::class, '_cacheManager'))->setValue($this->category, $cache);
+        $this->flatState->method('isFlatEnabled')->willReturn(false);
+        $this->productIndexer->method('isScheduled')->willReturn(true);
+        $this->indexerRegistry->method('get')->willReturn($this->productIndexer);
+
+        $this->category->setData(['path' => '1/2/4', 'parent_id' => 2, 'name' => 'Bags', 'is_active' => '1']);
+        $this->category->setId(4);
+        $this->category->setOrigData();
+        $this->category->addData($change);
+
+        $this->category->reindex();
+    }
+
+    /**
+     * @return array
+     */
+    public static function navigationCachedDuringSaveDataProvider(): array
+    {
+        return [
             'disabled' => [['is_active' => '0'], true],
+            'renamed' => [['name' => 'Backpacks'], true],
+            'description' => [['description' => 'New'], false],
         ];
     }
 }
