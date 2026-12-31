@@ -217,6 +217,8 @@ class DataProvider implements \Magento\Framework\Search\Dynamic\DataProviderInte
                 'entityIds' => $entityIds,
                 'storeId' => $storeId,
                 'fieldName' => $fieldName,
+                // The entity IDs are only those of the current page
+                'query' => $this->queryContainer?->getQuery(),
             ]
         );
     }

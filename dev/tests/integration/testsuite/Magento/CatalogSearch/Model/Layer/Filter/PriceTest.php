@@ -153,6 +153,44 @@ class PriceTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * The ranges cover all products of the category, not only those of the current page
+     *
+     * @magentoDataFixture Magento/Catalog/_files/categories_no_products.php
+     */
+    #[
+        DbIsolation(false),
+        Config('catalog/layered_navigation/price_range_calculation', 'improved', 'store'),
+        Config('catalog/layered_navigation/interval_division_limit', '2', 'store'),
+        DataFixture(ProductFixture::class, ['category_ids' => [4], 'price' => 10]),
+        DataFixture(ProductFixture::class, ['category_ids' => [4], 'price' => 11]),
+        DataFixture(ProductFixture::class, ['category_ids' => [4], 'price' => 12]),
+        DataFixture(ProductFixture::class, ['category_ids' => [4], 'price' => 13]),
+        DataFixture(ProductFixture::class, ['category_ids' => [4], 'price' => 60]),
+        DataFixture(ProductFixture::class, ['category_ids' => [4], 'price' => 70]),
+        DataFixture(ProductFixture::class, ['category_ids' => [4], 'price' => 80]),
+        DataFixture(ProductFixture::class, ['category_ids' => [4], 'price' => 90]),
+    ]
+    public function testGetItemsWithEqualizedProductCounts(): void
+    {
+        $this->model->setAttributeModel(
+            $this->objectManager->get(ProductAttributeRepositoryInterface::class)->get('price')
+        );
+        $this->model->getLayer()->getProductCollection()->setPageSize(2);
+
+        /** @var \Magento\Catalog\Model\Layer\Filter\Item[] $ranges */
+        $ranges = $this->model->getItems();
+        self::assertSame([4, 4], array_map(static fn ($range) => (int)$range->getCount(), $ranges));
+
+        $request = $this->objectManager->get(\Magento\TestFramework\Request::class);
+        foreach ($ranges as $range) {
+            $request->setParam('price', $range->getValueString());
+            $this->initializePriceFilter();
+            $this->model->apply($request);
+            self::assertCount(4, $this->model->getLayer()->getProductCollection()->getItems());
+        }
+    }
+
+    /**
      * @return void
      */
     private function initializePriceFilter(): void

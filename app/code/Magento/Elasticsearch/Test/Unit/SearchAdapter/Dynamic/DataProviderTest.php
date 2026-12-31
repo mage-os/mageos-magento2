@@ -275,8 +275,17 @@ class DataProviderTest extends TestCase
         $this->scopeInterface->expects($this->once())
             ->method('getId')
             ->willReturn($dimensionValue);
+        $query = ['index' => 'catalog', 'body' => ['query' => ['match_all' => []]]];
+        $this->queryContainer->expects($this->once())->method('getQuery')->willReturn($query);
+        $this->fieldMapper->method('getFieldName')->with('price')->willReturn('price_0_1');
         $this->intervalFactory->expects($this->once())
             ->method('create')
+            ->with([
+                'entityIds' => [1],
+                'storeId' => $dimensionValue,
+                'fieldName' => 'price_0_1',
+                'query' => $query,
+            ])
             ->willReturn($interval);
 
         $this->assertEquals(
