@@ -105,6 +105,31 @@ You can extend this module using the following configuration files:
 
 For information about UI components, see [Overview of UI components](https://developer.adobe.com/commerce/frontend-core/ui-components/).
 
+## Previewing cache invalidations
+
+The Admin can report what a configuration save would refresh. The preview is off by default. To enable it,
+merge the following entry into the existing `cache` array in `app/etc/env.php`.
+
+```php
+'automatic_invalidation' => [
+    'mode' => 'dry-run',
+    'types' => ['block_html' => true],
+],
+```
+
+Look for `Admin cache invalidation dry run` in the application log. The report groups calls to the core
+type list by cache type from Admin POST predispatch through the action-specific postdispatch observers.
+It includes the controller class, the number of changed paths when known and the number of requests per type.
+Unregistered names contribute only to a count. No form values or configuration paths are logged.
+
+Only a completed Stores > Configuration save outside an open transaction can produce `would_refresh`.
+The cache type must be enabled and explicitly opted in with boolean `true`. A previous flag, an explicit
+clean, an unknown save outcome or a disabled type has its own decision. Other types remain manual.
+Replacing the type list without calling the core implementation bypasses collection.
+
+The preview never cleans a cache or removes a flag. Each `invalidate()` is still visible to plugins and
+operators immediately. Explicit Admin and CLI cache operations work as usual. Remove the entry to stop reporting.
+
 ## Additional information
 
 For information about significant changes in patch releases, see [Release information](https://experienceleague.adobe.com/en/docs/commerce-operations/release/notes/overview).

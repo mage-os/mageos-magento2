@@ -13,7 +13,7 @@ use Magento\Framework\Serialize\SerializerInterface;
  */
 class TypeList implements TypeListInterface
 {
-    const INVALIDATED_TYPES = 'core_cache_invalidate';
+    public const INVALIDATED_TYPES = 'core_cache_invalidate';
 
     /**
      * @var \Magento\Framework\Cache\ConfigInterface
@@ -40,25 +40,32 @@ class TypeList implements TypeListInterface
      */
     private $serializer;
 
+    /** @var InvalidationCollector */
+    private InvalidationCollector $invalidationCollector;
+
     /**
      * @param \Magento\Framework\Cache\ConfigInterface $config
      * @param StateInterface $cacheState
      * @param InstanceFactory $factory
      * @param \Magento\Framework\App\CacheInterface $cache
      * @param SerializerInterface $serializer
+     * @param InvalidationCollector|null $invalidationCollector
      */
     public function __construct(
         \Magento\Framework\Cache\ConfigInterface $config,
         StateInterface $cacheState,
         InstanceFactory $factory,
         \Magento\Framework\App\CacheInterface $cache,
-        ?SerializerInterface $serializer = null
+        ?SerializerInterface $serializer = null,
+        ?InvalidationCollector $invalidationCollector = null
     ) {
         $this->_config = $config;
         $this->_factory = $factory;
         $this->_cacheState = $cacheState;
         $this->_cache = $cache;
         $this->serializer = $serializer ?: ObjectManager::getInstance()->get(SerializerInterface::class);
+        $this->invalidationCollector = $invalidationCollector
+            ?? ObjectManager::getInstance()->get(InvalidationCollector::class);
     }
 
     /**
@@ -178,6 +185,7 @@ class TypeList implements TypeListInterface
         if (!is_array($typeCode)) {
             $typeCode = [$typeCode];
         }
+        $this->invalidationCollector->record($typeCode, $types);
         foreach ($typeCode as $code) {
             $types[$code] = 1;
         }
@@ -196,5 +204,6 @@ class TypeList implements TypeListInterface
         $types = $this->_getInvalidatedTypes();
         unset($types[$typeCode]);
         $this->_saveInvalidatedTypes($types);
+        $this->invalidationCollector->cleaned((string)$typeCode);
     }
 }
