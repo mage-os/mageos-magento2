@@ -78,7 +78,7 @@ $orders = [
     [
         'increment_id' => '100000006',
         'state' => \Magento\Sales\Model\Order::STATE_PROCESSING,
-        'status' => 'Processing',
+        'status' => 'processing',
         'order_currency_code' =>'USD',
         'base_currency_code' =>'USD',
         'grand_total' => 160.00,
@@ -91,7 +91,7 @@ $orders = [
     [
         'increment_id' => '100000007',
         'state' => \Magento\Sales\Model\Order::STATE_PROCESSING,
-        'status' => 'Processing',
+        'status' => 'processing',
         'order_currency_code' =>'USD',
         'base_currency_code' =>'USD',
         'grand_total' => 180.00,
@@ -106,7 +106,7 @@ $orders = [
     [
         'increment_id' => '100000008',
         'state' => \Magento\Sales\Model\Order::STATE_PROCESSING,
-        'status' => 'Processing',
+        'status' => 'processing',
         'order_currency_code' =>'USD',
         'base_currency_code' =>'USD',
         'grand_total' => 190.00,

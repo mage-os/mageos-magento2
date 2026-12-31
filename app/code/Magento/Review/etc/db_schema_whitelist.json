@@ -146,7 +146,8 @@
             "value": true
         },
         "index": {
-            "RATING_OPTION_VOTE_OPTION_ID": true
+            "RATING_OPTION_VOTE_OPTION_ID": true,
+            "RATING_OPTION_VOTE_ENTITY_PK_VALUE_RATING_ID": true
         },
         "constraint": {
             "PRIMARY": true,
@@ -167,7 +168,8 @@
         },
         "index": {
             "RATING_OPTION_VOTE_AGGREGATED_RATING_ID": true,
-            "RATING_OPTION_VOTE_AGGREGATED_STORE_ID": true
+            "RATING_OPTION_VOTE_AGGREGATED_STORE_ID": true,
+            "RATING_OPTION_VOTE_AGGREGATED_ENTITY_PK_VALUE_RATING_ID": true
         },
         "constraint": {
             "PRIMARY": true,

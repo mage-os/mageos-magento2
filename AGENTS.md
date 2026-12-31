@@ -32,18 +32,22 @@ bin/magento module:enable --all && bin/magento setup:di:compile
 
 ## Code rules
 
+- Apply the [secure development checklist](https://devdocs.mage-os.org/docs/main/best-practices-for-secure-development) when writing or reviewing code. Check permissions and record ownership on the server. Validate input, preserve CSRF protection, bind SQL values and escape output for its context. Keep secrets out of logs and private data out of shared caches.
 - **Backward compatibility:** no changes to public/protected signatures or `@api` interfaces. New constructor deps go last as `?Foo $foo = null` with `$foo ?? ObjectManager::getInstance()->get(Foo::class)`; no other ObjectManager use.
 - **PHP 8.3 must work** (CI tests 8.4 only). No property hooks, asymmetric visibility, or `new Foo()->bar()`; guard newer APIs with `PHP_VERSION_ID`.
 - **Constructors must be side-effect free.** On PHP 8.4 compiled DI returns lazy ghosts, so constructors run on first use, not at injection. Tests build eagerly and won't catch this. A class that must construct eagerly gets `#[\Magento\Framework\ObjectManager\Attribute\NonLazy]`.
 - **New files:** `declare(strict_types=1);` and header `Copyright © Mage-OS. All rights reserved.` / `See COPYING.txt for license details.` Keep Adobe headers on upstream files.
 - **New module/theme/language pack:** add to `replace` in root `composer.json`, then `composer update --lock`. Component `composer.json` has no `version`. New third-party dependencies need agreement in an issue first.
 - **`db_schema.xml` changes:** regenerate the whitelist with `bin/magento setup:db-declaration:generate-whitelist --module-name=Magento_<Module>`.
+- **Check performance** when writing or reviewing code. Look for per-item queries and network calls in loops, plugins and observers. [Load data in bounded batches](https://devdocs.mage-os.org/docs/main/performance-best-practices#content-write-fast-custom-code). Preserve full page caching. Include the store or customer group in cache keys when results vary and invalidate affected entries when data changes.
 
 ## Tests (PHPUnit 12)
 
+- When changing access controls, test both allowed and denied requests. For customer-owned records, verify that one customer cannot read or change another customer's data.
 - Use attributes: `#[DataProvider('x')]` with `public static` providers. `@dataProvider` annotations are silently ignored. `addMethods()`, `withConsecutive()`, `getMockForAbstractClass()` are gone; use `Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait` (`createPartialMockWithReflection()`, `createInvocationMatcher()`).
 - Integration fixtures: prefer `Magento\TestFramework\Fixture` attributes (`#[DataFixture]`, `#[DbIsolation]`, `#[Config]`, ...) over `@magentoDataFixture`.
 - Abstract base classes end in `TestCase`, not `Test` (PHPUnit warns, which fails CI).
+- If a change can affect performance, [compare it with the base revision](https://devdocs.mage-os.org/docs/main/performance-testing#content-check-a-change-for-regressions) using the same data and cache state. For lists, try one item and a full page. Verify the output and report the workload, results for each revision and any gaps.
 
 ## PRs
 

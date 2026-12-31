@@ -18,6 +18,7 @@ use Magento\Indexer\Model\Indexer\Collection;
 use Magento\TestFramework;
 use Magento\TestFramework\Fixture\Data\ProcessorInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Filesystem\Filesystem;
 use DomainException;
 
 /**
@@ -524,6 +525,9 @@ class Application
     public function cleanup()
     {
         $this->createInstallDir();
+        // setup:uninstall runs on the generated code and regenerates classes from cached configuration
+        $this->removeGeneratedCode();
+
         /**
          * @see \Magento\Setup\Mvc\Bootstrap\InitParamListener::BOOTSTRAP_PARAM
          */
@@ -531,6 +535,21 @@ class Application
             PHP_BINARY . ' -f %s setup:uninstall --no-interaction -vvv -n --magento-init-params=%s',
             [BP . '/bin/magento', $this->getInitParamsQuery()]
         );
+        $this->removeGeneratedCode();
+    }
+
+    /**
+     * Remove the instance's own generated code, which setup:uninstall keeps
+     *
+     * @return void
+     */
+    private function removeGeneratedCode(): void
+    {
+        $dirs = \Magento\Framework\App\Bootstrap::INIT_PARAM_FILESYSTEM_DIR_PATHS;
+        $generatedCode = $this->_initParams[$dirs][DirectoryList::GENERATED_CODE][DirectoryList::PATH] ?? null;
+        if ($generatedCode) {
+            (new Filesystem())->remove($generatedCode);
+        }
     }
 
     /**

@@ -189,6 +189,41 @@ class Queue extends \Magento\Framework\Model\ResourceModel\Db\AbstractDb
     }
 
     /**
+     * Get IDs of message to queue relations which have the given status since before the given time.
+     *
+     * @param int $status
+     * @param int $timestamp
+     * @return string[]
+     */
+    public function getExpiredRelationIds(int $status, int $timestamp): array
+    {
+        $connection = $this->getConnection();
+        $select = $connection->select()
+            ->from($this->getMessageStatusTable(), ['id'])
+            ->where('status = ?', $status)
+            ->where('updated_at < ?', $connection->formatDate($timestamp));
+        return $connection->fetchCol($select);
+    }
+
+    /**
+     * Mark messages as 'to be deleted', except those which no longer have the given status.
+     *
+     * @param array $relationIds
+     * @param int $currentStatus
+     * @return void
+     */
+    public function markForDelete(array $relationIds, int $currentStatus): void
+    {
+        foreach (array_chunk($relationIds, $this->chunkSize) as $relationIdsChunk) {
+            $this->getConnection()->update(
+                $this->getMessageStatusTable(),
+                ['status' => QueueManagement::MESSAGE_STATUS_TO_BE_DELETED],
+                ['id IN (?)' => $relationIdsChunk, 'status = ?' => $currentStatus]
+            );
+        }
+    }
+
+    /**
      * Delete messages if there is no queue where the message is not in status TO BE DELETED
      *
      * @return void

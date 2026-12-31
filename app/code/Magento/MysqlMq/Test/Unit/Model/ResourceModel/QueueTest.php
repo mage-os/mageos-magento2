@@ -302,6 +302,70 @@ class QueueTest extends TestCase
     }
 
     /**
+     * Test for getExpiredRelationIds method.
+     *
+     * @return void
+     */
+    public function testGetExpiredRelationIds()
+    {
+        $tableName = 'queue_message_status';
+        $connection = $this->createPartialMock(Mysql::class, ['select', 'fetchCol', 'formatDate']);
+        $this->resources->method('getConnection')->willReturn($connection);
+        $this->resources->method('getTableName')->with($tableName)->willReturn($tableName);
+        $select = $this->createMock(Select::class);
+        $connection->expects($this->once())->method('select')->willReturn($select);
+        $select->expects($this->once())->method('from')->with($tableName, ['id'])->willReturnSelf();
+        $connection->expects($this->once())->method('formatDate')->with(1486741063)
+            ->willReturn(new \Zend_Db_Expr("'2017-02-10 15:37:43'"));
+        $conditions = [];
+        $select->expects($this->exactly(2))->method('where')
+            ->willReturnCallback(function ($condition, $value) use (&$conditions, $select) {
+                $conditions[$condition] = (string)$value;
+                return $select;
+            });
+        $connection->expects($this->once())->method('fetchCol')->with($select)->willReturn(['1', '2']);
+
+        $this->assertSame(
+            ['1', '2'],
+            $this->queue->getExpiredRelationIds(QueueManagement::MESSAGE_STATUS_COMPLETE, 1486741063)
+        );
+        $this->assertSame(
+            ['status = ?' => '4', 'updated_at < ?' => "'2017-02-10 15:37:43'"],
+            $conditions
+        );
+    }
+
+    /**
+     * Test for markForDelete method.
+     *
+     * @return void
+     */
+    public function testMarkForDelete()
+    {
+        $tableName = 'queue_message_status';
+        $connection = $this->createPartialMock(Mysql::class, ['update']);
+        $this->resources->method('getConnection')->willReturn($connection);
+        $this->resources->method('getTableName')->with($tableName)->willReturn($tableName);
+        $queue = (new ObjectManager($this))->getObject(
+            Queue::class,
+            ['_resources' => $this->resources, 'chunkSize' => 2]
+        );
+        $chunks = [];
+        $connection->expects($this->exactly(2))->method('update')
+            ->willReturnCallback(function ($table, $bind, $where) use (&$chunks, $tableName) {
+                $this->assertSame($tableName, $table);
+                $this->assertSame(['status' => QueueManagement::MESSAGE_STATUS_TO_BE_DELETED], $bind);
+                $this->assertSame(QueueManagement::MESSAGE_STATUS_ERROR, $where['status = ?']);
+                $chunks[] = $where['id IN (?)'];
+                return 1;
+            });
+
+        $queue->markForDelete(['1', '2', '3'], QueueManagement::MESSAGE_STATUS_ERROR);
+
+        $this->assertSame([['1', '2'], ['3']], $chunks);
+    }
+
+    /**
      * Test for takeMessagesInProgress method.
      *
      * @return void

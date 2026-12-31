@@ -264,6 +264,61 @@ class CartFixedTest extends TestCase
     }
 
     /**
+     * The discounts of the previous rules are summed again when the totals are collected again in the same request
+     *
+     * @return void
+     */
+    public function testDiscountsOfPreviousRulesAreSummedInEveryTotalsCollection(): void
+    {
+        $this->rule->setData(['discount_amount' => 20.0]);
+        $this->rule->method('getId')->willReturn(1);
+        $this->rule->method('getApplyToShipping')->willReturn(0);
+        $this->quote->method('getStore')->willReturn($this->createMock(Store::class));
+        // Collecting the totals clears the rules of the quote
+        $this->quote->method('getCartFixedRules')->willReturn([]);
+        $this->priceCurrency->method('convert')->willReturnArgument(0);
+        $this->priceCurrency->method('roundPrice')->willReturnArgument(0);
+
+        foreach (['getItemPrice', 'getItemBasePrice', 'getItemOriginalPrice', 'getItemBaseOriginalPrice'] as $method) {
+            $this->validator->method($method)->willReturn(30.0);
+        }
+
+        $itemDiscount = 8.0;
+        $affectedItem = $this->createPartialMockWithReflection(Quote\Item::class, ['getBaseDiscountAmount']);
+        $affectedItem->method('getBaseDiscountAmount')->willReturnCallback(
+            function () use (&$itemDiscount) {
+                return $itemDiscount;
+            }
+        );
+        $this->validator->method('getRuleItemTotalsInfo')->willReturn(
+            ['base_items_price' => 800.0, 'items_count' => 2, 'affected_items' => [$affectedItem]]
+        );
+        $totals = [];
+        $this->cartFixedDiscountHelper->method('getDiscountedAmountProportionally')->willReturnCallback(
+            function (...$arguments) use (&$totals) {
+                $totals[] = $arguments[4];
+                return 10.0;
+            }
+        );
+        $dataFactory = $this->createPartialMock(DataFactory::class, ['create']);
+        $dataFactory->method('create')->willReturn($this->data);
+        $model = new CartFixed(
+            $this->validator,
+            $dataFactory,
+            $this->priceCurrency,
+            $this->deltaPriceRound,
+            new ExistingDiscountRuleCollector(),
+            $this->cartFixedDiscountHelper
+        );
+
+        $model->calculate($this->rule, $this->item, 1);
+        $itemDiscount = 80.0;
+        $model->calculate($this->rule, $this->item, 1);
+
+        $this->assertSame([792.0, 720.0], $totals);
+    }
+
+    /**
      * @return array
      */
     public static function dataProviderActions()
