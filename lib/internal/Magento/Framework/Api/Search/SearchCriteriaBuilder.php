@@ -49,6 +49,30 @@ class SearchCriteriaBuilder extends AbstractSimpleObjectBuilder
     }
 
     /**
+     * Clone sub-builders so cloned builders do not share mutable state.
+     *
+     * @return void
+     */
+    public function __clone()
+    {
+        if ($this->sortOrderBuilder !== null) {
+            $this->sortOrderBuilder = clone $this->sortOrderBuilder;
+        }
+        if ($this->filterGroupBuilder !== null) {
+            $this->filterGroupBuilder = clone $this->filterGroupBuilder;
+        }
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function _resetState(): void
+    {
+        $this->filters = [];
+        parent::_resetState();
+    }
+
+    /**
      * Builds the SearchCriteria Data Object
      *
      * @return SearchCriteria

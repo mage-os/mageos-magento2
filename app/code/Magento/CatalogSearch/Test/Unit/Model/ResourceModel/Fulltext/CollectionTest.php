@@ -25,9 +25,15 @@ use Magento\CatalogUrlRewrite\Model\Storage\DbStorage;
 use Magento\Eav\Model\Entity\AbstractEntity;
 use Magento\Framework\Api\Filter;
 use Magento\Framework\Api\FilterBuilder;
+use Magento\Framework\Api\ObjectFactory;
+use Magento\Framework\Api\Search\FilterGroupBuilder;
 use Magento\Framework\Api\Search\SearchCriteriaBuilder;
 use Magento\Framework\Api\Search\SearchResultInterface;
+use Magento\Framework\Api\SortOrder;
+use Magento\Framework\Api\SortOrderBuilder;
 use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\App\ObjectManager as AppObjectManager;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\DB\Adapter\Pdo\Mysql;
 use Magento\Framework\DB\Select;
 use Magento\Framework\Indexer\DimensionFactory;
@@ -235,6 +241,75 @@ class CollectionTest extends TestCase
             ->willReturn($searchResultApplier);
 
         $this->model->getFacetedData('field');
+    }
+
+    /**
+     * Cloning the collection gives the copy its own search criteria builder so loading it first
+     * does not clear filters or alter sort orders on the original collection.
+     *
+     * @return void
+     */
+    public function testCloneGivesCopyOwnSearchCriteriaBuilder(): void
+    {
+        $objectFactory = $this->createStub(ObjectFactory::class);
+        $objectFactory->method('create')
+            ->willReturnCallback(static function (string $className, array $arguments = []) {
+                return new $className(...array_values($arguments));
+            });
+
+        $filterBuilder = new FilterBuilder($objectFactory);
+        $filterGroupBuilder = new FilterGroupBuilder($objectFactory, $filterBuilder);
+        $sortOrderBuilder = new SortOrderBuilder($objectFactory);
+        $builder = new SearchCriteriaBuilder($objectFactory, $filterGroupBuilder, $sortOrderBuilder);
+        $builder->addFilter(new Filter(['field' => 'category_ids', 'value' => '3']));
+        $builder->addSortOrder('position', SortOrder::SORT_ASC);
+
+        $this->model->setSearchCriteriaBuilder($builder);
+        $copy = clone $this->model;
+
+        $property = new ReflectionProperty(Collection::class, 'searchCriteriaBuilder');
+        $copyBuilder = $property->getValue($copy);
+        $originalBuilder = $property->getValue($this->model);
+
+        $this->assertNotSame($originalBuilder, $copyBuilder);
+
+        $copyBuilder->addSortOrder('price', SortOrder::SORT_DESC);
+        $copyCriteria = $copyBuilder->create();
+        $this->assertCount(1, $copyCriteria->getFilterGroups());
+        $this->assertSame('price', $copyCriteria->getSortOrders()[0]->getField());
+
+        $originalCriteria = $originalBuilder->create();
+        $this->assertCount(1, $originalCriteria->getFilterGroups());
+        $this->assertSame('category_ids', $originalCriteria->getFilterGroups()[0]->getFilters()[0]->getField());
+        $this->assertSame('3', $originalCriteria->getFilterGroups()[0]->getFilters()[0]->getValue());
+        $this->assertSame('position', $originalCriteria->getSortOrders()[0]->getField());
+    }
+
+    /**
+     * Lazy-loading the builder uses ObjectManager::create() instead of get() to respect shared="false".
+     *
+     * @return void
+     */
+    public function testGetSearchCriteriaBuilderUsesCreateNotGet(): void
+    {
+        $freshBuilder = $this->createMock(SearchCriteriaBuilder::class);
+        $objectManagerMock = $this->createMock(ObjectManagerInterface::class);
+        $objectManagerMock->expects($this->never())
+            ->method('get')
+            ->with(SearchCriteriaBuilder::class);
+        $objectManagerMock->expects($this->once())
+            ->method('create')
+            ->with(SearchCriteriaBuilder::class)
+            ->willReturn($freshBuilder);
+
+        $instanceProperty = new ReflectionProperty(AppObjectManager::class, '_instance');
+        $instanceProperty->setValue(null, $objectManagerMock);
+
+        $builderProperty = new ReflectionProperty(Collection::class, 'searchCriteriaBuilder');
+        $builderProperty->setValue($this->model, null);
+
+        $method = new \ReflectionMethod(Collection::class, 'getSearchCriteriaBuilder');
+        $this->assertSame($freshBuilder, $method->invoke($this->model));
     }
 
     /**

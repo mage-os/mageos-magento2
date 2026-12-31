@@ -552,6 +552,19 @@ class Collection extends \Magento\Catalog\Model\ResourceModel\Product\Collection
     }
 
     /**
+     * Give a copy its own search criteria builder.
+     *
+     * @return void
+     */
+    public function __clone()
+    {
+        parent::__clone();
+        if ($this->searchCriteriaBuilder !== null) {
+            $this->searchCriteriaBuilder = clone $this->searchCriteriaBuilder;
+        }
+    }
+
+    /**
      * Get search criteria builder.
      *
      * @return SearchCriteriaBuilder
@@ -560,7 +573,7 @@ class Collection extends \Magento\Catalog\Model\ResourceModel\Product\Collection
     {
         if (null === $this->searchCriteriaBuilder) {
             $this->searchCriteriaBuilder = \Magento\Framework\App\ObjectManager::getInstance()
-                ->get(\Magento\Framework\Api\Search\SearchCriteriaBuilder::class);
+                ->create(\Magento\Framework\Api\Search\SearchCriteriaBuilder::class);
         }
         return $this->searchCriteriaBuilder;
     }

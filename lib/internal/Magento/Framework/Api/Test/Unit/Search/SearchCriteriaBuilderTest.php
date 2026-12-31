@@ -10,7 +10,6 @@ namespace Magento\Framework\Api\Test\Unit\Search;
 use Magento\Framework\Api\Filter;
 use Magento\Framework\Api\FilterBuilder;
 use Magento\Framework\Api\ObjectFactory;
-use Magento\Framework\Api\Search\FilterGroup;
 use Magento\Framework\Api\Search\FilterGroupBuilder;
 use Magento\Framework\Api\Search\SearchCriteria;
 use Magento\Framework\Api\Search\SearchCriteriaBuilder;
@@ -97,5 +96,46 @@ class SearchCriteriaBuilderTest extends TestCase
         $second = $this->builder->create();
         self::assertCount(1, $second->getFilterGroups());
         self::assertSame('blue', $second->getFilterGroups()[0]->getFilters()[0]->getValue());
+    }
+
+    /**
+     * Cloning the builder isolates filters and sub-builders.
+     *
+     * @return void
+     */
+    public function testCloneIsolatesFiltersAndSortOrderBuilder(): void
+    {
+        $this->builder->addFilter(new Filter(['field' => 'search_term', 'value' => 'yellow']));
+        $this->builder->addSortOrder('relevance', SortOrder::SORT_DESC);
+
+        $clone = clone $this->builder;
+        $clone->addFilter(new Filter(['field' => 'search_term', 'value' => 'blue']));
+        $clone->addSortOrder('price', SortOrder::SORT_ASC);
+
+        $cloneCriteria = $clone->create();
+        self::assertCount(2, $cloneCriteria->getFilterGroups());
+        self::assertSame('price', $cloneCriteria->getSortOrders()[0]->getField());
+        self::assertSame(SortOrder::SORT_ASC, $cloneCriteria->getSortOrders()[0]->getDirection());
+
+        $originalCriteria = $this->builder->create();
+        self::assertCount(1, $originalCriteria->getFilterGroups());
+        self::assertSame('yellow', $originalCriteria->getFilterGroups()[0]->getFilters()[0]->getValue());
+        self::assertSame('relevance', $originalCriteria->getSortOrders()[0]->getField());
+        self::assertSame(SortOrder::SORT_DESC, $originalCriteria->getSortOrders()[0]->getDirection());
+    }
+
+    /**
+     * Resetting builder state clears pending filters as well as builder data.
+     *
+     * @return void
+     */
+    public function testResetStateClearsFilters(): void
+    {
+        $this->builder->addFilter(new Filter(['field' => 'search_term', 'value' => 'yellow']));
+        $this->builder->addSortOrder('relevance', SortOrder::SORT_DESC);
+        $this->builder->_resetState();
+
+        $criteria = $this->builder->create();
+        self::assertSame([], $criteria->getFilterGroups());
     }
 }

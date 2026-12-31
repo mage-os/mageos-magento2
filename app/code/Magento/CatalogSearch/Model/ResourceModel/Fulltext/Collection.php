@@ -206,7 +206,7 @@ class Collection extends \Magento\Catalog\Model\ResourceModel\Product\Collection
         $this->searchRequestName = $searchRequestName;
         $this->search = $search ?: ObjectManager::getInstance()->get(\Magento\Search\Api\SearchInterface::class);
         $this->searchCriteriaBuilder = $searchCriteriaBuilder ?: ObjectManager::getInstance()
-            ->get(\Magento\Framework\Api\Search\SearchCriteriaBuilder::class);
+            ->create(\Magento\Framework\Api\Search\SearchCriteriaBuilder::class);
         $this->filterBuilder = $filterBuilder ?: ObjectManager::getInstance()
             ->get(\Magento\Framework\Api\FilterBuilder::class);
         $this->searchCriteriaResolverFactory = $searchCriteriaResolverFactory ?: ObjectManager::getInstance()
@@ -217,6 +217,19 @@ class Collection extends \Magento\Catalog\Model\ResourceModel\Product\Collection
             ->get(TotalRecordsResolverFactory::class);
         $this->defaultFilterStrategyApplyChecker = $defaultFilterStrategyApplyChecker ?: ObjectManager::getInstance()
             ->get(DefaultFilterStrategyApplyChecker::class);
+    }
+
+    /**
+     * Give a copy its own search criteria builder.
+     *
+     * @return void
+     */
+    public function __clone()
+    {
+        parent::__clone();
+        if ($this->searchCriteriaBuilder !== null) {
+            $this->searchCriteriaBuilder = clone $this->searchCriteriaBuilder;
+        }
     }
 
     /**
@@ -269,7 +282,7 @@ class Collection extends \Magento\Catalog\Model\ResourceModel\Product\Collection
     {
         if ($this->searchCriteriaBuilder === null) {
             $this->searchCriteriaBuilder = ObjectManager::getInstance()
-                ->get(\Magento\Framework\Api\Search\SearchCriteriaBuilder::class);
+                ->create(\Magento\Framework\Api\Search\SearchCriteriaBuilder::class);
         }
         return $this->searchCriteriaBuilder;
     }
