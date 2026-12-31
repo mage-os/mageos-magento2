@@ -28,6 +28,7 @@ class GenericTagAdapter implements TagAdapterInterface
 {
     private const NAMESPACE_PREFIX = 'NS_';
     private const NAMESPACE_SEPARATOR = '|';
+    private const SCOPE_PREFIX = "\0MAGE_SCOPE\0";
     private const MAX_TAGS_FOR_NAMESPACE = 4; // Prevent combinatorial explosion
 
     /**
@@ -174,6 +175,73 @@ class GenericTagAdapter implements TagAdapterInterface
     // phpcs:enable Magento2.CodeAnalysis.EmptyBlock
 
     /**
+     * Mark scope values while crossing intervening decorators.
+     *
+     * Decorators can reindex tag lists. Strip the private marker before normalization and storage.
+     *
+     * @param array $tags
+     * @param string $scope
+     * @return array
+     */
+    public static function withScope(array $tags, string $scope): array
+    {
+        $tags[] = self::SCOPE_PREFIX . $scope;
+        return $tags;
+    }
+
+    /**
+     * Recover scopes at the frontend boundary, coalescing repeated decorators for the same scope.
+     *
+     * @param array $tags
+     * @return array
+     */
+    public function unpackScopes(array $tags): array
+    {
+        $result = [];
+        foreach ($tags as $tag) {
+            if (is_string($tag) && str_starts_with($tag, self::SCOPE_PREFIX)) {
+                $result[$tag] = substr($tag, strlen(self::SCOPE_PREFIX));
+            } else {
+                $result[] = $tag;
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * Separate the content tags from the enclosing scopes, outermost scope first.
+     *
+     * @param array $tags
+     * @return array
+     */
+    private function splitScopes(array $tags): array
+    {
+        $scopes = [];
+        foreach ($tags as $key => $tag) {
+            if (is_string($key) && str_starts_with($key, self::SCOPE_PREFIX)) {
+                $scopes[] = $tag;
+                unset($tags[$key]);
+            }
+        }
+        return [$tags, array_reverse(array_unique($scopes))];
+    }
+
+    /**
+     * Use a bounded internal name even when a type wraps several other scopes.
+     *
+     * @param string[] $scopes
+     * @param string $tag
+     * @return string
+     */
+    private function scopedVersion(array $scopes, string $tag): string
+    {
+        if (end($scopes) === $tag) {
+            array_pop($scopes);
+        }
+        return $scopes ? 'SCOPE|' . hash('xxh128', implode('|', $scopes) . '|' . $tag) : $tag;
+    }
+
+    /**
      * Get tags to save with cache item (including namespace tags if applicable)
      *
      * @param array $tags Original tags
@@ -194,6 +262,39 @@ class GenericTagAdapter implements TagAdapterInterface
         }
 
         return array_values(array_unique($allTags));
+    }
+
+    /**
+     * Store one version per dependency at each scope level, independent of the other content tags.
+     *
+     * For example, a page tagged A and B inside FPC and MAGE needs both A+FPC+MAGE and A+MAGE.
+     *
+     * @param array $tags
+     * @return array
+     */
+    public function getScopedTagsForSave(array $tags): array
+    {
+        [$content, $scopes] = $this->splitScopes($tags);
+        $versions = [];
+        while ($scopes) {
+            foreach ($content as $tag) {
+                $versions[] = $this->scopedVersion($scopes, $tag);
+            }
+            $content[] = array_pop($scopes);
+        }
+        return $versions;
+    }
+
+    /**
+     * Get the individual tag versions to invalidate for a matching-any clean.
+     *
+     * @param array $tags
+     * @return array
+     */
+    public function getTagsForMatchingAnyTag(array $tags): array
+    {
+        [$content, $scopes] = $this->splitScopes($tags);
+        return array_map(fn ($tag) => $this->scopedVersion($scopes, $tag), $content);
     }
 
     /**

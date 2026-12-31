@@ -8,6 +8,8 @@ declare(strict_types=1);
 namespace Magento\Framework\Cache\Frontend\Decorator;
 
 use Magento\Framework\Cache\CacheConstants;
+use Magento\Framework\Cache\Frontend\Adapter\Symfony\BackendWrapper;
+use Magento\Framework\Cache\Frontend\Adapter\SymfonyAdapters\GenericTagAdapter;
 
 /**
  * Cache frontend decorator that limits the cleaning scope within a tag
@@ -23,6 +25,11 @@ class TagScope extends \Magento\Framework\Cache\Frontend\Decorator\Bare
      * @var string
      */
     private $_tag;
+
+    /**
+     * @var bool|null
+     */
+    private ?bool $useScopedVersions = null;
 
     /**
      * @param \Magento\Framework\Cache\FrontendInterface $frontend
@@ -51,7 +58,11 @@ class TagScope extends \Magento\Framework\Cache\Frontend\Decorator\Bare
      */
     public function save($data, $identifier, array $tags = [], $lifeTime = null)
     {
-        $tags[] = $this->getTag();
+        if ($this->usesScopedVersions()) {
+            $tags = GenericTagAdapter::withScope($tags, $this->getTag());
+        } else {
+            $tags[] = $this->getTag();
+        }
         return parent::save($data, $identifier, $tags, $lifeTime);
     }
 
@@ -60,11 +71,23 @@ class TagScope extends \Magento\Framework\Cache\Frontend\Decorator\Bare
      *
      * Limit the cleaning scope within a tag
      *
-     * This matches Zend cache implementation exactly
-     * (vendor/magento/framework/Cache/Frontend/Decorator/TagScope.php)
+     * Indexed adapters intersect tags. Generic pools use a separate version for each scoped dependency.
      */
     public function clean($mode = CacheConstants::CLEANING_MODE_ALL, array $tags = [])
     {
+        if ($this->usesScopedVersions()) {
+            if ($mode === CacheConstants::CLEANING_MODE_ALL) {
+                return parent::clean(CacheConstants::CLEANING_MODE_MATCHING_ANY_TAG, [$this->getTag()]);
+            }
+            if ($mode === CacheConstants::CLEANING_MODE_MATCHING_ANY_TAG
+                || ($mode === CacheConstants::CLEANING_MODE_MATCHING_TAG && count($tags) === 1)
+            ) {
+                return $tags && parent::clean(
+                    CacheConstants::CLEANING_MODE_MATCHING_ANY_TAG,
+                    GenericTagAdapter::withScope($tags, $this->getTag())
+                );
+            }
+        }
         if ($mode == CacheConstants::CLEANING_MODE_MATCHING_ANY_TAG) {
             // Same as Zend: Loop through tags and clean each with scope
             $result = false;
@@ -83,5 +106,19 @@ class TagScope extends \Magento\Framework\Cache\Frontend\Decorator\Bare
             $result = parent::clean($mode, $tags);
         }
         return $result;
+    }
+
+    /**
+     * Indexed frontends can intersect tags directly. Generic pools only support invalidating their union.
+     *
+     * @return bool
+     */
+    private function usesScopedVersions(): bool
+    {
+        if ($this->useScopedVersions === null) {
+            $backend = $this->getBackend();
+            $this->useScopedVersions = $backend instanceof BackendWrapper && $backend->usesScopedTagVersions();
+        }
+        return $this->useScopedVersions;
     }
 }
