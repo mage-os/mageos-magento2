@@ -15,6 +15,7 @@ use Magento\Framework\View\LayoutInterface;
 use Magento\Store\Model\Information as StoreInformation;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
+use Magento\Variable\Model\Variable\CacheTagCollector;
 use Magento\Widget\Block\BlockInterface;
 use Magento\Widget\Model\ResourceModel\Widget;
 use Magento\Widget\Model\Template\Filter;
@@ -75,6 +76,7 @@ class FilterTest extends TestCase
         $this->layoutMock = $this->createMock(LayoutInterface::class);
 
         $objects = [
+            [CacheTagCollector::class, $this->createStub(CacheTagCollector::class)],
             [
                 StoreInformation::class,
                 $this->createMock(StoreInformation::class)

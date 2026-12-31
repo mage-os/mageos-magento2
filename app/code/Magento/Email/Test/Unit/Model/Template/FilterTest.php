@@ -44,6 +44,7 @@ use Magento\Store\Model\Information as StoreInformation;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Variable\Model\Source\Variables;
+use Magento\Variable\Model\Variable\CacheTagCollector;
 use Magento\Variable\Model\VariableFactory;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -284,7 +285,8 @@ class FilterTest extends TestCase
                     $this->directiveProcessors,
                     $this->storeInformation,
                     $this->createMock(StateInterface::class),
-                    new BlockDirectivePolicy(self::RESTRICTED_BLOCK_PATTERNS)
+                    new BlockDirectivePolicy(self::RESTRICTED_BLOCK_PATTERNS),
+                    $this->createStub(CacheTagCollector::class)
                 ]
             )
             ->onlyMethods($mockedMethods)

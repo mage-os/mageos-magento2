@@ -9,6 +9,7 @@ namespace Magento\Widget\Test\Unit\Model\Template;
 
 use Magento\Framework\App\State;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager as ObjectManagerHelper;
+use Magento\Variable\Model\Variable\CacheTagCollector;
 use Magento\Widget\Model\Template\FilterEmulate;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -36,7 +37,9 @@ class FilterEmulateTest extends TestCase
     protected function setUp(): void
     {
         $this->objectManagerHelper = new ObjectManagerHelper($this);
-        $this->objectManagerHelper->prepareObjectManager();
+        $this->objectManagerHelper->prepareObjectManager([
+            [CacheTagCollector::class, $this->createStub(CacheTagCollector::class)]
+        ]);
 
         $this->appStateMock = $this->createMock(State::class);
 

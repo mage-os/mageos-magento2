@@ -18,6 +18,9 @@
                 <item name="Magento\Variable\Model\Variable\CacheIdentity" xsi:type="string">
                     Magento\Variable\Model\Variable\CacheIdentity
                 </item>
+                <item name="Magento\Variable\Model\Config\CacheIdentity" xsi:type="string">
+                    Magento\Variable\Model\Config\CacheIdentity
+                </item>
             </argument>
         </arguments>
     </type>

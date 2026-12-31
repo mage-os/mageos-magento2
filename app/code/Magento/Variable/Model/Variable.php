@@ -9,6 +9,7 @@ use Magento\Framework\Model\AbstractModel;
 use Magento\Framework\Validator\HTML\WYSIWYGValidatorInterface;
 use Magento\Framework\App\ObjectManager;
 use Magento\Variable\Model\Variable\CacheIdentity;
+use Magento\Variable\Model\Variable\CacheInvalidator;
 use Magento\Variable\Model\Variable\CacheTagCollector;
 
 /**
@@ -48,6 +49,9 @@ class Variable extends AbstractModel
     /** @var CacheTagCollector */
     private CacheTagCollector $cacheTagCollector;
 
+    /** @var CacheInvalidator */
+    private CacheInvalidator $cacheInvalidator;
+
     /**
      * loadByCode() bypasses the normal afterLoad() snapshot.
      *
@@ -64,6 +68,7 @@ class Variable extends AbstractModel
      * @param array $data
      * @param WYSIWYGValidatorInterface|null $wysiwygValidator
      * @param CacheTagCollector|null $cacheTagCollector
+     * @param CacheInvalidator|null $cacheInvalidator
      */
     public function __construct(
         \Magento\Framework\Model\Context $context,
@@ -73,9 +78,11 @@ class Variable extends AbstractModel
         ?\Magento\Framework\Data\Collection\AbstractDb $resourceCollection = null,
         array $data = [],
         ?WYSIWYGValidatorInterface $wysiwygValidator = null,
-        ?CacheTagCollector $cacheTagCollector = null
+        ?CacheTagCollector $cacheTagCollector = null,
+        ?CacheInvalidator $cacheInvalidator = null
     ) {
         $this->cacheTagCollector = $cacheTagCollector ?? ObjectManager::getInstance()->get(CacheTagCollector::class);
+        $this->cacheInvalidator = $cacheInvalidator ?? ObjectManager::getInstance()->get(CacheInvalidator::class);
         $this->_escaper = $escaper;
         parent::__construct($context, $registry, $resource, $resourceCollection, $data);
 
@@ -198,10 +205,7 @@ class Variable extends AbstractModel
      */
     private function invalidateAfterCommit(CacheIdentity $identity): void
     {
-        $this->_resource->addCommitCallback(function () use ($identity): void {
-            $this->_cacheManager->clean($identity->getIdentities());
-            $this->_eventManager->dispatch('clean_cache_by_tags', ['object' => $identity]);
-        });
+        $this->_resource->addCommitCallback(fn () => $this->cacheInvalidator->clean($identity));
     }
 
     /**

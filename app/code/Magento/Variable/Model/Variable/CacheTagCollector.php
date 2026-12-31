@@ -7,6 +7,9 @@ declare(strict_types=1);
 
 namespace Magento\Variable\Model\Variable;
 
+use Magento\Framework\App\DeploymentConfig;
+use Magento\Framework\App\ObjectManager;
+use Magento\Variable\Model\Config\CacheIdentity as ConfigIdentity;
 use Magento\Variable\Model\Variable;
 
 /**
@@ -16,6 +19,56 @@ class CacheTagCollector
 {
     /** @var array<string, true>|null */
     private ?array $tags = null;
+
+    /** @var DeploymentConfig */
+    private readonly DeploymentConfig $deploymentConfig;
+
+    /** @var bool|null */
+    private ?bool $configEnabled = null;
+
+    /**
+     * @param DeploymentConfig|null $deploymentConfig
+     */
+    public function __construct(?DeploymentConfig $deploymentConfig = null)
+    {
+        $this->deploymentConfig = $deploymentConfig ?? ObjectManager::getInstance()->get(DeploymentConfig::class);
+    }
+
+    /**
+     * Use a separate block cache namespace while configuration tracking is enabled.
+     *
+     * @return bool
+     */
+    public function isConfigEnabled(): bool
+    {
+        return $this->configEnabled ??= $this->deploymentConfig->get('cache/cms_config_tags') === true;
+    }
+
+    /**
+     * Record only allowed directives read during a cacheable render, including empty values.
+     *
+     * @param string $path
+     * @param int $storeId
+     * @return void
+     */
+    public function registerConfig(string $path, int $storeId): void
+    {
+        if ($this->tags !== null && $this->isConfigEnabled()) {
+            $this->tags[$this->getConfigTag($path, $storeId)] = true;
+        }
+    }
+
+    /**
+     * Keep configuration paths and values out of public headers.
+     *
+     * @param string $path
+     * @param int $storeId
+     * @return string
+     */
+    public function getConfigTag(string $path, int $storeId): string
+    {
+        return ConfigIdentity::PREFIX . $storeId . '_' . substr(hash('sha256', $path), 0, 20);
+    }
 
     /**
      * Return the rendered content and the identities needed to cache it.
