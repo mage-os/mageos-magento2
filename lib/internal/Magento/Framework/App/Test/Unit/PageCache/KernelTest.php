@@ -15,6 +15,7 @@ use Magento\Framework\App\PageCache\Cache;
 use Magento\Framework\App\PageCache\Identifier;
 use Magento\Framework\App\PageCache\Kernel;
 use Magento\Framework\App\PageCache\NotCacheableInterface;
+use Magento\Framework\App\PageCache\PageGenerations;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\Response\HttpFactory;
 use Magento\Framework\App\State as AppState;
@@ -87,6 +88,21 @@ class KernelTest extends TestCase
     private $contextMock;
 
     /**
+     * @var PageGenerations|MockObject
+     */
+    private $generationsMock;
+
+    /**
+     * @var string
+     */
+    private string $generation = '';
+
+    /**
+     * @var string[]
+     */
+    private array $statuses = ['' => PageGenerations::FRESH];
+
+    /**
      * @inheritDoc
      */
     protected function setUp(): void
@@ -103,6 +119,12 @@ class KernelTest extends TestCase
         $this->contextFactoryMock = $this->createPartialMock(ContextFactory::class, ['create']);
         $this->httpFactoryMock = $this->createPartialMock(HttpFactory::class, ['create']);
         $this->responseMock->expects($this->any())->method('getHeaders')->willReturn($headersMock);
+
+        $this->generationsMock = $this->createMock(PageGenerations::class);
+        $this->generationsMock->method('getCurrent')->willReturnCallback(fn () => $this->generation);
+        $this->generationsMock->method('getStatus')->willReturnCallback(
+            fn (string $generation) => $this->statuses[$generation]
+        );
 
         $objectManagerHelper = new ObjectManager($this);
         $objects = [
@@ -128,12 +150,104 @@ class KernelTest extends TestCase
             $this->contextMock,
             $this->contextFactoryMock,
             $this->httpFactoryMock,
-            $this->serializer
+            $this->serializer,
+            generations: $this->generationsMock
         );
 
         $reflection = new \ReflectionClass(Kernel::class);
         $reflectionProperty = $reflection->getProperty('fullPageCache');
         $reflectionProperty->setValue($this->kernel, $this->fullPageCacheMock);
+    }
+
+    /**
+     * @return void
+     */
+    public function testLoadReportsOutdatedPageAndSkipsExpiredOne(): void
+    {
+        $this->statuses = [
+            'new' => PageGenerations::FRESH,
+            'old' => PageGenerations::OUTDATED,
+            'older' => PageGenerations::EXPIRED,
+        ];
+        $page = '';
+        $this->mockPage(static function () use (&$page): string {
+            return $page;
+        });
+
+        $page = 'new';
+        $this->assertSame($this->httpResponseMock, $this->kernel->load());
+        $this->assertNull($this->kernel->getOutdatedIdentifier());
+        $page = 'old';
+        $this->assertSame($this->httpResponseMock, $this->kernel->load());
+        $this->assertSame('page', $this->kernel->getOutdatedIdentifier());
+        $page = 'older';
+        $this->assertFalse($this->kernel->load());
+        $this->assertNull($this->kernel->getOutdatedIdentifier());
+    }
+
+    /**
+     * @return void
+     */
+    public function testRemoveOutdatedKeepsReplacedPage(): void
+    {
+        $this->statuses = ['new' => PageGenerations::FRESH, 'old' => PageGenerations::OUTDATED];
+        $page = 'old';
+        $this->mockPage(static function () use (&$page): string {
+            return $page;
+        });
+        $this->fullPageCacheMock->expects($this->once())->method('remove')->with('page');
+
+        $this->kernel->load();
+        $page = 'new';
+        $this->kernel->removeOutdated();
+        $page = 'old';
+        $this->kernel->load();
+        $this->kernel->removeOutdated();
+        $this->kernel->removeOutdated();
+    }
+
+    /**
+     * @return void
+     */
+    public function testProcessSavesTheGenerationFromBeforeRendering(): void
+    {
+        $this->generation = 'before';
+        $this->requestMock->method('isGet')->willReturn(true);
+        $this->fullPageCacheMock->method('load')->willReturn(false);
+        $this->assertFalse($this->kernel->load());
+        $this->generation = 'after';
+
+        $this->responseMock->method('getHeader')->willReturnMap([
+            ['Cache-Control', CacheControl::fromString('Cache-Control: public, max-age=100, s-maxage=100')],
+            ['X-Magento-Tags', false],
+        ]);
+        $this->responseMock->method('getHttpResponseCode')->willReturn(200);
+        $this->serializer->expects($this->once())->method('serialize')->with(
+            $this->callback(static fn (array $data): bool => $data['generation'] === 'before')
+        )->willReturn('data');
+        $this->kernel->process($this->responseMock);
+    }
+
+    /**
+     * Return a cached page of the given generation
+     *
+     * @param \Closure $getGeneration
+     * @return void
+     */
+    private function mockPage(\Closure $getGeneration): void
+    {
+        $this->requestMock->method('isGet')->willReturn(true);
+        $this->identifierMock->method('getValue')->willReturn('page');
+        $this->fullPageCacheMock->method('load')->with('page')->willReturn('data');
+        $this->serializer->method('unserialize')->willReturnCallback(static fn (): array => [
+            'context' => ['data' => [], 'default' => []],
+            'status_code' => 200,
+            'content' => 'content',
+            'headers' => [],
+            'generation' => $getGeneration(),
+        ]);
+        $this->contextFactoryMock->method('create')->willReturn($this->contextMock);
+        $this->httpFactoryMock->method('create')->willReturn($this->httpResponseMock);
     }
 
     /**     * @return void

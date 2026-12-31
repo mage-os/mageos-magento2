@@ -294,7 +294,7 @@ class SaveTest extends AbstractBackendController
             CollectCacheInvalidations::class
         );
         $om->addSharedInstance(
-            $om->create(ReportCacheInvalidations::class, ['logger' => $logger]),
+            $om->create(ReportCacheInvalidations::class, ['logger' => $logger, 'deployment' => $deployment]),
             ReportCacheInvalidations::class
         );
         $extension = $this->createStub(ObserverInterface::class);
