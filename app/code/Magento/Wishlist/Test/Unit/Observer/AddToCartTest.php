@@ -189,4 +189,20 @@ class AddToCartTest extends TestCase
         /** @var $eventObserver EventObserver */
         $this->observer->execute($eventObserver);
     }
+
+    public function testExecuteWithoutPendingUrls(): void
+    {
+        $request = $this->createMock(RequestInterface::class);
+        $request->method('getParam')->with('wishlist_next')->willReturn('1');
+        $event = $this->createPartialMockWithReflection(Event::class, ['getRequest', 'getResponse']);
+        $event->method('getRequest')->willReturn($request);
+        $event->expects($this->never())->method('getResponse');
+        $eventObserver = $this->createMock(EventObserver::class);
+        $eventObserver->method('getEvent')->willReturn($event);
+
+        $this->checkoutSession->method('getWishlistPendingUrls')->willReturn(null);
+        $this->checkoutSession->expects($this->never())->method('setNoCartRedirect');
+
+        $this->observer->execute($eventObserver);
+    }
 }
