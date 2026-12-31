@@ -8,6 +8,7 @@ namespace Magento\Catalog\Model\Product\Price\Validation;
 
 use Magento\Catalog\Api\Data\TierPriceInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Catalog\Model\Product\Price\CustomerGroupIds;
 use Magento\Catalog\Model\Product\Type;
 use Magento\Catalog\Model\ProductIdLocatorInterface;
 use Magento\Directory\Model\Currency;
@@ -75,14 +76,9 @@ class TierPriceValidator implements ResetAfterRequestInterface
     private $productsCacheBySku = [];
 
     /**
-     * @var ResourceConnection
+     * @var CustomerGroupIds
      */
-    private $resourceConnection;
-
-    /**
-     * @var array Customer group check cache
-     */
-    private $customerGroupCheck = [];
+    private $customerGroupIds;
 
     /**
      * @var ScopeConfigInterface
@@ -103,10 +99,12 @@ class TierPriceValidator implements ResetAfterRequestInterface
      * @param InvalidSkuProcessor $invalidSkuProcessor
      * @param ProductRepositoryInterface $productRepository
      * @param array $allowedProductTypes [optional]
-     * @param ResourceConnection|null $resourceConnection
+     * @param ResourceConnection|null $resourceConnection Not used, kept for backward compatibility
      * @param ScopeConfigInterface|null $scopeConfig
      * @param StoreManagerInterface|null $storeManager
+     * @param CustomerGroupIds|null $customerGroupIds
      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
     public function __construct(
         ProductIdLocatorInterface $productIdLocator,
@@ -117,7 +115,8 @@ class TierPriceValidator implements ResetAfterRequestInterface
         array $allowedProductTypes = [],
         ?ResourceConnection $resourceConnection = null,
         ?ScopeConfigInterface $scopeConfig = null,
-        ?StoreManagerInterface $storeManager = null
+        ?StoreManagerInterface $storeManager = null,
+        ?CustomerGroupIds $customerGroupIds = null
     ) {
         $this->productIdLocator = $productIdLocator;
         $this->websiteRepository = $websiteRepository;
@@ -125,9 +124,9 @@ class TierPriceValidator implements ResetAfterRequestInterface
         $this->invalidSkuProcessor = $invalidSkuProcessor;
         $this->productRepository = $productRepository;
         $this->allowedProductTypes = $allowedProductTypes;
-        $this->resourceConnection = $resourceConnection ?: ObjectManager::getInstance()->get(ResourceConnection::class);
         $this->scopeConfig = $scopeConfig ?: ObjectManager::getInstance()->get(ScopeConfigInterface::class);
         $this->storeManager = $storeManager ?: ObjectManager::getInstance()->get(StoreManagerInterface::class);
+        $this->customerGroupIds = $customerGroupIds ?: ObjectManager::getInstance()->get(CustomerGroupIds::class);
     }
 
     /**
@@ -150,6 +149,8 @@ class TierPriceValidator implements ResetAfterRequestInterface
      */
     public function retrieveValidationResult(array $prices, array $existingPrices = [])
     {
+        // A process can work for days, and the groups are changed in the meantime
+        $this->customerGroupIds->_resetState();
         $validationResult = clone $this->validationResult;
         $skus = array_unique(
             array_map(function ($price) {
@@ -459,9 +460,11 @@ class TierPriceValidator implements ResetAfterRequestInterface
      */
     private function checkGroup(TierPriceInterface $price, $key, Result $validationResult)
     {
-        $customerGroup = strtolower($price->getCustomerGroup());
+        $customerGroup = (string)$price->getCustomerGroup();
 
-        if ($customerGroup != $this->allGroupsValue && false === $this->retrieveGroupValue($customerGroup)) {
+        if (mb_strtolower($customerGroup) !== $this->allGroupsValue
+            && $this->customerGroupIds->getByCode($customerGroup) === null
+        ) {
             $validationResult->addFailedItem(
                 $key,
                 __(
@@ -482,30 +485,6 @@ class TierPriceValidator implements ResetAfterRequestInterface
                 ]
             );
         }
-    }
-
-    /**
-     * Retrieve customer group id by code.
-     *
-     * @param string $code
-     * @return int|bool
-     * @throws LocalizedException
-     */
-    private function retrieveGroupValue(string $code)
-    {
-        if (!isset($this->customerGroupCheck[$code])) {
-            $connection = $this->resourceConnection->getConnection();
-            $select = $connection->select()->from(
-                $this->resourceConnection->getTableName('customer_group'),
-                'customer_group_id'
-            )->where(
-                'customer_group_code = ?',
-                $code
-            );
-            $this->customerGroupCheck[$code] = $connection->fetchOne($select);
-        }
-
-        return $this->customerGroupCheck[$code];
     }
 
     /**
@@ -552,6 +531,6 @@ class TierPriceValidator implements ResetAfterRequestInterface
      */
     public function _resetState(): void
     {
-        $this->customerGroupCheck = [];
+        $this->customerGroupIds->_resetState();
     }
 }

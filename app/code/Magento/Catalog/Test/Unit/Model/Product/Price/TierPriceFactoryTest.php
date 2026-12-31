@@ -8,7 +8,9 @@ declare(strict_types=1);
 namespace Magento\Catalog\Test\Unit\Model\Product\Price;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Magento\Catalog\Api\Data\TierPriceInterface;
 use Magento\Catalog\Api\Data\TierPriceInterfaceFactory;
+use Magento\Catalog\Model\Product\Price\CustomerGroupIds;
 use Magento\Catalog\Model\Product\Price\TierPrice;
 use Magento\Catalog\Model\Product\Price\TierPriceFactory;
 use Magento\Catalog\Model\Product\Price\TierPricePersistence;
@@ -16,6 +18,7 @@ use Magento\Customer\Api\Data\GroupInterface;
 use Magento\Customer\Api\GroupRepositoryInterface;
 use Magento\Framework\Api\FilterBuilder;
 use Magento\Framework\Api\SearchCriteriaBuilder;
+use Magento\Framework\Exception\NoSuchEntityException;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -47,6 +50,11 @@ class TierPriceFactoryTest extends TestCase
     private $filterBuilder;
 
     /**
+     * @var CustomerGroupIds|MockObject
+     */
+    private $customerGroupIds;
+
+    /**
      * @var TierPriceFactory
      */
     private $model;
@@ -63,13 +71,15 @@ class TierPriceFactoryTest extends TestCase
         $this->customerGroupRepository = $this->createMock(GroupRepositoryInterface::class);
         $this->searchCriteriaBuilder = $this->createMock(SearchCriteriaBuilder::class);
         $this->filterBuilder = $this->createMock(FilterBuilder::class);
+        $this->customerGroupIds = $this->createMock(CustomerGroupIds::class);
 
         $this->model = new TierPriceFactory(
             $this->tierPriceFactory,
             $this->tierPricePersistence,
             $this->customerGroupRepository,
             $this->searchCriteriaBuilder,
-            $this->filterBuilder
+            $this->filterBuilder,
+            $this->customerGroupIds
         );
     }
 
@@ -125,6 +135,56 @@ class TierPriceFactoryTest extends TestCase
         $this->assertEquals($expectedTierPrice->getWebsiteId(), $tierPrice->getWebsiteId());
         $this->assertEquals($expectedTierPrice->getCustomerGroup(), $tierPrice->getCustomerGroup());
         $this->assertEquals($expectedTierPrice->getQuantity(), $tierPrice->getQuantity());
+    }
+
+    /**
+     * The group is found in any case, whatever the collation of the database is
+     *
+     * @param string $customerGroup
+     * @return void
+     */
+    #[DataProvider('customerGroupDataProvider')]
+    public function testCreateSkeletonFindsTheGroupInAnyCase(string $customerGroup): void
+    {
+        $this->prepareGroups();
+        $price = $this->createMock(TierPriceInterface::class);
+        $price->method('getCustomerGroup')->willReturn($customerGroup);
+
+        $this->assertSame(2, $this->model->createSkeleton($price, 1)['customer_group_id']);
+    }
+
+    /**
+     * @return array
+     */
+    public static function customerGroupDataProvider(): array
+    {
+        return ['as stored' => ['Großhandel'], 'lower case' => ['großhandel'], 'upper case' => ['GROßHANDEL']];
+    }
+
+    /**
+     * @return void
+     */
+    public function testCreateSkeletonReportsAnUnknownGroup(): void
+    {
+        $this->prepareGroups();
+        $price = $this->createMock(TierPriceInterface::class);
+        $price->method('getCustomerGroup')->willReturn('unknown');
+
+        $this->expectException(NoSuchEntityException::class);
+        $this->model->createSkeleton($price, 1);
+    }
+
+    /**
+     * The repository is not asked: it loads the tax class of every group
+     *
+     * @return void
+     */
+    private function prepareGroups(): void
+    {
+        $this->customerGroupRepository->expects($this->never())->method('getList');
+        $this->customerGroupIds->method('getByCode')->willReturnCallback(
+            static fn (string $code): ?int => mb_strtolower($code) === 'großhandel' ? 2 : null
+        );
     }
 
     /**
