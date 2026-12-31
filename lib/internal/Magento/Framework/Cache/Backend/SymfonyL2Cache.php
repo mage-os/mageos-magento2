@@ -78,6 +78,30 @@ class SymfonyL2Cache extends AbstractBackend implements ExtendedBackendInterface
     private const INVALID_MARK_TTL = 86400;
 
     /**
+     * Key prefix of the remote lock that lets one request rebuild an entry
+     */
+    private const LOCK_PREFIX = '___stale_regen_lock_';
+
+    /**
+     * Seconds until another request may rebuild the entry if the first one doesn't save it
+     */
+    private const LOCK_TTL = 10;
+
+    /**
+     * Signature to recognize locks of this instance
+     *
+     * @var string
+     */
+    private string $lockSign;
+
+    /**
+     * Entries this instance rebuilds, with the time until it may do so
+     *
+     * @var array<string, int>
+     */
+    private array $heldLocks = [];
+
+    /**
      * Constructor
      *
      * @param FrontendInterface $remote Remote cache (L2 - persistent, shared)
@@ -96,6 +120,8 @@ class SymfonyL2Cache extends AbstractBackend implements ExtendedBackendInterface
         $this->local = $local;
         $this->cleanupPercentage = (int)($options['cleanup_percentage'] ?? self::DEFAULT_CLEANUP_PERCENTAGE);
         $this->useStaleCache = (bool)($options['use_stale_cache'] ?? false);
+
+        $this->lockSign = bin2hex(random_bytes(16));
 
         // Validate cleanup percentage
         if ($this->cleanupPercentage < 1 || $this->cleanupPercentage > 100) {
@@ -171,6 +197,7 @@ class SymfonyL2Cache extends AbstractBackend implements ExtendedBackendInterface
                 $this->markInvalid($id);
             }
         }
+        $this->releaseLock($id);
 
         return $remoteSaved;
     }
@@ -433,7 +460,7 @@ class SymfonyL2Cache extends AbstractBackend implements ExtendedBackendInterface
         $remoteHash = $this->remote->load($id . self::HASH_SUFFIX);
 
         if ($remoteHash === false && $this->useStaleCache) {
-            return $localData;
+            return $this->loadStaleOrRebuild($id, $localData);
         }
 
         $localHash = $this->getDataHash($localData);
@@ -462,9 +489,75 @@ class SymfonyL2Cache extends AbstractBackend implements ExtendedBackendInterface
         }
 
         if ($localData && $this->useStaleCache) {
-            return $localData;
+            return $this->loadStaleOrRebuild($id, $localData);
         }
 
         return false;
+    }
+
+    /**
+     * Let one request rebuild an entry that is missing in the remote cache, others get the stale local copy
+     *
+     * The entry can be missing because it was purged or because the remote cache is unavailable. In the second case
+     * nobody gets the lock, so the local copies keep the shop running.
+     *
+     * @param string $id
+     * @param string $localData
+     * @return string|false
+     */
+    private function loadStaleOrRebuild(string $id, string $localData)
+    {
+        return $this->acquireLock($id) ? false : $localData;
+    }
+
+    /**
+     * Get the lock for rebuilding an entry
+     *
+     * Not atomic. In the worst case two requests rebuild the same entry, which is harmless.
+     *
+     * @param string $id
+     * @return bool
+     */
+    private function acquireLock(string $id): bool
+    {
+        if (($this->heldLocks[$id] ?? 0) > time()) {
+            return true;
+        }
+
+        $lockId = self::LOCK_PREFIX . $id;
+        try {
+            if ($this->remote->load($lockId) !== false) {
+                return false;
+            }
+            $this->remote->save($this->lockSign, $lockId, [], self::LOCK_TTL);
+            if ($this->remote->load($lockId) !== $this->lockSign) {
+                return false;
+            }
+        } catch (\Exception $e) {
+            return false;
+        }
+
+        $this->heldLocks[$id] = time() + self::LOCK_TTL;
+        return true;
+    }
+
+    /**
+     * Release the lock after the entry was saved
+     *
+     * @param string $id
+     * @return void
+     */
+    private function releaseLock(string $id): void
+    {
+        if (!isset($this->heldLocks[$id])) {
+            return;
+        }
+
+        unset($this->heldLocks[$id]);
+        try {
+            $this->remote->remove(self::LOCK_PREFIX . $id);
+        } catch (\Exception $e) { // phpcs:ignore Magento2.CodeAnalysis.EmptyBlock
+            // The lock expires on its own
+        }
     }
 }
