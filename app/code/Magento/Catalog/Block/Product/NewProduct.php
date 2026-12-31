@@ -25,6 +25,9 @@ class NewProduct extends \Magento\Catalog\Block\Product\AbstractProduct implemen
      */
     public const CACHE_TAG = 'cat_p_new';
 
+    /** @var string[]|null */
+    private ?array $productIdentities = null;
+
     /**
      * @var int
      */
@@ -85,6 +88,16 @@ class NewProduct extends \Magento\Catalog\Block\Product\AbstractProduct implemen
         $this->addData(
             ['cache_lifetime' => 86400, 'cache_tags' => [\Magento\Catalog\Model\Product::CACHE_TAG]]
         );
+    }
+
+    /**
+     * Separate tagged entries from plain HTML, including explicit widget keys during rolling upgrades.
+     *
+     * @return string
+     */
+    public function getCacheKey()
+    {
+        return 'NEW_PRODUCTS_V2_' . parent::getCacheKey();
     }
 
     /**
@@ -198,6 +211,47 @@ class NewProduct extends \Magento\Catalog\Block\Product\AbstractProduct implemen
      */
     public function getIdentities()
     {
-        return [self::CACHE_TAG];
+        if ($this->productIdentities !== null) {
+            return $this->productIdentities;
+        }
+
+        $collection = $this->getProductCollection();
+        if (!$collection || !$collection->isLoaded()) {
+            return [self::CACHE_TAG];
+        }
+
+        $identities = [[self::CACHE_TAG]];
+        foreach ($collection as $product) {
+            $identities[] = $product->getIdentities();
+        }
+        $this->productIdentities = array_values(array_unique(array_merge(...$identities)));
+        return $this->productIdentities;
+    }
+
+    /**
+     * Keep tags and HTML in one cache entry so they expire together.
+     *
+     * @param string $data
+     * @return $this|false
+     */
+    protected function _saveCache($data)
+    {
+        return parent::_saveCache("\0" . implode(',', $this->getIdentities()) . "\0" . $data);
+    }
+
+    /**
+     * A block cache hit skips product collection loading, but the page still needs its tags.
+     *
+     * @return string
+     */
+    protected function _loadCache()
+    {
+        $this->productIdentities = null;
+        $data = parent::_loadCache();
+        if (str_starts_with($data, "\0")) {
+            [, $tags, $data] = explode("\0", $data, 3);
+            $this->productIdentities = explode(',', $tags);
+        }
+        return $data;
     }
 }
