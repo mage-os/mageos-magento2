@@ -123,12 +123,9 @@ class JoinMinimalPositionTest extends TestCase
             ->willReturnSelf();
 
         $connection->method('getLeastSql')
-            ->willReturn(
-                new \Zend_Db_Expr(
-                    'LEAST(IFNULL(cat_index_3.position, 18446744073709551615),'
-                    . ' IFNULL(cat_index_5.position, 18446744073709551615))'
-                )
-            );
+            ->willReturnCallback(function (array $data) {
+                return new \Zend_Db_Expr('LEAST(' . implode(', ', $data) . ')');
+            });
 
         $connection->method('quoteInto')
             ->willReturnCallback(function ($query, $value) {
