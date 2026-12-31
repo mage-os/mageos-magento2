@@ -86,7 +86,7 @@ QUERY;
             $expectedCacheTags[] = ['cat_p_' . $uniqueProductId];
         }
         foreach ($uniqueCategoryIds as $uniqueCategoryId) {
-            $expectedCacheTags[] = ['cat_c_' . $uniqueCategoryId];
+            $expectedCacheTags[] = ['cat_c_' . $uniqueCategoryId, 'cat_c_p_' . $uniqueCategoryId];
         }
         $expectedCacheTags = array_merge(['cat_c', 'cat_p', 'FPC'], ...$expectedCacheTags);
 

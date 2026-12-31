@@ -32,8 +32,7 @@ class CategoriesWithProductsCacheTest extends AbstractGraphqlCacheTest
         /** @var ProductInterface $product */
         $product = $productRepository->get('simple333');
         $categoryId = 333;
-        $query =
-<<<QUERY
+        $query = <<<QUERY
 query GetCategoryWithProducts(\$id: Int!, \$pageSize: Int!, \$currentPage: Int!) {
         category(id: \$id) {
             id
@@ -72,7 +71,14 @@ QUERY;
 
         $response = $this->dispatchGraphQlGETRequest($queryParams);
         $this->assertEquals('MISS', $response->getHeader('X-Magento-Cache-Debug')->getFieldValue());
-        $expectedCacheTags = ['cat_c', 'cat_c_' . $categoryId, 'cat_p', 'cat_p_' . $product->getId(), 'FPC'];
+        $expectedCacheTags = [
+            'cat_c',
+            'cat_c_' . $categoryId,
+            'cat_c_p_' . $categoryId,
+            'cat_p',
+            'cat_p_' . $product->getId(),
+            'FPC'
+        ];
         $actualCacheTags = explode(',', $response->getHeader('X-Magento-Tags')->getFieldValue());
         $this->assertEquals($expectedCacheTags, $actualCacheTags);
     }

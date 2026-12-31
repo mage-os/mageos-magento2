@@ -210,4 +210,38 @@ class RowsTest extends TestCase
         $result = $this->rowsModel->execute([1, 2, 3]);
         $this->assertInstanceOf(Rows::class, $result);
     }
+
+    /**
+     * Widgets and search results list products without carrying the tag of the category itself.
+     *
+     * @return void
+     */
+    public function testExecutePurgesProductListingsOfCategoryAndParents(): void
+    {
+        $this->indexer->method('getId')->willReturn(ProductCategoryIndexer::INDEXER_ID);
+        $this->indexerRegistry->method('get')->willReturn($this->indexer);
+        $this->storeManager->method('getStores')->willReturn([]);
+        $this->connection->method('fetchOne')->willReturn('1/2/3/4');
+        $metadata = $this->createMock(EntityMetadataInterface::class);
+        $this->metadataPool->method('getMetadata')->willReturn($metadata);
+
+        $cacheContext = new CacheContext();
+        $rows = new Rows(
+            $this->resource,
+            $this->storeManager,
+            $this->config,
+            $this->queryGenerator,
+            $this->metadataPool,
+            $this->tableMaintainer,
+            $cacheContext,
+            $this->eventManager,
+            $this->indexerRegistry,
+            $this->workingStateProvider
+        );
+        $rows->execute([4]);
+
+        $identities = $cacheContext->getIdentities();
+        sort($identities);
+        $this->assertSame(['cat_c_4', 'cat_c_p_1', 'cat_c_p_2', 'cat_c_p_3', 'cat_c_p_4'], $identities);
+    }
 }

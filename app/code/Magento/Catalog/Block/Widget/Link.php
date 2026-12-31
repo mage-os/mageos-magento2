@@ -6,14 +6,20 @@
 
 namespace Magento\Catalog\Block\Widget;
 
+use Magento\Catalog\Model\Category;
+use Magento\Catalog\Model\Product;
+use Magento\CatalogUrlRewrite\Model\CategoryUrlRewriteGenerator;
 use Magento\CatalogUrlRewrite\Model\ProductUrlRewriteGenerator;
+use Magento\Framework\DataObject\IdentityInterface;
 use Magento\UrlRewrite\Model\UrlFinderInterface;
 use Magento\UrlRewrite\Service\V1\Data\UrlRewrite;
 
 /**
  * Render the URL of given entity
  */
-class Link extends \Magento\Framework\View\Element\Html\Link implements \Magento\Widget\Block\BlockInterface
+class Link extends \Magento\Framework\View\Element\Html\Link implements
+    \Magento\Widget\Block\BlockInterface,
+    IdentityInterface
 {
     /**
      * Entity model name which must be used to retrieve entity specific data.
@@ -174,5 +180,22 @@ class Link extends \Magento\Framework\View\Element\Html\Link implements \Magento
             return parent::_toHtml();
         }
         return '';
+    }
+
+    /**
+     * Return the cache tag of the linked product or category, because the link shows its name and URL
+     *
+     * @return string[]
+     */
+    public function getIdentities()
+    {
+        [$entityType, $entityId] = array_pad(explode('/', (string)$this->getData('id_path')), 2, null);
+        $cacheTag = match ($entityType) {
+            ProductUrlRewriteGenerator::ENTITY_TYPE => Product::CACHE_TAG,
+            CategoryUrlRewriteGenerator::ENTITY_TYPE => Category::CACHE_TAG,
+            default => null
+        };
+
+        return $cacheTag && $entityId ? [$cacheTag . '_' . $entityId] : [];
     }
 }

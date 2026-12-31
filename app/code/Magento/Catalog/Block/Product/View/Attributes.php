@@ -12,6 +12,8 @@
 namespace Magento\Catalog\Block\Product\View;
 
 use Magento\Catalog\Model\Product;
+use Magento\Eav\Model\Entity\Attribute;
+use Magento\Framework\DataObject\IdentityInterface;
 use Magento\Framework\Phrase;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 
@@ -21,16 +23,17 @@ use Magento\Framework\Pricing\PriceCurrencyInterface;
  * @api
  * @since 100.0.2
  */
-class Attributes extends \Magento\Framework\View\Element\Template
+class Attributes extends \Magento\Framework\View\Element\Template implements IdentityInterface
 {
+    /** @var string[] */
+    private array $attributeTags = [];
+
     /**
      * @var Product
      */
     protected $_product = null;
 
     /**
-     * Core registry
-     *
      * @var \Magento\Framework\Registry
      */
     protected $_coreRegistry = null;
@@ -93,6 +96,7 @@ class Attributes extends \Magento\Framework\View\Element\Template
                 }
 
                 if (is_string($value) && strlen(trim($value))) {
+                    $this->attributeTags[$attribute->getId()] = Attribute::CACHE_TAG . '_' . $attribute->getId();
                     $data[$attribute->getAttributeCode()] = [
                         'label' => $attribute->getStoreLabel(),
                         'value' => $value,
@@ -102,6 +106,16 @@ class Attributes extends \Magento\Framework\View\Element\Template
             }
         }
         return $data;
+    }
+
+    /**
+     * Return the identities of attributes whose labels were rendered.
+     *
+     * @return string[]
+     */
+    public function getIdentities(): array
+    {
+        return array_values($this->attributeTags);
     }
 
     /**

@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace Magento\CatalogGraphQl\Model\Resolver\Category;
 
 use Magento\Catalog\Model\Category;
+use Magento\Catalog\Model\Product;
 use Magento\Framework\GraphQl\Query\Resolver\IdentityInterface;
 
 /**
@@ -31,6 +32,7 @@ class CategoriesIdentity implements IdentityInterface
         if (!empty($resolvedCategories)) {
             foreach ($resolvedCategories as $category) {
                 $ids[] = sprintf('%s_%s', $this->cacheTag, $category['id']);
+                $ids[] = sprintf('%s_%s', Product::CACHE_PRODUCT_CATEGORY_TAG, $category['id']);
             }
             if (!empty($ids)) {
                 array_unshift($ids, $this->cacheTag);

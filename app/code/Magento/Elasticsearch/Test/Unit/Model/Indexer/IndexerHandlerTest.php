@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace Magento\Elasticsearch\Test\Unit\Model\Indexer;
 
+use Magento\Catalog\Model\Product;
 use Magento\CatalogSearch\Model\Indexer\Fulltext\Processor;
 use Magento\AdvancedSearch\Model\Client\ClientInterface;
 use Magento\Elasticsearch\Model\Adapter\Elasticsearch;
@@ -250,7 +251,8 @@ class IndexerHandlerTest extends TestCase
             ->method('isScheduled')
             ->willReturn(true);
         $this->cacheContext->expects($this->once())
-            ->method('registerEntities');
+            ->method('registerEntities')
+            ->with(Product::CACHE_PRODUCT_CATEGORY_TAG, [1, 2]);
 
         $result = $this->model->saveIndex([$dimension], $documents);
 
