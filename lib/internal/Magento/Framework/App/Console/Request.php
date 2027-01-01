@@ -18,7 +18,6 @@ class Request implements \Magento\Framework\App\RequestInterface
     public function __construct(array $parameters = [])
     {
         $data = getopt('', $parameters);
-        // It can happen that request comes from http (e.g. pub/cron.php), but it runs the console
         if ($data) {
             $this->setParams($data);
         } else {

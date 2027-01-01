@@ -54,6 +54,7 @@ class FilesystemTest extends \PHPUnit\Framework\TestCase
                 'app/code/community',
             ],
             'Eliminated Magento/plushe theme' => ['app/design/frontend/Magento/plushe'],
+            'Eliminated in favor of bin/magento cron:run' => ['pub/cron.php'],
         ];
     }
 
