@@ -319,7 +319,7 @@ class RulesApplier
             'base_discount_amount' => $discountData->getBaseAmount() - $item->getBaseDiscountAmount(),
         ];
 
-        $parentBaseRowTotal = max(0, $item->getBaseRowTotal() - $item->getBaseDiscountAmount());
+        $parentBaseRowTotal = max(0, $this->getDiscountBaseRowTotal($item) - $item->getBaseDiscountAmount());
         $keys = array_keys($data);
         $roundingDelta = [];
         foreach ($keys as $key) {
@@ -327,7 +327,10 @@ class RulesApplier
             $roundingDelta[$key] = 0.0000001;
         }
         foreach ($item->getChildren() as $child) {
-            $childBaseRowTotalWithDiscount = max(0, $child->getBaseRowTotal() - $child->getBaseDiscountAmount());
+            $childBaseRowTotalWithDiscount = max(
+                0,
+                $this->getDiscountBaseRowTotal($child) - $child->getBaseDiscountAmount()
+            );
             $ratio = min(1, $parentBaseRowTotal != 0 ? $childBaseRowTotalWithDiscount / $parentBaseRowTotal : 0);
             foreach ($keys as $key) {
                 $value = $data[$key] * $ratio;
@@ -336,6 +339,21 @@ class RulesApplier
                 $child->setData($key, $child->getData($key) + $roundedValue);
             }
         }
+    }
+
+    /**
+     * Get the base row total on the same tax basis as the price the discount is calculated on
+     *
+     * @param AbstractItem $item
+     * @return float
+     */
+    private function getDiscountBaseRowTotal(AbstractItem $item): float
+    {
+        $discountPrice = $item->getBaseDiscountCalculationPrice();
+        $isDiscountOnPriceInclTax = $discountPrice !== null
+            && (float)$discountPrice === (float)$item->getBasePriceInclTax();
+
+        return (float)($isDiscountOnPriceInclTax ? $item->getBaseRowTotalInclTax() : $item->getBaseRowTotal());
     }
 
     /**
