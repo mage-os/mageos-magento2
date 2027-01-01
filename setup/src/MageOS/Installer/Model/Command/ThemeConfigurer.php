@@ -7,6 +7,7 @@ namespace MageOS\Installer\Model\Command;
 use MageOS\Installer\Model\Theme\ThemeRegistry;
 use MageOS\Installer\Model\VO\DatabaseConfiguration;
 use MageOS\Installer\Model\VO\ThemeConfiguration;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -22,6 +23,46 @@ class ThemeConfigurer
         private readonly ProcessRunner $processRunner,
         private readonly ThemeRegistry $themeRegistry
     ) {
+    }
+
+    /**
+     * Register the modules and the theme that Composer added while the installer was running
+     *
+     * The installer process loaded its list of packages before that, so its own setup:install can't see them.
+     * A new process can.
+     *
+     * @param ThemeConfiguration $themeConfig
+     * @param DatabaseConfiguration $dbConfig
+     * @param string $baseDir
+     * @param OutputInterface $output
+     * @return void
+     */
+    public function register(
+        ThemeConfiguration $themeConfig,
+        DatabaseConfiguration $dbConfig,
+        string $baseDir,
+        OutputInterface $output
+    ): void {
+        if (!$themeConfig->install
+            || empty($themeConfig->theme)
+            || $this->getThemeId($themeConfig->theme, $dbConfig) !== null
+        ) {
+            return;
+        }
+
+        $output->writeln('');
+        $output->write('<comment>🔄 Registering theme (this may take a minute)...</comment>');
+
+        $result = $this->processRunner->runMagentoCommand(['setup:upgrade', '--no-interaction'], $baseDir, 900);
+
+        if ($result->isSuccess()) {
+            $output->writeln(' <info>✓</info>');
+            return;
+        }
+
+        $output->writeln(' <comment>⚠️</comment>');
+        $output->writeln('<comment>⚠️  Theme registration failed. Run manually: bin/magento setup:upgrade</comment>');
+        $output->writeln('<comment>   ' . OutputFormatter::escape($result->getLastLine()) . '</comment>');
     }
 
     /**
@@ -103,8 +144,9 @@ class ThemeConfigurer
             );
 
             // Match the exact path: a LIKE would also match child themes and other Hyva variants
+            $table = '`' . str_replace('`', '``', $dbConfig->prefix . 'theme') . '`';
             $stmt = $pdo->prepare(
-                "SELECT theme_id FROM theme WHERE area = 'frontend' AND theme_path = :path LIMIT 1"
+                "SELECT theme_id FROM {$table} WHERE area = 'frontend' AND theme_path = :path LIMIT 1"
             );
             $stmt->execute([':path' => $this->themeRegistry->getThemePath($themeCode) ?? $themeCode]);
             $id = (int) $stmt->fetchColumn();

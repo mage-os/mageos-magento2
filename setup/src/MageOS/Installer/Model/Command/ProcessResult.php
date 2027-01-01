@@ -56,4 +56,15 @@ class ProcessResult
         }
         return $combined;
     }
+
+    /**
+     * Get the last line of the output, where bin/magento commands say why they failed
+     *
+     * @return string
+     */
+    public function getLastLine(): string
+    {
+        $lines = explode("\n", trim($this->output) ?: trim($this->error));
+        return trim(end($lines));
+    }
 }
