@@ -10,6 +10,7 @@ namespace Magento\TestFramework\Console;
 use Magento\Framework\Console\Cli;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\ObjectManagerInterface;
+use Magento\Setup\Model\ObjectManagerProvider;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -93,6 +94,11 @@ class CliProxy implements \Magento\Framework\ObjectManager\NoninterceptableInter
             $objectManager = $attribute->getValue($cli);
             $objectManager->configure($diPreferences);
 
+            // Setup commands reset the object manager, the next one needs the same configuration
+            $objectManagerProvider = $object->getProperty('serviceManager')->getValue($cli)
+                ->get(ObjectManagerProvider::class);
+            (new \ReflectionProperty(ObjectManagerProvider::class, 'bootstrap'))
+                ->setValue($objectManagerProvider, new SetupBootstrap($diPreferences));
         }
 
         return true;

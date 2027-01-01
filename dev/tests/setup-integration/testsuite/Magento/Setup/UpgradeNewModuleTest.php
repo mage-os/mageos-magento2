@@ -98,14 +98,17 @@ class UpgradeNewModuleTest extends SetupTestCase
     }
 
     /**
-     * The data patch must have found the module's table and its default setting
+     * The schema patch and the data patch must have found the module's table and its default setting
      *
      * @return void
      */
     private function assertNewModuleIsInstalled(): void
     {
         self::assertSame(
-            [['setting' => 'default value']],
+            [
+                ['patch' => 'schema', 'setting' => 'default value'],
+                ['patch' => 'data', 'setting' => 'default value']
+            ],
             $this->tableData->describeTableData('new_module_table')
         );
     }

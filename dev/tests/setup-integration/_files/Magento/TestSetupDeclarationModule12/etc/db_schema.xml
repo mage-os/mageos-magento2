@@ -8,7 +8,8 @@
 <schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
     <table name="new_module_table" resource="default" comment="Table of a newly added module">
+        <column xsi:type="varchar" name="patch" length="255" nullable="false" comment="Type of the patch"/>
         <column xsi:type="varchar" name="setting" length="255" nullable="true"
-                comment="Default setting that the data patch read"/>
+                comment="Default setting that the patch read"/>
     </table>
 </schema>

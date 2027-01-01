@@ -33,7 +33,10 @@ class StoreDefaultSetting implements DataPatchInterface
     {
         $this->resourceConnection->getConnection()->insert(
             $this->resourceConnection->getTableName('new_module_table'),
-            ['setting' => $this->scopeConfig->getValue('test_setup_declaration/new_module/setting')]
+            [
+                'patch' => 'data',
+                'setting' => $this->scopeConfig->getValue('test_setup_declaration/new_module/setting')
+            ]
         );
 
         return $this;

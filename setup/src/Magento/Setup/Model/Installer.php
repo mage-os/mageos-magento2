@@ -255,11 +255,6 @@ class Installer
      */
     private $patchApplierFactory;
 
-    /**
-     * @var TriggerCleaner
-     */
-    private $triggerCleaner;
-
     /***
      * Old Charset for cl tables
      */
@@ -345,7 +340,6 @@ class Installer
         $this->componentRegistrar = $componentRegistrar;
         $this->phpReadinessCheck = $phpReadinessCheck;
         $this->schemaPersistor = $this->objectManagerProvider->get()->get(SchemaPersistor::class);
-        $this->triggerCleaner = $this->objectManagerProvider->get()->get(TriggerCleaner::class);
         /* Note: Because this class is dependency injected with Laminas ServiceManager, but our plugins, and some
          * other classes also use the App\ObjectManager instead, we have to make sure that the DeploymentConfig object
          * from that ObjectManager gets reset as different steps in the installer will write to the deployment config.
@@ -1417,8 +1411,9 @@ class Installer
                 . " Run 'magento setup:config:set --help' for options."
             );
         }
-        $this->flushCaches([ConfigCache::TYPE_IDENTIFIER]);
         $this->cleanCaches();
+        // cleaning refills the config cache from the old module list, so flush it afterwards
+        $this->flushCaches([ConfigCache::TYPE_IDENTIFIER]);
         if (!$keepGeneratedFiles) {
             $this->cleanupGeneratedFiles();
         }
@@ -1838,7 +1833,8 @@ class Installer
      */
     public function removeUnusedTriggers(): void
     {
-        $this->triggerCleaner->removeTriggers();
+        // the object manager from the constructor doesn't know the indexers of newly enabled modules
+        $this->objectManagerProvider->get()->get(TriggerCleaner::class)->removeTriggers();
         $this->cleanCaches();
     }
 

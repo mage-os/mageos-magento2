@@ -36,6 +36,7 @@ namespace Magento\Setup\Test\Unit\Model {
     use Magento\Framework\Module\ModuleList\Loader;
     use Magento\Framework\Module\ModuleListInterface;
     use Magento\Framework\Module\ModuleResource;
+    use Magento\Framework\Mview\TriggerCleaner;
     use Magento\Framework\ObjectManagerInterface;
     use Magento\Framework\Registry;
     use Magento\Framework\Setup\ConsoleLoggerInterface;
@@ -1704,6 +1705,57 @@ use PHPUnit\Framework\Attributes\DataProvider;
                 array_slice($calls, $saveConfigPosition + 1),
                 'The object manager must be reset after the modules config is written.'
             );
+        }
+
+        /**
+         * Cleaning refills the config cache from the old module list, so the flush must come after it
+         *
+         * @return void
+         */
+        public function testUpdateModulesSequenceFlushesConfigCacheAfterCleaning(): void
+        {
+            $messages = [];
+            $this->logger->method('logSuccess')
+                ->willReturnCallback(function ($message) use (&$messages) {
+                    $messages[] = $message;
+                });
+
+            $this->prepareForUpdateModulesTests()->updateModulesSequence(true);
+
+            $this->assertSame(
+                ['Cache cleared successfully', 'Cache types config flushed successfully'],
+                $messages
+            );
+        }
+
+        /**
+         * The trigger cleaner must come from the current object manager, which knows newly enabled modules
+         *
+         * @return void
+         */
+        public function testRemoveUnusedTriggersUsesCurrentObjectManager(): void
+        {
+            $objectManager = $this->objectManager;
+            $objectManagerProvider = $this->createMock(ObjectManagerProvider::class);
+            $objectManagerProvider->method('get')
+                ->willReturnCallback(function () use (&$objectManager) {
+                    return $objectManager;
+                });
+            $installer = $this->createObject(false, $objectManagerProvider);
+
+            $triggerCleaner = $this->createMock(TriggerCleaner::class);
+            $triggerCleaner->expects($this->once())->method('removeTriggers');
+            $cacheManager = $this->createMock(Manager::class);
+            $cacheManager->method('getAvailableTypes')->willReturn([]);
+            $objectManager = $this->createMock(ObjectManagerInterface::class);
+            $objectManager->method('get')->willReturnMap(
+                [
+                    [TriggerCleaner::class, $triggerCleaner],
+                    [Manager::class, $cacheManager]
+                ]
+            );
+
+            $installer->removeUnusedTriggers();
         }
 
         public function testUpdateModulesSequenceKeepGenerated()
