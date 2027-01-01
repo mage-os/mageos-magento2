@@ -51,7 +51,9 @@ class Builder extends View\Layout\Builder
         $this->pageConfig = $pageConfig;
         $this->pageLayoutReader = $pageLayoutReader;
         $this->pageLayoutBuilder = $pageLayoutBuilder ?? ObjectManager::getInstance()->get(BuilderInterface::class);
-        $this->pageConfig->setBuilder($this);
+        if (!($layout instanceof View\Layout\BuildStateInterface && $layout->isBuilding())) {
+            $this->pageConfig->setBuilder($this);
+        }
     }
 
     /**

@@ -11,9 +11,9 @@ use Magento\Framework\Profiler;
 use Magento\Framework\View;
 
 /**
- * Class Builder
+ * Builds the layout structure: loads updates, generates XML, then generates blocks.
  */
-class Builder implements BuilderInterface
+class Builder implements BuilderInterface, BuildStateInterface
 {
     /**
      * @var \Magento\Framework\Event\ManagerInterface
@@ -34,6 +34,11 @@ class Builder implements BuilderInterface
      * @var bool
      */
     protected $isBuilt = false;
+
+    /**
+     * @var bool
+     */
+    private bool $isBuilding = false;
 
     /**
      * @param View\LayoutInterface $layout
@@ -60,11 +65,24 @@ class Builder implements BuilderInterface
     {
         if (!$this->isBuilt) {
             $this->isBuilt = true;
-            $this->loadLayoutUpdates();
-            $this->generateLayoutXml();
-            $this->generateLayoutBlocks();
+            $this->isBuilding = true;
+            try {
+                $this->loadLayoutUpdates();
+                $this->generateLayoutXml();
+                $this->generateLayoutBlocks();
+            } finally {
+                $this->isBuilding = false;
+            }
         }
         return $this->layout;
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function isBuilding(): bool
+    {
+        return $this->isBuilding;
     }
 
     /**
