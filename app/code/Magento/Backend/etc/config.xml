@@ -35,8 +35,8 @@
             </emails>
             <upload_configuration>
                 <enable_resize>1</enable_resize>
-                <max_width>1920</max_width>
-                <max_height>1200</max_height>
+                <max_width>3840</max_width>
+                <max_height>3840</max_height>
             </upload_configuration>
             <version_check>
                 <enabled>1</enabled>

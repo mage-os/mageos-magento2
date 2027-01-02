@@ -9,10 +9,10 @@
           xsi:noNamespaceSchemaLocation="urn:magento:mftf:DataGenerator/etc/dataProfileSchema.xsd">
     <entity name="SystemUploadConfigurationMaxWidth">
         <data key="path">system/upload_configuration/max_width</data>
-        <data key="value">1920</data>
+        <data key="value">3840</data>
     </entity>
     <entity name="SystemUploadConfigurationMaxHeight">
         <data key="path">system/upload_configuration/max_height</data>
-        <data key="value">1200</data>
+        <data key="value">3840</data>
     </entity>
 </entities>
