@@ -208,6 +208,24 @@ class SymfonyAdapterProviderTest extends TestCase
     }
 
     /**
+     * Connections opened by a parent process must not be reused after a fork
+     */
+    public function testPooledConnectionsAreDroppedOnlyAfterFork(): void
+    {
+        $connectionPool = new \ReflectionProperty($this->provider, 'connectionPool');
+        $this->invokePrivateMethod('resetPooledConnectionsOnFork', []);
+        $connectionPool->setValue($this->provider, ['redis:127.0.0.1:6379:0' => new \stdClass()]);
+
+        $this->invokePrivateMethod('resetPooledConnectionsOnFork', []);
+        $this->assertCount(1, $connectionPool->getValue($this->provider));
+
+        // A process ID other than the current one is what a child sees after a fork
+        (new \ReflectionProperty($this->provider, 'poolPid'))->setValue($this->provider, -1);
+        $this->invokePrivateMethod('resetPooledConnectionsOnFork', []);
+        $this->assertSame([], $connectionPool->getValue($this->provider));
+    }
+
+    /**
      * Invoke a private method on the provider under test
      *
      * @param string $methodName

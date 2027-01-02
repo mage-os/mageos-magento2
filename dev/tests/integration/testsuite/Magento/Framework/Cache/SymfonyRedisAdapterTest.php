@@ -10,6 +10,7 @@ namespace Magento\Framework\Cache;
 use Magento\Framework\App\Cache\Frontend\Factory;
 use Magento\Framework\App\DeploymentConfig;
 use Magento\TestFramework\Helper\Bootstrap;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -327,6 +328,95 @@ class SymfonyRedisAdapterTest extends TestCase
         // Load with second instance (should use same persistent connection)
         $loadResult = $cache2->load($id);
         $this->assertEquals($data, $loadResult, 'Data should be accessible via persistent connection');
+    }
+
+    /**
+     * Test that forked processes, such as parallel indexers, don't share a Redis connection
+     *
+     * @param string $persistent
+     */
+    #[DataProvider('persistentConnectionDataProvider')]
+    public function testForkedProcessesReadTheirOwnData(string $persistent): void
+    {
+        if (!function_exists('pcntl_fork') || !function_exists('posix_kill')) {
+            $this->markTestSkipped('The pcntl and posix extensions are required');
+        }
+
+        $cache = $this->cacheFactory->create([
+            'backend' => 'redis',
+            'backend_options' => [
+                'server' => self::$redisServer,
+                'port' => '6379',
+                'database' => '2',
+                'persistent' => $persistent,
+                'read_timeout' => '5',
+            ]
+        ]);
+        // Open the connection in the parent process
+        $cache->save('parent', 'fork_parent', ['fork_tag']);
+        $this->assertGreaterThan(0, self::$redis->dbSize(), 'The cache should be stored in Redis');
+
+        $pids = [];
+        for ($child = 0; $child < 4; $child++) {
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction
+            $pid = pcntl_fork();
+            if ($pid === 0) {
+                $this->runForkedChild($cache, $child);
+            }
+            $pids[] = $pid;
+        }
+        foreach ($pids as $pid) {
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction
+            pcntl_waitpid($pid, $status);
+        }
+
+        $this->assertSame(['ok', 'ok', 'ok', 'ok'], self::$redis->lRange('fork_results', 0, -1));
+        $this->assertSame('parent', $cache->load('fork_parent'));
+    }
+
+    /**
+     * Data provider for testForkedProcessesReadTheirOwnData
+     *
+     * @return array
+     */
+    public static function persistentConnectionDataProvider(): array
+    {
+        return [
+            'persistent' => ['1'],
+            'not persistent' => ['0'],
+        ];
+    }
+
+    /**
+     * Use the cache in a forked process, report the result to Redis and end the process
+     *
+     * @param FrontendInterface $cache
+     * @param int $child
+     * @return void
+     */
+    private function runForkedChild(FrontendInterface $cache, int $child): void
+    {
+        $result = 'ok';
+        try {
+            for ($i = 0; $i < 200 && $result === 'ok'; $i++) {
+                $id = "fork_{$child}_{$i}";
+                $cache->save($id, $id, ["fork_tag_{$child}"]);
+                $loaded = $cache->load($id);
+                if ($loaded !== $id) {
+                    // phpcs:ignore Magento2.Functions.DiscouragedFunction
+                    $result = "$id: " . var_export($loaded, true);
+                }
+            }
+        } catch (\Throwable $e) {
+            $result = $e->getMessage();
+        }
+
+        $redis = new \Redis();
+        $redis->connect(self::$redisServer, 6379);
+        $redis->select(2);
+        $redis->rPush('fork_results', $result);
+        // Skip the shutdown functions of the test framework, they belong to the parent process
+        posix_kill(getmypid(), SIGKILL);
     }
 
     /**
