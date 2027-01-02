@@ -9,6 +9,9 @@ namespace Magento\Elasticsearch8\Model\Client;
 
 use Elastic\Elasticsearch\Client;
 use Elastic\Elasticsearch\ClientBuilder;
+use Elastic\Elasticsearch\Exception\ClientResponseException;
+use Elastic\Elasticsearch\Exception\ServerResponseException;
+use Elastic\Elasticsearch\Response\Elasticsearch as ElasticsearchResponse;
 use Magento\AdvancedSearch\Model\Client\ClientInterface;
 use Magento\Elasticsearch\Model\Adapter\FieldsMappingPreprocessorInterface;
 use Magento\Elasticsearch8\Model\Adapter\DynamicTemplatesProvider;
@@ -173,15 +176,15 @@ class Elasticsearch implements ClientInterface
      *
      * @param string $index
      * @return bool
+     * @throws ClientResponseException
+     * @throws ServerResponseException
      */
     public function indexExists(string $index): bool
     {
         $indexExists = false;
         $elasticsearchClient = $this->getElasticsearchClient();
         if ($elasticsearchClient) {
-            $indexExists = $elasticsearchClient->indices()
-                ->exists(['index' => $index])
-                ->asBool();
+            $indexExists = $this->isFound($elasticsearchClient->indices()->exists(['index' => $index]), $index);
         }
 
         return $indexExists;
@@ -226,6 +229,8 @@ class Elasticsearch implements ClientInterface
      * @param string $alias
      * @param string $index
      * @return bool
+     * @throws ClientResponseException
+     * @throws ServerResponseException
      */
     public function existsAlias(string $alias, string $index = ''): bool
     {
@@ -237,10 +242,45 @@ class Elasticsearch implements ClientInterface
                 $params['index'] = $index;
             }
 
-            $existAlias = $elasticsearchClient->indices()->existsAlias($params)->asBool();
+            $existAlias = $this->isFound($elasticsearchClient->indices()->existsAlias($params), $alias);
         }
 
         return $existAlias;
+    }
+
+    /**
+     * Read the response to an existence check
+     *
+     * The client library doesn't throw on a failed HEAD request, and asBool() is false for any error.
+     * Only a 404 means that the index or alias doesn't exist.
+     *
+     * @param ElasticsearchResponse $response
+     * @param string $name
+     * @return bool
+     * @throws ClientResponseException
+     * @throws ServerResponseException
+     */
+    private function isFound(ElasticsearchResponse $response, string $name): bool
+    {
+        if ($response->asBool()) {
+            return true;
+        }
+
+        $status = $response->getStatusCode();
+        if ($status === 404) {
+            return false;
+        }
+
+        $message = sprintf(
+            '%d %s: Could not check if the index or alias "%s" exists.',
+            $status,
+            $response->getReasonPhrase(),
+            $name
+        );
+        $exception = $status < 500
+            ? new ClientResponseException($message, $status)
+            : new ServerResponseException($message, $status);
+        throw $exception->setResponse($response);
     }
 
     /**
