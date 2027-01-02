@@ -117,7 +117,8 @@
     }
 }
 
-.fotorama__img--full {
+.fotorama__img--full,
+.fotorama__img--preview {
     display: none;
 }
 
@@ -825,7 +826,8 @@
             display: none;
         }
         .fotorama__img,
-        .fotorama__img--full {
+        .fotorama__img--full,
+        .fotorama__img--preview {
             bottom: 0;
             left: 0;
             margin: auto;
@@ -858,6 +860,19 @@
                 cursor: move;
                 transition-property: none;
             }
+        }
+        // The full image while it loads, with the page-size image as its background. The page-size image can have
+        // white borders that the full one lacks. Covering the box crops them, so the product keeps its size
+        .fotorama__img--preview {
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+            color: transparent; // some browsers show the alternative text while an image loads
+            display: block;
+            height: auto;
+            max-height: 100%;
+            max-width: 100%;
+            width: auto;
         }
         iframe {
             left: @fotorama-arw-size;
@@ -1010,11 +1025,24 @@
     z-index: @z-index-1;
     &.fotorama__spinner--show {
         display: block;
+        .fotorama--fullscreen & {
+            // Don't flash the spinner for an image that is there within a moment
+            animation: fotorama-spinner-delay 1ms 250ms both;
+        }
+    }
+}
+
+@keyframes fotorama-spinner-delay {
+    from {
+        visibility: hidden;
+    }
+    to {
+        visibility: visible;
     }
 }
 
 .fotorama__product-video--loaded {
-    .fotorama__img, .fotorama__img--full {
+    .fotorama__img, .fotorama__img--full, .fotorama__img--preview {
         display: none !important;
     }
 }
