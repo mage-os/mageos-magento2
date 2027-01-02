@@ -454,7 +454,7 @@ class DefaultPrice extends AbstractIndexer implements PriceInterface
         );
         $currentDate = 'cwd.website_date';
 
-        $maxUnsignedBigint = '~0';
+        $maxUnsignedBigint = '18446744073709551615';
         $specialFromDate = $connection->getDatePartSql($specialFrom);
         $specialToDate = $connection->getDatePartSql($specialTo);
         $specialFromExpr = "{$specialFrom} IS NULL OR {$specialFromDate} <= {$currentDate}";
@@ -838,7 +838,7 @@ class DefaultPrice extends AbstractIndexer implements PriceInterface
      */
     private function getTotalTierPriceExpression(\Zend_Db_Expr $priceExpression)
     {
-        $maxUnsignedBigint = '~0';
+        $maxUnsignedBigint = '18446744073709551615';
 
         return $this->getConnection()->getCheckSql(
             implode(
