@@ -7,9 +7,11 @@ declare(strict_types=1);
 
 namespace Magento\Setup\Test\Unit\Module\Di\Compiler;
 
+use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\ObjectManager\ConfigInterface;
 use Magento\Setup\Module\Di\Compiler\ArgumentsResolver;
 use Magento\Setup\Module\Di\Compiler\ConstructorArgument;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 
@@ -99,6 +101,87 @@ class ArgumentsResolverTest extends TestCase
         $this->assertSame(
             $expectedResultConfigured,
             $this->model->getResolvedConstructorArguments($type, $constructor)
+        );
+    }
+
+    /**
+     * @param mixed $defaultValue
+     * @param array $configuredArguments
+     */
+    #[DataProvider('objectWithoutExportDataProvider')]
+    public function testRejectsDefaultValueThatCannotBeExported($defaultValue, array $configuredArguments): void
+    {
+        $this->diContainerConfig->method('getArguments')->with('Some\Type')->willReturn($configuredArguments);
+
+        $this->expectException(LocalizedException::class);
+        $this->expectExceptionMessage(
+            'Constructor argument "$items" of "Some\Type" has an object of "SplObjectStorage" as its default value,'
+        );
+
+        $this->model->getResolvedConstructorArguments(
+            'Some\Type',
+            [new ConstructorArgument(['items', null, false, $defaultValue])]
+        );
+    }
+
+    /**
+     * @return array
+     */
+    public static function objectWithoutExportDataProvider(): array
+    {
+        return [
+            'object' => [new \SplObjectStorage(), []],
+            'object in a nested array' => [['first' => 1, 'second' => ['third' => new \SplObjectStorage()]], []],
+            'fallback of a global argument' => [
+                new \SplObjectStorage(),
+                ['items' => ['argument' => 'global_argument_configured']],
+            ],
+        ];
+    }
+
+    /**
+     * @param mixed $defaultValue
+     */
+    #[DataProvider('exportableObjectDataProvider')]
+    public function testKeepsDefaultValueThatCanBeExported($defaultValue): void
+    {
+        $this->diContainerConfig->method('getArguments')->with('Some\Type')->willReturn([]);
+
+        $this->assertSame(
+            ['value' => ['_v_' => $defaultValue]],
+            $this->model->getResolvedConstructorArguments(
+                'Some\Type',
+                [new ConstructorArgument(['value', null, false, $defaultValue])]
+            )
+        );
+    }
+
+    /**
+     * @return array
+     */
+    public static function exportableObjectDataProvider(): array
+    {
+        return [
+            'enum case' => [\Random\IntervalBoundary::ClosedOpen],
+            'enum case in an array' => [['boundary' => \Random\IntervalBoundary::ClosedOpen]],
+            'class with __set_state()' => [new \DateTimeImmutable('2026-01-01 00:00:00', new \DateTimeZone('UTC'))],
+            'stdClass' => [new \stdClass()],
+        ];
+    }
+
+    public function testAcceptsObjectDefaultOfConfiguredArgument(): void
+    {
+        $this->diContainerConfig->method('isShared')->willReturn(true);
+        $this->diContainerConfig->method('getArguments')
+            ->with('Some\Type')
+            ->willReturn(['items' => ['instance' => 'SplObjectStorage']]);
+
+        $this->assertSame(
+            ['items' => ['_i_' => 'SplObjectStorage']],
+            $this->model->getResolvedConstructorArguments(
+                'Some\Type',
+                [new ConstructorArgument(['items', 'SplObjectStorage', false, new \SplObjectStorage()])]
+            )
         );
     }
 
