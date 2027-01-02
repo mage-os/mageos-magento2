@@ -11,7 +11,10 @@ namespace Magento\Elasticsearch8\Test\Unit\Model\Client;
 use DG\BypassFinals;
 use Elastic\Elasticsearch\Client;
 use Elastic\Elasticsearch\Endpoints\Indices;
+use Elastic\Elasticsearch\Exception\ClientResponseException;
+use Elastic\Elasticsearch\Exception\ServerResponseException;
 use Elastic\Elasticsearch\Response\Elasticsearch as ElasticsearchResponse;
+use GuzzleHttp\Psr7\Response;
 use Magento\Elasticsearch\Model\Adapter\FieldMapper\AddDefaultSearchField;
 use Magento\Elasticsearch8\Model\Adapter\DynamicTemplates\IntegerMapper;
 use Magento\Elasticsearch8\Model\Adapter\DynamicTemplates\PositionMapper;
@@ -448,6 +451,71 @@ class ElasticsearchTest extends TestCase
             ->with($params)
             ->willReturn($this->elasticsearchResponse);
         $this->assertTrue($this->model->existsAlias($alias, $index));
+    }
+
+    /**
+     * Test that a 404 means that the index or alias doesn't exist
+     *
+     * @return void
+     */
+    public function testExistenceCheckNotFound(): void
+    {
+        $this->setExistenceCheckStatus(404);
+
+        $this->assertFalse($this->model->indexExists('index1'));
+        $this->assertFalse($this->model->existsAlias('alias1'));
+        $this->assertFalse($this->model->existsAlias('alias1', 'index1'));
+    }
+
+    /**
+     * Test that a failed check isn't taken for a missing index or alias
+     *
+     * @param string $method
+     * @param int $status
+     * @param string $exception
+     * @return void
+     */
+    #[DataProvider('failedExistenceCheckDataProvider')]
+    public function testExistenceCheckFailure(string $method, int $status, string $exception): void
+    {
+        $this->setExistenceCheckStatus($status);
+
+        $this->expectException($exception);
+        $this->expectExceptionCode($status);
+        $this->expectExceptionMessage('Could not check if the index or alias "magento2_product_1" exists.');
+        $this->model->$method('magento2_product_1');
+    }
+
+    /**
+     * Existence checks with a failed response and the expected exception
+     *
+     * @return array
+     */
+    public static function failedExistenceCheckDataProvider(): array
+    {
+        return [
+            'index, not authorized' => ['indexExists', 401, ClientResponseException::class],
+            'index, out of memory' => ['indexExists', 429, ClientResponseException::class],
+            'index, unavailable' => ['indexExists', 503, ServerResponseException::class],
+            'alias, not authorized' => ['existsAlias', 401, ClientResponseException::class],
+            'alias, out of memory' => ['existsAlias', 429, ClientResponseException::class],
+            'alias, unavailable' => ['existsAlias', 503, ServerResponseException::class],
+        ];
+    }
+
+    /**
+     * Answer the existence checks with a response as the client library returns it for a HEAD request
+     *
+     * @param int $status
+     * @return void
+     */
+    private function setExistenceCheckStatus(int $status): void
+    {
+        $response = new ElasticsearchResponse(); /** @phpstan-ignore-line */
+        // The library turns its exceptions off for HEAD requests
+        $response->setResponse(new Response($status), false);
+        $this->indicesMock->method('exists')->willReturn($response);
+        $this->indicesMock->method('existsAlias')->willReturn($response);
     }
 
     /**
