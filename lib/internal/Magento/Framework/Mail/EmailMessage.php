@@ -13,6 +13,9 @@ use Magento\Framework\Mail\MimeInterface;
 use Magento\Framework\Setup\Exception;
 use Symfony\Component\Mailer\Mailer;
 use Symfony\Component\Mime\Address as SymfonyAddress;
+use Symfony\Component\Mime\Part\AbstractMultipartPart;
+use Symfony\Component\Mime\Part\AbstractPart;
+use Symfony\Component\Mime\Part\DataPart;
 use Symfony\Component\Mime\Part\TextPart;
 use Symfony\Component\Mime\Message as SymfonyMessage;
 use Psr\Log\LoggerInterface;
@@ -38,6 +41,13 @@ class EmailMessage extends Message implements EmailMessageInterface
      * @var LoggerInterface|null
      */
     private ?LoggerInterface $logger;
+
+    /**
+     * The body this email was created with
+     *
+     * @var MimeMessageInterface
+     */
+    private MimeMessageInterface $messageBody;
 
     /**
      * @var Mailer
@@ -82,6 +92,7 @@ class EmailMessage extends Message implements EmailMessageInterface
         $this->mimeMessageFactory = $mimeMessageFactory;
         $this->addressFactory = $addressFactory;
         $this->symfonyMessage = $body->getMimeMessage();
+        $this->messageBody = $body;
         $this->setBody($this->symfonyMessage);
         if (!empty($subject)) {
             $this->symfonyMessage->getHeaders()->addTextHeader('Subject', $subject);
@@ -168,7 +179,8 @@ class EmailMessage extends Message implements EmailMessageInterface
      */
     public function getEncoding(): string
     {
-        return $this->symfonyMessage->getHeaders()->getHeaderBody('Content-Transfer-Encoding');
+        return $this->symfonyMessage->getHeaders()->getHeaderBody('Content-Transfer-Encoding')
+            ?? ($this->charset ?: MimePart::CHARSET_UTF8);
     }
 
     /**
@@ -271,12 +283,42 @@ class EmailMessage extends Message implements EmailMessageInterface
      */
     public function getMessageBody(): MimeMessageInterface
     {
-        $parts = [];
-        if ($this->symfonyMessage->getBody() instanceof TextPart) {
-            $parts[] = $this->symfonyMessage->getBody();
+        if ($this->messageBody->getMimeMessage() === $this->symfonyMessage) {
+            return $this->messageBody;
         }
 
-        return $this->mimeMessageFactory->create(['parts' => $parts]);
+        return $this->mimeMessageFactory->create(
+            ['parts' => $this->createMimeParts($this->symfonyMessage->getBody())]
+        );
+    }
+
+    /**
+     * Convert a Symfony body, including the parts of a multipart body, to the parts MimeMessage expects
+     *
+     * @param AbstractPart|null $body
+     * @return MimePartInterface[]
+     */
+    private function createMimeParts(?AbstractPart $body): array
+    {
+        if ($body instanceof AbstractMultipartPart) {
+            return array_merge(...array_map($this->createMimeParts(...), $body->getParts()));
+        }
+        if (!$body instanceof TextPart) {
+            return [];
+        }
+
+        $headers = $body->getPreparedHeaders();
+
+        return [
+            new MimePart(
+                $body->getBody(),
+                $body->getMediaType() . '/' . $body->getMediaSubtype(),
+                $body instanceof DataPart ? $body->getFilename() : null,
+                $body->getDisposition(),
+                $headers->getHeaderBody('Content-Transfer-Encoding'),
+                charset: $headers->getHeaderParameter('Content-Type', 'charset')
+            )
+        ];
     }
 
     /**
